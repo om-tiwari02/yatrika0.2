@@ -311,10 +311,10 @@
         <div class="md:col-span-1">
           <label for="destInput" class="field-label block mb-2">Destination <span class="text-sky-400">*</span></label>
           <div class="relative">
-            <input type="text" id="destInput" maxlength="120" placeholder="e.g. Indore, Jaipur, Manali, Bali" class="glass-input w-full pl-11 text-base" required>
+            <input type="text" id="destInput" maxlength="200" list="tripLocations" placeholder="e.g. Indore, Jaipur, Manali, Bali" class="glass-input w-full pl-11 text-base" required>
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base opacity-70 pointer-events-none select-none"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0"/></svg></span>
           </div>
-          <div id="destHint" class="text-xs text-sky-300 mt-2 min-h-[18px] leading-snug"></div>
+          <datalist id="tripLocations"></datalist><div id="destHint" class="text-xs text-sky-300 mt-2 min-h-[18px] leading-snug"></div>
         </div>
 
         <!-- Duration -->
@@ -537,6 +537,7 @@
         if (res.ok) {
           const locations = await res.json();
           verifiedDestinations = Array.isArray(locations) ? locations.filter(d => d && typeof d.name === 'string' && d.name.trim()) : [];
+          for(const d of verifiedDestinations)document.getElementById('tripLocations').append(new Option(d.name,d.name));
           for(const d of verifiedDestinations.slice(0,6)){
             const button=document.createElement('button');button.className='tool';button.textContent=d.name;
             button.onclick=()=>{document.getElementById('destInput').value=d.name;checkDestinationHint(d.name);};
@@ -556,7 +557,7 @@
         hint.textContent = '';
         return;
       }
-      const match = verifiedDestinations.find(d => d.name.toLowerCase().includes(val) || val.includes(d.name.toLowerCase().split(',')[0]));
+      const match = verifiedDestinations.find(d => d.name.toLowerCase().includes(val));
       if (match) {
         hint.textContent='Community posts found. Trust checks apply before planning.';
       }else hint.textContent='No matching destination yet. Try the town or city name.';
@@ -620,10 +621,11 @@
         document.getElementById('resultsArea').classList.remove('hidden');
         document.getElementById('resultsArea').scrollIntoView();
       } catch (err) {
-        console.error('Plan generation error:', err);
+        const errorBox=document.getElementById('plannerError');
         document.getElementById('plannerError').textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.message;
         document.getElementById('loadingState').classList.add('hidden');
         document.getElementById('plannerForm').classList.remove('hidden');
+        errorBox.scrollIntoView({block:'center'});
       }
     }
     function renderItinerary(plan,index=0){
@@ -640,6 +642,7 @@
         plan[key]=all.filter(a=>a.kind===kind).map(a=>({...a,name:a.title,...(kind==='Stay'?{price_per_night:a.cost}:{})}));
       el('resDestinationTitle').textContent=plan.destination+' · '+plan.itinerary.length+' days';
       el('sourcesUsedBadge').textContent=new Set(all.map(a=>a.post_id)).size+' source posts';
+      el('sourceBadge').textContent=plan.generation==='groq'?'AI itinerary · Community posts':'Community itinerary';
       el('resSourcesSummaryHeader').textContent=plan.sources_summary;
       el('dayTabsContainer').replaceChildren(...plan.itinerary.map((d,i)=>{
         const btn=document.createElement('button');btn.className='tool';btn.textContent='Day '+d.day;
@@ -655,6 +658,7 @@
         link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.title+' '+a.nearest_location);
         card.append(check,title,a.kind+' · '+money(a.cost),link);return card;
       }));
+      if(!day.activities.length)el('itineraryContainer').textContent='Open day. No additional community stops available.';
       const body=el('planRows').tBodies[0];body.replaceChildren();
       for(const d of plan.itinerary)for(const a of d.activities){
         const row=body.insertRow();
@@ -671,7 +675,7 @@
           const res=await fetch(API_BASE+'/ai-planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...lastRequest,days:1,regenerateDay:day.day}),signal:AbortSignal.timeout(42000)});
           const data=await res.json();if(!res.ok)throw Error(data.error);
           if(currentPlan!==plan)return;
-          day.activities=data.itinerary[0].activities;renderItinerary(plan,index);el('planStatus').textContent='Day '+day.day+' updated';
+          day.activities=data.itinerary[0].activities;renderItinerary(plan,index);el('planStatus').textContent='Day '+day.day+' updated'+(data.generation==='community'?' using community posts':'');
         }catch(e){el('planStatus').textContent=e.message;}finally{el('regen').disabled=false;}
       };
       el('sharePlan').onclick=async()=>{

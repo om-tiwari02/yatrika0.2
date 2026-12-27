@@ -162,10 +162,15 @@ async function smoke() {
     await api('ai-planner',{destination:'Unknown',days:1},null,404);
     f.provider.plan={itinerary:[]};
     const start=f.provider.calls;
-    await api('ai-planner',{destination:'Jaipur',days:1},null,503);
+    assert.equal((await api('ai-planner',{destination:'Jaipur',days:1})).generation,'community');
     assert.equal(f.provider.calls-start,2);
     f.provider.status = 429;
-    await api('ai-planner', {destination:'Jaipur'}, null, 503);
+    const fallback=await api('ai-planner', {destination:'Jaipur'});
+    assert.equal(fallback.generation,'community');assert.equal(fallback.itinerary.length,3);
+    assert.equal(fallback.itinerary[0].activities[0].post_id,post.id);
+    assert.equal(fallback.total,null);
+    assert.equal((await api('destinations?planner=1'))[0].name,'jaipur');
+    console.log('PASS invalid output retry and rate-limited community fallback');
     const listing = await api('businesses', {name:'Stay',location:'Jaipur',category:'hotel'}, a.token);
     const biz='businesses/'+listing.id;
     assert.equal(listing.owner_id,a.id);

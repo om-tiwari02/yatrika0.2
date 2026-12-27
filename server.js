@@ -171,7 +171,7 @@ function createRateLimiter(name, maxRequests, windowMs, getKey = req => req.ip |
 const loginRateLimit = createRateLimiter('login', 10, 15 * 60 * 1000);
 const signupRateLimit = createRateLimiter('signup', 8, 60 * 60 * 1000);
 const verifyOtpRateLimit = createRateLimiter('verify-otp', 20, 15 * 60 * 1000);
-const plannerRateLimit = createRateLimiter('planner', 5, 15 * 60 * 1000);
+const plannerRateLimit = createRateLimiter('planner', 12, 60 * 1000,req=>req.authUser?.id||req.ip);
 const sosRateLimit = createRateLimiter('sos', 10, 60 * 1000,req=>req.authUser?.id||req.ip);
 
 function requireAdmin(req, res, next) {
@@ -1557,9 +1557,9 @@ app.post('/api/dashboard/analyze-place', async (req, res) => {
 
 app.post('/api/ai-planner', plannerRateLimit, async (req, res) => {
   try {
-    const db = readDB();
+    const db = dbCache;
     const { destination, days = 3 } = req.body;
-    if (!boundedField(req.body,'destination',120) || !Number.isInteger(+days) || +days < 1 || +days > 14 ||
+    if (!boundedField(req.body,'destination',200) || !Number.isInteger(+days) || +days < 1 || +days > 14 ||
         ['budgetTier','groupSize','travelStyle','interests'].some(k => boundedField(req.body,k,500) === null) ||
         (req.body.regenerateDay!=null&&(!Number.isInteger(req.body.regenerateDay)||req.body.regenerateDay<1||req.body.regenerateDay>14))||
         (req.body.budget && !/^\d{1,9}(?:\.\d{1,2})?$/.test(String(req.body.budget)))) return res.status(400).json({error:'Enter a destination and a trip length of 1 to 14 days.'});
@@ -2031,7 +2031,8 @@ app.get('/api/destinations', (req, res) => {
 
     (db.posts || []).forEach(post => {
       if(req.query.planner==='1'&&require('./trust').reason(post))return;
-      const dest = cleanLocationName(post.location);
+      const place=cleanLocationName(post.location);
+      const dest=req.query.planner==='1'?require('./trust').placeName(place):place;
       if (!dest) return;
       const key = dest.toLowerCase();
       counts.set(key, (counts.get(key) || 0) + 1);

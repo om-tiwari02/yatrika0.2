@@ -5,11 +5,17 @@ function reason(post,threshold=Number(process.env.TRUST_MIN_SCORE||60)){
   if(score!=null&&score!==''&&Number.isFinite(+score)&&+score<(threshold>=0&&threshold<=100?threshold:60))return 'Below trust threshold';
   return null;
 }
-function matches(p,location){
-  const q=location.trim().toLowerCase();
-  if(!q)return false;
-  return [p.location,...(Array.isArray(p.place_entities)?p.place_entities:[])].some(s=>
-    String(s||'').toLowerCase().split(/\s*(?:,|—|\||\/)\s*/).some(v=>v===q||v.split(/\s+/).includes(q))||
-    String(s||'').trim().toLowerCase()===q);
+function placeName(value){
+  return String(value??'').replace(/^📍\s*/u,'').replace(/\s*—\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*$/,'')
+    .replace(/\s+/g,' ').trim();
 }
-module.exports={reason,matches};
+function matches(p,location){
+  const normalize=v=>placeName(v).normalize('NFKC').toLowerCase().replace(/[\s,|/:—–-]+/gu,' ').trim();
+  const q=normalize(location);
+  if(!q)return false;
+  return [p.location,...(Array.isArray(p.place_entities)?p.place_entities:[])].some(s=>{
+    const name=normalize(s);
+    return name&&(' '+name+' ').includes(' '+q+' ');
+  });
+}
+module.exports={reason,matches,placeName};
