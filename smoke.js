@@ -66,9 +66,10 @@ async function fixture() {
       ['require','module','process','fetch','__dirname'], { filename: file })(injected, mod, { env }, mockFetch, __dirname);
     return mod.exports;
   }
-  const { app, connectMongoStore } = load('server.js');
+  const { app, connectMongoStore, attachLive } = load('server.js');
   await connectMongoStore();
   const server = app.listen(0, '127.0.0.1');
+  attachLive(server);
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
   let count = 0;

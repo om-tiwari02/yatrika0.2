@@ -2110,31 +2110,12 @@ async function initDirectMessages() {
       showToast('Pick a traveler to message first.');
       return;
     }
-    await sendDirectMessage(activeDMPeer, text);
     inputField.value = '';
+    await sendDirectMessage(activeDMPeer, text);
   });
 }
 
-async function sendDirectMessage(peer, text, postId = null) {
-  try {
-    const saved = await api('/messages', {
-      method: 'POST',
-      body: JSON.stringify({
-        from_user_id: currentUser.id,
-        from_username: currentUser.username,
-        to_username: peer,
-        text,
-        post_id: postId
-      })
-    });
-    appendOutgoingMessage(saved);
-    loadDMThreads({ force: true });
-    return saved;
-  } catch (err) {
-    showToast('Could not send the message.');
-    return null;
-  }
-}
+function sendDirectMessage(peer,text,postId=null){return inbox.send(peer,text,postId);}
 
 async function loadDMThreads({ force = false } = {}) {
   const threadList = document.getElementById('chatThreadList');
@@ -2157,6 +2138,7 @@ async function loadDMThreads({ force = false } = {}) {
   dmThreadsRequest = api(`/messages/threads?user_id=${encodeURIComponent(userId)}`)
     .then(threads => {
       dmThreads = threads || [];
+      if(dmThreads.some(t=>t.unread))inbox.delivered(dmThreads);
       dmThreadsLoadedForUserId = userId;
       dmThreadsLoadedAt = Date.now();
       renderDMThreads();
@@ -2209,50 +2191,7 @@ async function openDMThread(peer) {
   const activeAuthor = document.getElementById('chatAuthorHeader');
   if (activeAuthor) activeAuthor.textContent = peer;
 
-  const chatList = document.getElementById('chatList');
-  chatList.innerHTML = '<p class="text-xs text-white/50 text-center py-4">Loading messages...</p>';
-
-  try {
-    const messages = await api(`/messages/thread?user_id=${currentUser.id}&peer=${encodeURIComponent(peer)}`) || [];
-    chatList.innerHTML = '';
-
-    if (messages.length === 0) {
-      chatList.innerHTML = `<p id="chatEmptyState" class="text-xs text-white/50 text-center py-6">No messages yet. Say hello to ${escapeHtml(peer)}.</p>`;
-    } else {
-      messages.forEach(msg => {
-        const mine = msg.from_username === currentUser.username;
-        const bubble = document.createElement('div');
-        bubble.className = mine
-          ? 'bg-[#d2a35c]/20 border border-[#d2a35c]/40 p-3 rounded-2xl rounded-tr-sm w-4/5 ml-auto text-xs text-white'
-          : 'dm-bubble-in';
-        bubble.innerHTML = `<p class="leading-relaxed">${escapeHtml(msg.text)}</p>
-          <div class="dm-bubble-time">${getRelativeTime(msg.created_at)}</div>`;
-        chatList.appendChild(bubble);
-      });
-    }
-    chatList.scrollTop = chatList.scrollHeight;
-    dmThreads = dmThreads.map(thread => thread.peer_username === peer
-      ? { ...thread, unread: false }
-      : thread);
-    dmThreadsLoadedAt = Date.now();
-    renderDMThreads();
-  } catch (err) {
-    chatList.innerHTML = '<p class="text-xs text-white/50 text-center py-6">Could not load this conversation.</p>';
-  }
-}
-
-function appendOutgoingMessage(msg) {
-  const chatList = document.getElementById('chatList');
-  if (!chatList) return;
-  const emptyState = document.getElementById('chatEmptyState');
-  if (emptyState) emptyState.remove();
-
-  const bubble = document.createElement('div');
-  bubble.className = 'bg-[#d2a35c]/20 border border-[#d2a35c]/40 p-3 rounded-2xl rounded-tr-sm w-4/5 ml-auto text-xs text-white';
-  bubble.innerHTML = `<p class="leading-relaxed">${escapeHtml(msg.text)}</p>
-    <div class="dm-bubble-time">${getRelativeTime(msg.created_at)}</div>`;
-  chatList.appendChild(bubble);
-  chatList.scrollTop = chatList.scrollHeight;
+  return inbox.refresh(true);
 }
 
 function updateMessageBadge(count) {

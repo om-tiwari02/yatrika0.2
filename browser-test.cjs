@@ -44,6 +44,18 @@ async function run(){
  assert.equal(post.location,'Khajuraho');assert.equal(post.hotel_name,'XYZ');assert.equal(post.hotel_price,'₹800');
  assert.match(post.media,/^\/api\/media\//);assert.equal((await fetch(f.origin+post.media)).status,200);
  console.log('PASS model-off publish + GridFS retrieval');
+ const other=await page(bob);
+ const thread=async(page,user)=>page.evaluate(peer=>{chatSidebar.style.right='0';return openDMThread(peer)},user.username);
+ await p.waitForFunction(()=>inbox.online());await other.waitForFunction(()=>inbox.online());
+ await thread(p,bob);await thread(other,alice);
+ const send=async text=>{await p.fill('#dmInputField',text);await p.press('#dmInputField','Enter')};
+ await send('First turn');
+ await other.waitForFunction(()=>chatList.innerText.includes('First turn'),null,{timeout:3000});
+ await p.waitForFunction(()=>chatList.innerText.includes('Read'));
+ await p.context().setOffline(true);await send('Back online');await p.waitForFunction(()=>chatList.innerText.includes('Queued'));
+ await p.context().setOffline(false);await other.waitForFunction(()=>chatList.innerText.includes('Back online'));
+ assert.equal(f.db().messages.length,2);await shot(other,'chat');
+ console.log('PASS 2 WebSocket clients, read receipt, offline queue + reconnect, 2 unique messages');
  // Additional flows
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}

@@ -201,12 +201,23 @@ app.use('/api', (req, res, next) => {
 // Snapshot mutations use full-state copies, so serialize them in this process.
 // The message read-state endpoint also writes and must share the same queue.
 let stateMutationQueue = Promise.resolve();
+const live=require('./realtime')(token=>{
+  if(typeof token!=='string')return null;
+  const session=readSessionToken({headers:{authorization:'Bearer '+token}});
+  const user=session&&findUserById(dbCache,session.uid);
+  return user?{username:user.username,exp:session.exp}:null;
+});
+function queuedMutation(fn) {
+  const result=stateMutationQueue.then(()=>requestPersistence.run(null,fn));
+  stateMutationQueue=result.catch(()=>{});
+  return result;
+}
 app.use('/api', (req, res, next) => {
   const route = req.path.toLowerCase().replace(/\/$/, '');
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/auth/login','/auth/signup','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/auth/login','/auth/signup','/messages','/messages/delivered','/suggest','/voice','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -1822,6 +1833,7 @@ app.get('/api/messages/threads', (req, res) => {
         peer_avatar: (findUserByUsername(db, peer) || {}).avatar || avatarFor(peer),
         peer_name: (findUserByUsername(db, peer) || {}).name || peer,
         last_message: msg.text,
+        last_id: msg.id,
         last_message_at: msg.created_at,
         unread: Boolean(existing?.unread || (msg.to_username === me.username && !msg.read))
       });
@@ -1854,37 +1866,67 @@ app.get('/api/messages/thread', (req, res) => {
   messages.forEach(m => {
     if (m.to_username === me.username && !m.read) {
       m.read = true;
+      const reads=ensureCollection(db,'notification_reads');
+      if(!reads.some(r=>String(r.user_id)===String(me.id)&&r.key==='message-'+m.id))
+        reads.push({key:'message-'+m.id,user_id:me.id,read_at:new Date().toISOString()});
       m.read_at = new Date().toISOString();
       changed = true;
     }
   });
-  if (changed) writeDB(db);
+  if (changed) writeDB(db).then(()=>live.notify(peer,{type:'sync'}),()=>{});
   res.json(messages);
 });
 
-app.post('/api/messages', (req, res) => {
-  const db = readDB();
-  const { from_user_id, from_username, to_username, text, post_id } = req.body || {};
-  if (typeof to_username !== 'string' || typeof text !== 'string' || !text.trim() || text.length > 5000 || (post_id && !/^\d{1,18}$/.test(String(post_id)))) {
-    return res.status(400).json({ error: 'A recipient and message body are required' });
-  }
-  const recipient = findUserByUsername(db, to_username);
-  if (!recipient) return res.status(404).json({ error: 'Recipient not found' });
-
-  ensureCollection(db, 'messages');
-  const message = {
-    id: Date.now(),
-    from_user_id: from_user_id || null,
-    from_username,
-    to_username: recipient.username,
-    text: String(text).trim(),
-    post_id: post_id || null,
-    read: false,
-    created_at: new Date().toISOString()
-  };
-  db.messages.push(message);
-  writeDB(db);
-  res.json(message);
+// One durable snapshot per burst. Never acknowledge a message before commit.
+let pendingMessages=[];
+function enqueueMessage(change){
+  return new Promise((resolve,reject)=>{
+    pendingMessages.push({change,resolve,reject});
+    if(pendingMessages.length>1)return;
+    setTimeout(()=>{
+      const batch=pendingMessages;pendingMessages=[];
+      queuedMutation(async()=>{
+        const db=readDB();
+        const results=batch.map(job=>job.change(db));
+        if(results.some(r=>r.changed))await writeDB(db);
+        results.forEach((result,i)=>{
+          for(const name of result.notify||[])live.notify(name,{type:'sync'});
+          batch[i].resolve(result.data);
+        });
+      }).catch(err=>batch.forEach(job=>job.reject(err)));
+    },35);
+  });
+}
+app.post('/api/messages/delivered',async(req,res)=>{
+  const me=req.authUser.username;
+  const upto=Number(req.body.upto);
+  res.json(await enqueueMessage(db=>{
+    const notify=new Set();
+    for(const m of db.messages){
+      if(m.to_username===me&&!m.read&&!m.delivered_at&&Number(m.id)<=upto){
+        m.delivered_at=new Date().toISOString();notify.add(m.from_username);
+      }
+    }
+    return {changed:notify.size>0,notify,data:{ok:true}};
+  }));
+});
+app.post('/api/messages',async(req,res)=>{
+  const {from_user_id,from_username,to_username,text,post_id,client_id}=req.body;
+  if(typeof to_username!=='string'||typeof text!=='string'||!text.trim()||text.length>5000||
+    (post_id&&!/^\d{1,18}$/.test(String(post_id)))||(client_id&&!/^[\w-]{1,80}$/.test(client_id)))
+    return res.status(400).json({error:'A recipient and message body are required'});
+  const recipient=findUserByUsername(dbCache,to_username);
+  if(!recipient)return res.status(404).json({error:'Recipient not found'});
+  res.json(await enqueueMessage(db=>{
+    const messages=ensureCollection(db,'messages');
+    const duplicate=client_id&&messages.find(m=>m.from_username===from_username&&m.client_id===client_id);
+    if(duplicate)return {data:duplicate};
+    const data={id:Math.max(Date.now(),(Number(messages.at(-1)?.id)||0)+1),client_id:client_id||null,
+      from_user_id,from_username,to_username:recipient.username,text:text.trim(),post_id:post_id||null,
+      read:false,created_at:new Date().toISOString()};
+    messages.push(data);
+    return {changed:true,data,notify:[from_username,recipient.username]};
+  }));
 });
 
 // ---------- Destinations ----------
@@ -1938,6 +1980,7 @@ async function startServer() {
       console.log(`Open in browser:  http://localhost:${PORT}/index.html`);
       console.log(`Persistent storage: MongoDB (${mongoDb.databaseName})`);
     });
+    live.attach(server);
     const shutdown = async () => {
       server.close();
       if (mongoClient) await mongoClient.close();
@@ -1952,4 +1995,4 @@ async function startServer() {
 }
 
 if (require.main === module) startServer();
-module.exports = { app, connectMongoStore };
+module.exports = { app, connectMongoStore, attachLive:live.attach };
