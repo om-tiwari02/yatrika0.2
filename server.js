@@ -48,7 +48,7 @@ app.use(express.urlencoded({ limit: '25mb', extended: true }));
 for (const folder of ['assets','fonts']) app.use('/' + folder, express.static(path.join(__dirname, folder)));
 const pages = ['index','auth','feed','dashboard','planner','businesses'].map(p => '/' + p + '.html');
 app.get('/exifr.js', (req,res)=>res.sendFile(path.join(__dirname,'node_modules/exifr/dist/lite.umd.js')));
-app.get(['/', ...pages, '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
+app.get(['/', ...pages, '/entities.js', '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
   res.sendFile(path.join(__dirname, req.path === '/' ? 'index.html' : req.path.slice(1)));
 });
 
@@ -1103,7 +1103,7 @@ app.get('/api/stories', (req, res) => {
   const allStories = db.stories || [];
   const live = allStories.filter(s => {
     const created = new Date(s.created_at || s.time || 0).getTime();
-    return !created || (now - created) < STORY_TTL_MS;
+    return Number.isFinite(created) && created <= now && now - created < STORY_TTL_MS;
   });
   if (live.length !== allStories.length) {
     const liveIds = new Set(live.map(story => String(story.id)));
@@ -1147,11 +1147,28 @@ app.post('/api/stories', async (req, res) => {
 });
 
 // Mark a story as seen by a viewer
+function ownStory(req,res,next) {
+  const story = dbCache.stories.find(s => String(s.id)===req.params.id && Date.parse(s.created_at)>Date.now()-STORY_TTL_MS);
+  if (!story) return res.status(404).json({error:'Story expired or missing.'});
+  if (String(story.user_id)!==String(req.authUser.id)) return res.status(403).json({error:'Only the author can manage this story.'});
+  next();
+}
+app.get('/api/stories/:id/viewers',requireAuth,ownStory,(req,res)=>{
+  const views = dbCache.story_views.filter(v=>String(v.story_id)===req.params.id && String(v.user_id)!==String(req.authUser.id));
+  res.json(views.map(v=>({username:findUserById(dbCache,v.user_id)?.username, viewed_at:v.viewed_at})).filter(v=>v.username));
+});
+app.delete('/api/stories/:id',requireAuth,ownStory,(req,res)=>{
+  const db=readDB();
+  db.stories=db.stories.filter(s=>String(s.id)!==req.params.id);
+  db.story_views=db.story_views.filter(v=>String(v.story_id)!==req.params.id);
+  writeDB(db);
+  res.json({deleted:true});
+});
 app.post('/api/stories/:id/view', (req, res) => {
   const id = parseInt(req.params.id);
   const db = readDB();
   ensureCollection(db, 'story_views');
-  if (!(db.stories || []).some(story => String(story.id) === String(id))) {
+  if (!(db.stories || []).some(story => String(story.id) === String(id) && Date.parse(story.created_at) > Date.now()-STORY_TTL_MS)) {
     return res.status(404).json({ error: 'Story not found' });
   }
   const { user_id } = req.body || {};

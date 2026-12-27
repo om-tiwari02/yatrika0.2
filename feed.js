@@ -42,7 +42,7 @@ let activeStoryIndex = 0;
 let storyTimer = null;
 let storyIsPaused = false;
 let currentWizardStep = 1;
-const totalWizardSteps = 4;
+const totalWizardSteps = 5;
 let base64MediaList = [];
 let activeFilterCss = 'none';
 let activePostMenuId = null;
@@ -479,6 +479,12 @@ async function initStories() {
   tapNext.onclick = () => navigateStory(1);
 
   if (storyCard) {
+    let pressedAt=0;
+    storyCard.addEventListener('pointerdown',()=>pressedAt=performance.now());
+    storyCard.addEventListener('pointercancel',()=>storyIsPaused=false);
+    storyCard.addEventListener('click',e=>{
+      if(e.detail && performance.now()-pressedAt>320 && [tapPrev,tapNext].includes(e.target))e.stopPropagation();
+    },true);
     storyCard.addEventListener('mousedown', () => { storyIsPaused = true; });
     storyCard.addEventListener('mouseup', () => { storyIsPaused = false; });
     storyCard.addEventListener('mouseleave', () => { storyIsPaused = false; });
@@ -567,6 +573,7 @@ function openStoryViewer(index) {
 }
 
 function renderCurrentStory() {
+  storyIsPaused=false;
   if (!stories || stories.length === 0) return;
   const story = stories[activeStoryIndex];
 
@@ -584,6 +591,7 @@ function renderCurrentStory() {
   spot.textContent = `${String.fromCodePoint(0x2316)} ${story.spot || 'Field note'}`;
   time.textContent = storyTimeLabel(story);
   media.src = story.media;
+  composer.story(story,stories[activeStoryIndex+1]);
   caption.textContent = story.caption || '';
 
   renderSegmentedProgressBars();
@@ -1067,7 +1075,7 @@ function mediaMarkup(src, filterCss) {
   if (isVideoSource(src)) {
     return `<video src="${escapeHtml(src)}" class="post-media-video" controls playsinline preload="metadata" ${style}></video>`;
   }
-  return `<img src="${escapeHtml(src)}" class="post-media-img" alt="Spot photo" ${style}>`;
+  return `<img src="${escapeHtml(src)}" loading="lazy" decoding="async" class="post-media-img" alt="Spot photo" ${style}>`;
 }
 
 function renderMediaStage(postId, index) {
@@ -1801,50 +1809,10 @@ function readFileAsDataUrl(file) {
   });
 }
 
-async function setPostMediaFiles(fileList) {
-  const files = Array.from(fileList || []);
-  const status = document.getElementById('uploadSelectionStatus');
-  const error = document.getElementById('mediaErrorMsg');
-  const validImages = files.filter(file => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
-  const totalBytes = validImages.reduce((sum, file) => sum + file.size, 0);
-
-  if (!validImages.length) {
-    if (error) {
-      error.textContent = 'Choose a JPG, PNG, or WebP image.';
-      error.classList.remove('hidden');
-    }
-    return;
-  }
-  if (files.length > 8 || validImages.length !== files.length || totalBytes > 15 * 1024 * 1024) {
-    if (error) {
-      error.textContent = 'Choose up to 8 JPG, PNG, or WebP images with a combined size under 15 MB.';
-      error.classList.remove('hidden');
-    }
-    return;
-  }
-
-  try {
-    const media = await Promise.all(validImages.map(readFileAsDataUrl));
-    document.getElementById('postMediaUrl').value = '';
-    base64MediaList = media;
-    const preview = document.getElementById('mediaPreview');
-    const filterPreviewImg = document.getElementById('filterPreviewImg');
-    if (preview) {
-      preview.src = media[0];
-      preview.classList.remove('hidden');
-    }
-    if (filterPreviewImg) filterPreviewImg.src = media[0];
-    if (status) status.textContent = `${validImages.length} photo${validImages.length === 1 ? '' : 's'} ready to share`;
-    if (error) error.classList.add('hidden');
-  } catch (err) {
-    if (error) {
-      error.textContent = 'The selected photo could not be read. Try another file.';
-      error.classList.remove('hidden');
-    }
-  }
-}
+function setPostMediaFiles(files) { return composer.pick([...files]); }
 
 function initCreatePostWizard() {
+  composer.init();
   const closeBtn = document.getElementById('closeCreateModal');
   const cancelBtn = document.getElementById('wizardCancelBtn');
   const nextBtn = document.getElementById('wizardNextBtn');
@@ -1871,6 +1839,7 @@ function initCreatePostWizard() {
   });
 
   mediaUrl.addEventListener('input', (e) => {
+    composer.unlink();
     const val = e.target.value.trim();
     mediaInput.value = '';
     if (!/^https?:\/\/\S+$/i.test(val)) {
@@ -1893,6 +1862,7 @@ function initCreatePostWizard() {
       btn.classList.add('selected');
       activeFilterCss = btn.getAttribute('data-filter');
       filterPreviewImg.style.filter = activeFilterCss;
+      document.getElementById('clipPreview').style.filter = activeFilterCss;
       mediaPreview.style.filter = activeFilterCss;
     });
   });
@@ -1933,7 +1903,7 @@ function initCreatePostWizard() {
         console.warn('Reverse geocoding unavailable:', err.message);
       }
 
-      locationInput.value = placeName ? `${placeName} — ${coords}` : coords;
+      composer.pin(lat, lon, placeName);
       gpsBtn.textContent = 'GPS set';
       setTimeout(() => { gpsBtn.textContent = '⌖ GPS'; }, 2000);
     }, () => {
@@ -1955,7 +1925,7 @@ function initCreatePostWizard() {
       if (errEl) errEl.classList.add('hidden');
     }
 
-    if (currentWizardStep === 3) {
+    if (currentWizardStep === 4) {
       const loc = locationInput.value.trim();
       const errEl = document.getElementById('locationErrorMsg');
       if (!loc) {
@@ -1980,6 +1950,8 @@ function initCreatePostWizard() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (submitBtn.disabled) return;
+    if (currentWizardStep < totalWizardSteps) return nextBtn.click();
     if (!requireAuth('publish spots')) return;
 
     const locationVal = locationInput.value.trim();
@@ -2006,6 +1978,7 @@ function initCreatePostWizard() {
       carousel_media: base64MediaList.length > 1 ? base64MediaList.slice(1) : [],
       filter_css: activeFilterCss,
       description: document.getElementById('postDescription').value,
+      ...composer.fields(),
       hotel_name: document.getElementById('postHotelName').value,
       hotel_contact: document.getElementById('postHotelContact').value,
       hotel_feedback: document.getElementById('postHotelFeedback').value,
@@ -2024,7 +1997,8 @@ function initCreatePostWizard() {
 
     let published = false;
     try {
-      const saved = await api('/posts', { method: 'POST', body: JSON.stringify(postPayload) });
+      const saved = await composer.publish(postPayload);
+      composer.clear();
       published = true;
       postPayload.id = saved.id || postPayload.id;
       if (saved.ai_audit) {
@@ -2096,7 +2070,7 @@ function updateWizardSteps() {
   const nextBtn = document.getElementById('wizardNextBtn');
   const submitBtn = document.getElementById('wizardSubmitBtn');
 
-  title.textContent = `Create New Spot Post (Step ${currentWizardStep}/${totalWizardSteps})`;
+  title.textContent = composer.step(currentWizardStep);
   prevBtn.classList.toggle('invisible', currentWizardStep === 1);
 
   if (currentWizardStep === totalWizardSteps) {

@@ -1,0 +1,32 @@
+[hidden]{display:none!important}
+:root{--gold:#d2a35c;--forest:#10201b;--line:#ffffff30}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.tool,.tools input,#photoTools button{border-radius:12px;border:1px solid var(--line);min-height:44px;padding:8px 12px;background:#172d24;color:#fff;font-size:14px}
+.tool:hover,.tool[aria-pressed=true]{border-color:var(--gold);color:#f6cf90}
+.tools,#photoTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.tools input{flex:1;min-width:96px}
+#thumbs img{width:48px;height:48px;object-fit:cover}
+#mediaSize,#draftNote,#chars,#places,#uploadResult{display:block;font-size:13px;color:#d4ded8;margin:12px 0}
+#ideas{margin:12px 0}
+#postReview{padding:12px;background:#091710;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+#postReview :is(img,video),#clipPreview{width:100%;height:auto;max-height:42dvh;object-fit:contain}
+#postReview p{margin-top:8px;font-size:14px}
+#postReview p:first-of-type{font-size:20px;font-weight:700;color:var(--gold)}
+#pinMap{position:relative;width:256px;max-width:100%;margin:12px auto}
+#pinMap i{position:absolute;width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;background:#9d331b;border:3px solid #fff;pointer-events:none}
+#step2 input,#postHotelPrice,#uploadProgress{width:100%;margin:8px 0;padding:12px;accent-color:var(--gold)}
+#createPostForm .glass-input{min-width:0}
+#createPostForm input:not([type=file]),#createPostForm button{min-height:44px}
+#mediaErrorMsg{width:95%;text-align:center}
+#storyViewerModal .story-screen-card{width:min(100vw,55dvh,420px);height:auto;aspect-ratio:9/16;max-height:100dvh}
+#storyTools{position:absolute;top:8px;left:8px;display:flex;gap:8px;z-index:30}
+
+body>.fixed.inset-0,#storyViewerModal,#chatSidebar{z-index:1250}
+#createPostForm{min-height:0}
+#createPostModal>div{max-height:95dvh}
+#createPostForm>div:last-child{flex-shrink:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#mediaPreview{object-fit:contain;background:#07120d}
+@media(max-width:640px){
+ body>.fixed.inset-0:has(>.glass-panel){align-items:end;padding:0}
+ body>.fixed.inset-0>.glass-panel{border-radius:24px 24px 0 0;width:100%;max-width:100%}
+}
