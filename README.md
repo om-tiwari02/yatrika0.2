@@ -15,7 +15,7 @@
    - [1. Cinematic Discovery Landing Page](#1-cinematic-discovery-landing-page)
    - [2. Instagram-Grade Social Feed Module](#2-instagram-grade-social-feed-module)
    - [3. Authentication & Creator Profiles](#3-authentication--creator-profiles)
-   - [4. AI Travel Itinerary Planner (Groq Llama 3.3)](#4-ai-travel-itinerary-planner-groq-llama-33)
+   - [4. AI Travel Itinerary Planner (Groq Qwen)](#4-ai-travel-itinerary-planner-groq-qwen)
    - [5. Tourism & Hazard Analytics Dashboard](#5-tourism--hazard-analytics-dashboard)
    - [6. Verified Business & Services Portal](#6-verified-business--services-portal)
    - [7. Real-Time SOS & Emergency Safety Suite](#7-real-time-sos--emergency-safety-suite)
@@ -75,21 +75,21 @@
 - Members can create Explorer or Creator profiles and use the same posting and community features.
 - A Pro profile can link one checksum-valid Aadhaar number. The app stores the SHA-256 hash. The face scan is a demo and does not verify identity.
 - Profile avatars, bios, and travel vibe preferences remain editable.
-### 4. AI Travel Itinerary Planner (Groq Llama 3.3)
+### 4. AI Travel Itinerary Planner (Groq Qwen)
 *Files: `planner.html`, `travelPlannerService.js`*
 - **Personalized Itinerary Engine**: Configurable parameters for destination, starting city, trip duration (1-14 days), budget tier (*Budget, Moderate, Luxury*), vibe profile, pacing, and group dynamics.
-- **Groq Cloud Integration**: Powered by Llama 3.3 70B Versatile for high-speed, day-by-day itinerary synthesis with morning, afternoon, and evening breakdowns.
-- **Platform Cross-Referencing**: Supplies matching community post details to the AI planner. Only exact item names tied to a matched username are labeled as community recommendations; all other generated suggestions are marked unverified.
+- The server uses `GROQ_API_KEY` from the environment or local `.env`. The default model is `qwen/qwen3.8-27b`.
+- Groq suggests times for eligible community items. The server validates references and uses a community schedule if the provider is unavailable. Unknown costs stay out of the subtotal.
 - **Travel Toolkit**:
   - Comprehensive estimated budget breakdown (stay, transit, food, activities).
   - Dynamic interactive packing checklist with categorized toggles.
   - Printable / Export-to-PDF itinerary layout.
 
 ### 5. Tourism & Hazard Analytics Dashboard
-*Files: `dashboard.html`, `dashboardService.js`*
-- **Crowdsourced Hazard Intelligence**: Aggregates community flags, road warnings, and scam alerts directly from traveler uploads.
-- **Canvas Heatmap Projection**: Projects GPS coordinates from traveler posts onto an interactive map calibrated to India's geographic bounds (`lat: 8-37°N, lon: 68-97°E`).
-- **Real-Time Hazard Feed**: Filters hazards into *Traffic*, *Safety*, *Weather*, and *Scams* with urgency badges (*Critical, Warning, Low*).
+*Files: `dashboard.html`, `assets/dashboard.js`, `assets/dashboard.css`, `dashboardService.js`*
+- The overview shows eligible posts by place with up to 60 recent source previews. Search a destination or select a period to narrow the results. Expand the exclusion count to see why posts were omitted.
+- The India heatmap appears when posts include coordinates inside the supported bounds. Reports without coordinates still appear in the list.
+- The advisories section filters safety, traffic, weather and construction reports and links to source posts.
 
 ### 6. Verified Business & Services Portal
 *Files: `businesses.html`*
@@ -225,7 +225,7 @@ The backend operates on `http://localhost:3000` (or configured port). All endpoi
 ### Hazard Dashboard, Businesses & SOS
 | Method | Endpoint | Description | Request Body Payload |
 |---|---|---|---|
-| `POST` | `/api/dashboard/analyze-place` | Compute hazard flags & heatmap | `{ location }` |
+| `POST` | `/api/dashboard/analyze-place` | Get posts, places, advisories and heatmap points | `{ location }` or `{ scope: 'all' }` with optional `days` of 0, 1, 7 or 30 |
 | `GET` | `/api/businesses` | List verified businesses | Query: `?category=&location=&search=` |
 | `POST` | `/api/businesses` | Register a new business | `{ name, category, location, phone, website, price_range, image, description, menu_items }` |
 | `DELETE` | `/api/businesses/:id` | Remove a business listing | — |

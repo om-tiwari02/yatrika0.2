@@ -55,7 +55,7 @@ The system follows a lightweight, reactive Client-Server model with offline-firs
 |       v                                          v                                  v             |
 |  +--------------------------+  +------------------------------------+  +-----------------------+  |
 |  |   AI Integrity Service   |  |      Travel Planner Engine         |  |   Hazard & Analytics  |  |
-|  | - Heuristic image-marker checks  |  | - Groq Llama 3.3 Versatile (Cloud) |  | - India Coord Mapper  |  |
+|  | - Heuristic image-marker checks  |  | - Groq Qwen 3.8 27B (Cloud)        |  | - India Coord Mapper  |  |
 |  | - Anti-Promotion Heuristics | - Unverified AI recommendations       |  | - Risk Flag Aggregator|  |
 |  +------------+-------------+  +-----------------+------------------+  +-----------+-----------+  |
 |               |                                  |                                 |              |
@@ -159,10 +159,10 @@ The SOS engine operates continuously across all application pages without blocki
 - Metadata is reported unavailable when it cannot be inspected. A heuristic flag is not proof that an image is AI-generated, authentic, or manipulated.
 - No C2PA validation, external model inference, or author-history verification is performed.
 ### 4.2 Travel Itinerary Planner (`travelPlannerService.js`)
-- Calls the configured Groq API to generate a proposed itinerary.
-- Supplies matching platform post details to the model. A recommendation is labeled as platform-backed only when its name exactly matches a supplied item and its username matches the post author.
-- Other generated recommendations and prices are labeled unverified. The service does not fetch live web or government sources, and it has no offline itinerary fallback.
+- The server sends eligible choices to Groq using `qwen/qwen3.8-27b` by default. It validates item references and scheduling times, then fills in titles, sources and prices from the original posts.
+- If scheduling fails, the planner builds a community itinerary from the same eligible items. An empty destination returns an explicit no-posts response.
 ### 4.3 Hazard & Tourism Heatmap (`dashboardService.js`)
+- The dashboard opens with all destinations. Place and period filters apply to post counts, excerpts, exclusions, recency weights, advisory flags and map pins. The destination picker stays available across periods.
 - **India Geographic Projection**:
   - Transforms real GPS latitude and longitude into normalized Cartesian percentages for canvas rendering:
     $$x = \frac{\text{lon} - 68}{97 - 68} \times 100\%$$
