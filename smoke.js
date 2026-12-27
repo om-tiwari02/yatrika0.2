@@ -25,19 +25,24 @@ async function fixture() {
     async connect() {}
     db() { return { command: async () => ({}), collection: () => state }; }
   }
+  const buckets = new Map();
   class GridFSBucket {
-    find() {
-      return { sort() { return this; }, limit() { return this; },
-        toArray: async () => [...files.keys()].reverse().map(_id => ({ _id })) };
+    constructor(db,{bucketName}) {
+      if (!buckets.has(bucketName)) buckets.set(bucketName,bucketName==='app_state_files' ? files : new Map());
+      this.data=buckets.get(bucketName);
     }
-    openDownloadStream(id) { return Readable.from([files.get(id)]); }
-    openUploadStream() {
-      const id = randomUUID();
-      const stream = new Writable({ write(data, _, done) { files.set(id, Buffer.from(data)); done(); } });
-      stream.id = id;
+    find({filename}) {
+      const rows=[...this.data.values()].reverse().filter(f=>!filename||f.filename===filename);
+      return {sort(){return this},limit(){return this},toArray:async()=>rows};
+    }
+    openDownloadStream(id,{start=0,end}={}) {return Readable.from([this.data.get(id).bytes.subarray(start,end)]);}
+    openUploadStream(filename,{metadata}={}) {
+      const id=randomUUID(), data=this.data;
+      const stream=new Writable({write(bytes,_,done){data.set(id,{_id:id,filename,metadata,bytes,length:bytes.length});done();}});
+      stream.id=id;
       return stream;
     }
-    async delete(id) { files.delete(id); }
+    async delete(id){this.data.delete(id)}
   }
   const provider = { status: 200, plan: { destination: 'Jaipur', itinerary: [{ day: 1, title: 'Markets',
     activities: [{ title: 'A walk', source: 'community_post', influencer: 'stranger' }] }] } };
@@ -89,7 +94,7 @@ async function fixture() {
     return loggedIn;
   }
   return { origin, server, signup, api, mail, provider, count: () => count,
-    failNext: () => { failWrite = true; }, db: () => JSON.parse(gunzipSync(files.get(current.fileId))) };
+    failNext: () => { failWrite = true; }, db: () => JSON.parse(gunzipSync(files.get(current.fileId).bytes)) };
 }
 module.exports = fixture;
 

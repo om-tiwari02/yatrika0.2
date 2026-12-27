@@ -47,7 +47,8 @@ app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ limit: '25mb', extended: true }));
 for (const folder of ['assets','fonts']) app.use('/' + folder, express.static(path.join(__dirname, folder)));
 const pages = ['index','auth','feed','dashboard','planner','businesses'].map(p => '/' + p + '.html');
-app.get(['/', ...pages, '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
+app.get('/exifr.js', (req,res)=>res.sendFile(path.join(__dirname,'node_modules/exifr/dist/lite.umd.js')));
+app.get(['/', ...pages, '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
   res.sendFile(path.join(__dirname, req.path === '/' ? 'index.html' : req.path.slice(1)));
 });
 
@@ -258,6 +259,19 @@ const OTP_MAX_ATTEMPTS = 5;
 let mongoClient = null;
 let mongoDb = null;
 let mongoBucket = null;
+let mediaBucket;
+async function protectOriginal(snapshot) {
+  // Independent of rolling retention. Never replace an existing baseline.
+  const backups = new GridFSBucket(mongoDb, {bucketName:'yatrika_backups'});
+  const filename = 'before-yatrika-upgrade.json.gz';
+  const prior = await backups.find({filename}).limit(1).toArray();
+  if (prior.length) return;
+  const data = gzipSync(JSON.stringify(snapshot));
+  const stream = backups.openUploadStream(filename);
+  await pipeline(Readable.from([data]),stream);
+  const copy = await streamToBuffer(backups.openDownloadStream(stream.id));
+  if (!data.equals(copy)) throw Error('Backup verification failed');
+}
 let dbCache = null;
 let persistenceQueue = Promise.resolve();
 
@@ -315,6 +329,7 @@ async function connectMongoStore() {
   await mongoDb.command({ ping: 1 });
   mongoBucket = new GridFSBucket(mongoDb, { bucketName: 'app_state_files' });
 
+  mediaBucket = new GridFSBucket(mongoDb, {bucketName:'travel_media'});
   const state = await mongoDb.collection('app_state').findOne({ _id: 'primary' });
   const files = await mongoBucket.find({ 'metadata.purpose': 'application-state' })
     .sort({ uploadDate: -1 }).limit(3).toArray();
@@ -336,6 +351,7 @@ async function connectMongoStore() {
       lastReadError = err;
     }
   }
+  if (loadedId) await protectOriginal(dbCache);
   if (loadedId && String(loadedId) !== String(state?.fileId)) {
     console.warn('Active MongoDB snapshot was unreadable; loaded the latest valid recovery snapshot.');
   }
@@ -374,6 +390,12 @@ function ensureCollection(db, key) {
 
 function inspectMediaSource(value) {
   if (typeof value !== 'string' || value.length > 22_500_000) return null;
+  const video = /^data:video\/(mp4|webm);base64,([a-z0-9+/]+={0,2})$/i.exec(value);
+  if (video) {
+    const data = Buffer.from(video[2], 'base64');
+    const ok = video[1] === 'mp4' ? data.toString('ascii',4,8) === 'ftyp' : data.subarray(0,4).toString('hex') === '1a45dfa3';
+    return ok && data.length <= 15*1024*1024 ? {value, bytes:data.length, video:true} : null;
+  }
   const image = value.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
   if (image) {
     const bytes = Buffer.from(image[2], 'base64');
@@ -398,7 +420,7 @@ function validProfile(body) {
   const {avatar, vibes} = body;
   if (avatar) {
     const image = inspectMediaSource(avatar);
-    if (!image || image.bytes > 2 * 1024 * 1024) return false;
+    if (!image || image.video || image.bytes > 2 * 1024 * 1024) return false;
   }
   return boundedField(body, 'name', 100) !== null && boundedField(body,'bio',1000) !== null &&
     (!vibes || (Array.isArray(vibes) && vibes.length <= 30 && vibes.every(v => typeof v === 'string' && v.length <= 80)));
@@ -781,8 +803,36 @@ app.post('/api/auth/login', loginRateLimit, async (req, res) => {
   });
 });
 
+async function storeMedia(value) {
+  if (!value.startsWith('data:')) return value;
+  const mime = value.slice(5, value.indexOf(';'));
+  const ext = mime.split('/')[1];
+  const data = Buffer.from(value.slice(value.indexOf(',')+1),'base64');
+  const filename = crypto.createHash('sha256').update(data).digest('hex') + '.' + ext;
+  if (!(await mediaBucket.find({filename}).limit(1).toArray()).length) {
+    await pipeline(Readable.from([data]),mediaBucket.openUploadStream(filename,{metadata:{mime}}));
+  }
+  return '/api/media/' + filename;
+}
+app.get('/api/media/:name',async(req,res)=>{
+  const filename = req.params.name;
+  if (!/^[a-f0-9]{64}\.(png|jpeg|webp|mp4|webm)$/.test(filename)) return res.sendStatus(404);
+  const [file] = await mediaBucket.find({filename}).limit(1).toArray();
+  if (!file) return res.sendStatus(404);
+  let start=0, end=file.length;
+  if (req.headers.range) {
+    const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+    if (!match || +match[1]>=end || (match[2] && +match[2]<+match[1])) return res.sendStatus(416);
+    start=+match[1];
+    if (match[2]) end=Math.min(end,+match[2]+1);
+    res.status(206).set('Content-Range','bytes '+start+'-'+(end-1)+'/'+file.length);
+  }
+  res.set({'Content-Type':file.metadata.mime,'Content-Length':String(end-start),'Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff','Cache-Control':'private,max-age=3600'});
+  await pipeline(mediaBucket.openDownloadStream(file._id,{start,end}),res);
+});
+
 // Posts Routes with AI Alteration & Promotion Analysis
-app.post('/api/posts', (req, res) => {
+app.post('/api/posts', async (req, res) => {
   const p = req.body || {};
   if (typeof p.username !== 'string' || !p.username.trim()) {
     return res.status(400).json({ error: 'Username is required' });
@@ -806,7 +856,7 @@ app.post('/api/posts', (req, res) => {
     return res.status(413).json({ error: 'Use HTTP(S) media URLs or JPG, PNG, and WebP images with a combined size under 16 MB.' });
   }
   const fieldLimits = {
-    description: 5000, hotel_name: 160, hotel_contact: 300, hotel_feedback: 3000,
+    tags: 300, category: 80, hotel_price: 120, description: 5000, hotel_name: 160, hotel_contact: 300, hotel_feedback: 3000,
     transport_type: 120, transport_price: 160, transport_contact: 300, route_desc: 3000,
     route_cost: 160, food_place: 160, food_price: 160, food_location: 200,
     food_feedback: 3000, must_visit_name: 160, must_visit_transport: 200
@@ -832,6 +882,8 @@ app.post('/api/posts', (req, res) => {
   // Run AI Integrity Analysis
   const aiAudit = aiIntegrity.analyzePostIntegrity(p, userPastPosts, author);
 
+  const links = [];
+  for (const item of inspectedMedia) links.push(await storeMedia(item.value));
   const newPost = {
     id: Date.now(),
     user_id: p.user_id,
@@ -841,8 +893,8 @@ app.post('/api/posts', (req, res) => {
     is_verified_pro: !!author.is_verified_pro,
     author_badge: author.is_verified_pro ? '☑️ Verified Pro Creator' : '👤 Normal Member',
     location: p.location.trim(),
-    media: inspectedMedia[0].value,
-    carousel_media: inspectedMedia.length > 1 ? inspectedMedia.map(item => item.value) : [],
+    media: links[0],
+    carousel_media: links.length > 1 ? links : [],
     filter_css: typeof p.filter_css === 'string' && /^[a-z0-9.%()\s-]{1,160}$/i.test(p.filter_css) ? p.filter_css : 'none',
     ...fields,
     likes: 0,
@@ -905,7 +957,7 @@ app.get('/api/posts', (req, res) => {
 });
 
 // Update a post's media and description (author only).
-app.put('/api/posts/:id', (req, res) => {
+app.put('/api/posts/:id', async (req, res) => {
   const id = parseInt(req.params.id);
   const db = readDB();
   const post = (db.posts || []).find(p => String(p.id) === String(id));
@@ -920,14 +972,17 @@ app.put('/api/posts/:id', (req, res) => {
     return res.status(400).json({error:'Check the image selection and caption.'});
   }
   const items = carousel_media[0] === media ? carousel_media : [media, ...carousel_media];
-  const inspected = items.map(inspectMediaSource);
+  const inspected = items.map(v => typeof v === 'string' && v.startsWith('/api/media/') &&
+    [post.media,...(post.carousel_media || [])].includes(v) ? {value:v,bytes:0} : inspectMediaSource(v));
   if (items.length > 8 || inspected.some(m => !m) || inspected.reduce((n,m) => n + m.bytes, 0) > 16 * 1024 * 1024) {
     return res.status(400).json({error:'Invalid or oversized media.'});
   }
   post.media = media;
-  post.carousel_media = items;
+  post.carousel_media = [];
   if (typeof description === 'string') post.description = description;
   const audit = aiIntegrity.analyzePostIntegrity(post, db.posts.filter(p => p.user_id === requester.id && p.id !== post.id), requester);
+  for (const item of items) post.carousel_media.push(await storeMedia(item));
+  post.media = post.carousel_media[0];
   Object.assign(post, { ai_trust_score:audit.trustScore, is_ai_altered:audit.isAiAltered,
     ai_alteration_note:audit.alterationNote, promotion_status:audit.promotionStatus,
     promotion_reason:audit.promotionReason, ai_badge:audit.badge, ai_badge_color:audit.badgeColor });
@@ -1066,9 +1121,9 @@ app.get('/api/stories', (req, res) => {
   })));
 });
 
-app.post('/api/stories', (req, res) => {
+app.post('/api/stories', async (req, res) => {
   const s = req.body;
-  if (!inspectMediaSource(s.media) || !s.username || boundedField(s,'caption',2000) === null || boundedField(s,'spot',200) === null) {
+  if (String(s.media).startsWith('data:video') || !inspectMediaSource(s.media) || !s.username || boundedField(s,'caption',2000) === null || boundedField(s,'spot',200) === null) {
     return res.status(400).json({ error: 'A story needs an image and an author' });
   }
   const db = readDB();
@@ -1081,7 +1136,7 @@ app.post('/api/stories', (req, res) => {
     avatar: req.authUser.avatar || avatarFor(s.username),
     is_verified_pro: !!req.authUser.is_verified_pro,
     spot: s.spot || '',
-    media: s.media,
+    media: await storeMedia(s.media),
     caption: s.caption || '',
     created_at: new Date().toISOString(),
     time: 'Just now'
