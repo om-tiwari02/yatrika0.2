@@ -56,6 +56,10 @@ async function run(){
  await p.context().setOffline(false);await other.waitForFunction(()=>chatList.innerText.includes('Back online'));
  assert.equal(f.db().messages.length,2);await shot(other,'chat');
  console.log('PASS 2 WebSocket clients, read receipt, offline queue + reconnect, 2 unique messages');
+ const dash=await page(alice,'dashboard');
+ await dash.evaluate(()=>loadPlaceAnalytics('Khajuraho'));
+ await dash.waitForSelector('#placeGroups article');await shot(dash,'dashboard-result');
+ console.log('PASS dashboard community grouping');
  // Additional flows
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}

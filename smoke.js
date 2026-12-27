@@ -130,6 +130,18 @@ async function smoke() {
     const analytics = await api('dashboard/analyze-place', {location:'Jaipur'});
     assert.equal(analytics.trafficIndex, null);
     assert.equal(analytics.heatmapPoints.length, 1);
+    const dashboard=require('./dashboardService');
+    const now=new Date().toISOString();
+    const report={id:100,location:'Pune',description:'Road closed',created_at:now};
+    const posts=[report,{...report,id:101,is_ai_altered:true},{...report,id:102,ai_trust_score:30},{...report,id:103,promotion_status:'Sponsored'}];
+    const headlines=async()=>({ok:true,json:async()=>({articles:[{title:'Road closed in Pune',url:'https://example.invalid/news',seendate:now}]})});
+    const checked=await dashboard.generatePlaceAnalytics('Pune',{posts},headlines);
+    assert.equal(checked.userPostsCount,1);
+    assert.equal(checked.notifications[0].status,'Confirmed by news');
+    assert.equal(checked.notifications[0].news.time,now);
+    const unmatched=await dashboard.generatePlaceAnalytics('Surat',{posts:[{...report,location:'Surat'}]},headlines);
+    assert.equal(unmatched.notifications[0].status,'Community-reported only');
+    console.log('PASS 3 trust exclusions, matched headline and unmatched advisory');
     await api('ai-planner', {destination:'Jaipur',days:1});
     f.provider.status = 429;
     await api('ai-planner', {destination:'Jaipur'}, null, 503);

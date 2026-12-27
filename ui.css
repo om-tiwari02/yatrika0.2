@@ -38,3 +38,16 @@ body>.fixed.inset-0,#storyViewerModal,#chatSidebar{z-index:1250}
 #chatList small,#chatList a{display:block;margin-top:4px;color:#e6cea9}
 #dmSendForm{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #dmInputField{min-width:0;font-size:16px}
+
+.panel{border:1px solid var(--line);border-radius:24px;background:#10201b;padding:clamp(16px,3vw,28px);margin:24px 0;font-size:14px;max-width:100%}
+.panel summary{cursor:pointer;padding:12px 0;color:#f3c584}
+.panel article{border-radius:16px;padding:16px;background:#ffffff09}
+.scroll-table{overflow:auto;width:100%;max-width:100%}
+.scroll-table table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
+.scroll-table :is(td,th){padding:12px;border-bottom:1px solid var(--line);min-width:100px}
+.scroll-table th,.scroll-table a,.verification,.legend a,#notificationsList a{color:#ebc589}
+.legend{font-size:13px;color:#bfccc6;padding-top:16px}
+.geo-grid{position:absolute;inset:0;color:#bacbc3;font-size:11px;padding:12px;background:linear-gradient(#ffffff0e 1px,transparent 1px),linear-gradient(90deg,#ffffff0e 1px,transparent 1px);background-size:10% 10%}
+.geo-grid span{position:absolute;right:12px;bottom:12px}
+.map-dot{width:44px;height:44px;border-radius:50%;background:radial-gradient(#ffc675 20%,#ffc67544 24%,transparent 70%)}
+#notificationsList{font-size:13px;overflow-wrap:anywhere}

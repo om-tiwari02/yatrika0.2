@@ -25,103 +25,48 @@ function coordinatesToHeatmapPoint(post, lat, lon) {
   };
 }
 
-// Analyze platform posts from MongoDB matching the location
-function analyzeUserPostsForPlace(location, db) {
-  if (!db || !db.posts || !Array.isArray(db.posts)) return { count: 0, flags: [], heatmapPoints: [] };
-  const query = (location || '').toLowerCase().trim();
-  if (!query) return { count: 0, flags: [], heatmapPoints: [] };
 
-  const queryTerms = query.split(/[\s,]+/).filter(t => t.length > 2);
-  const matched = db.posts.filter(post => {
-    const loc = (post.location || '').toLowerCase();
-    const desc = (post.description || '').toLowerCase();
-    const food = (post.food_place || '').toLowerCase();
-    const hotel = (post.hotel_name || '').toLowerCase();
-
-    if (loc.includes(query) || desc.includes(query) || food.includes(query) || hotel.includes(query)) return true;
-    if (queryTerms.some(term => loc.includes(term) || desc.includes(term))) return true;
-    return false;
-  });
-
-  const flags = [];
-  const heatmapPoints = [];
-
-  matched.forEach(post => {
-    const timeStr = post.created_at ? new Date(post.created_at).toLocaleDateString() : 'Recent';
-
-    if (post.route_desc || (post.transport_price && post.transport_price.includes('high'))) {
-      flags.push({
-        id: `user-${post.id}`,
-        category: "traffic",
-        icon: "🚗",
-        title: `Community Transport Note (@${post.username})`,
-        message: post.route_desc || `Transport cost reported: ${post.transport_price}`,
-        urgency: "warning",
-        locationDetail: post.location || location,
-        timestamp: `Posted ${timeStr}`,
-        source: "community_post"
-      });
+const trust=require('./trust');
+const {topics,confirm}=require('./advisories');
+async function generatePlaceAnalytics(location,db,request=fetch,env=process.env){
+  const query=location.trim(), excluded={},flags=[],heatmapPoints=[],groups=new Map();
+  const halfLife=+env.RECENCY_HALF_LIFE_DAYS>0?+env.RECENCY_HALF_LIFE_DAYS:7;
+  let count=0,unknown=0;
+  const lookups=new Set();
+  for(const p of db.posts){
+    if(!trust.matches(p,query))continue;
+    const reason=trust.reason(p,Number(env.TRUST_MIN_SCORE||60));
+    if(reason){excluded[reason]=(excluded[reason]||0)+1;continue;}
+    count++;
+    if(p.ai_trust_score==null)unknown++;
+    const age=(Date.now()-Date.parse(p.created_at))/86400000;
+    const weight=Number.isFinite(age)&&age>=0?2**(-age/halfLife):null;
+    const place=String(p.location||'').split(/[,—]/)[0].trim()||query;
+    const key=place.toLowerCase();
+    const group=groups.get(key)||{place,count:0,weight:null};
+    group.count++;if(weight!=null)group.weight=(group.weight||0)+weight;groups.set(key,group);
+    const match=String(p.location).match(/(?:^|[^\d.])(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)(?=$|[^\d.])/);
+    const coords=match?[Number(match[1]),Number(match[2])]:null;
+    const point=coords&&coordinatesToHeatmapPoint(p,...coords);
+    if(point)heatmapPoints.push({...point,intensity:weight});
+    const text=[p.description,p.hotel_feedback,p.route_desc,p.food_feedback].filter(Boolean).join(' ');
+    for(const [category,re] of Object.entries(topics)){
+      const sentence=text.split(/[.!?\n।]+/).find(s=>re.test(s)&&!/\b(no|without|not|cleared|resolved|avoided)\b/i.test(s));
+      if(!sentence)continue;
+      const flag={id:'post-'+p.id+'-'+category,postId:p.id,category,title:category+' · @'+p.username,
+        message:sentence.trim().slice(0,500),urgency:category==='safety'?'high':'warning',
+        locationDetail:p.location,created_at:p.created_at||null,weight,source:'community_post',
+        timestamp:Number.isFinite(age)?new Date(p.created_at).toLocaleDateString():'Date unknown'};
+      if(lookups.size<8||lookups.has(key)){
+        lookups.add(key);
+        flags.push(confirm(flag,place,point?coords:null,request).then(check=>({...flag,...check})));
+      }else flags.push({...flag,status:'Unverified'});
     }
-
-    if (post.hotel_feedback && (post.hotel_feedback.toLowerCase().includes('bad') || post.hotel_feedback.toLowerCase().includes('scam') || post.hotel_feedback.toLowerCase().includes('unlit'))) {
-      flags.push({
-        id: `user-h-${post.id}`,
-        category: "safety",
-        icon: "🚨",
-        title: `Residency Safety Warning (@${post.username})`,
-        message: post.hotel_feedback,
-        urgency: "high",
-        locationDetail: post.hotel_name || post.location || location,
-        timestamp: `Posted ${timeStr}`,
-        source: "community_post"
-      });
-    }
-
-    // Heatmap points require real coordinates on the post. Accept both the
-    // documented "📍 Coordinates: <lat>, <lon>" format and the bare
-    // "<lat>, <lon>" format written by the post wizard. Values embedded in
-    // prose or map URLs are still ignored.
-    const coordText = String(post.location || '').trim();
-    const coordMatch = coordText.match(/📍\s*Coordinates:\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i) ||
-      coordText.match(/(?:^|[^\d.])(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)(?=$|[^\d.])/);
-    if (coordMatch) {
-      const lat = parseFloat(coordMatch[1]);
-      const lon = parseFloat(coordMatch[2]);
-      if (isFinite(lat) && isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
-        const point = coordinatesToHeatmapPoint(post, lat, lon);
-        if (point) heatmapPoints.push(point);
-      }
-    }
-  });
-
-  return {
-    count: matched.length,
-    flags,
-    heatmapPoints
-  };
+  }
+  const notifications=await Promise.all(flags);
+  notifications.sort((a,b)=>(b.weight||0)-(a.weight||0));
+  return {locationName:query,safetyIndex:null,trafficIndex:null,crowdIndex:null,infraRating:null,bestHours:null,
+    avoidHours:null,heatmapPoints,notifications,userPostsCount:count,dataSource:'community_posts',
+    excluded,unknown,places:[...groups.values()],halfLife};
 }
-
-// Master Analytics Generator - community data only.
-function generatePlaceAnalytics(location, db) {
-  const normLocation = (location || '').trim();
-  const userAnalysis = analyzeUserPostsForPlace(normLocation, db);
-
-  return {
-    locationName: normLocation,
-    // These metrics have no verified data source in the platform, so they stay null
-    // instead of being filled with made-up values.
-    safetyIndex: null,
-    trafficIndex: null,
-    infraRating: null,
-    bestHours: null,
-    avoidHours: null,
-    heatmapPoints: userAnalysis.heatmapPoints,
-    notifications: userAnalysis.flags,
-    userPostsCount: userAnalysis.count,
-    dataSource: 'community_posts'
-  };
-}
-
-module.exports = {
-  generatePlaceAnalytics
-};
+module.exports={generatePlaceAnalytics};

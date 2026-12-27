@@ -37,7 +37,7 @@
       font-weight: 700;
     }
   </style>
-</head>
+<link rel="stylesheet" href="ui.css"></head>
 <body class="bg-transparent text-[#fdf1e1] antialiased min-h-screen flex flex-col">
   
   <!-- Navigation -->
@@ -125,20 +125,18 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 border-b border-white/10 pb-4">
             <div>
               <h3 class="font-ogg text-2xl text-[#7fb4d4]" id="mapTitle">Interactive Hazard & Density Heatmap</h3>
-              <p class="text-xs text-[#fdf1e1]/60">Select a layer to view specific spatial risk intensity points</p>
+              <p class="text-xs text-[#fdf1e1]/60">Community reports with coordinates inside the India bounds</p>
             </div>
 
             <!-- Heatmap Layer Selector Buttons -->
             <div class="flex flex-wrap gap-1.5" id="heatmapLayerTabs">
-              <button class="layer-tab px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 transition-all tab-active" data-layer="community">📍 Community Uploads</button>
+              <button class="layer-tab px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 transition-all tab-active" data-layer="community">Uploads</button>
             </div>
           </div>
 
           <!-- Visual Heatmap Render Area -->
           <div class="relative w-full h-[440px] bg-black/60 rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center" id="heatmapViewport">
-            <!-- Background Map Image -->
-            <div class="absolute inset-0 opacity-40 bg-[url('https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/India_relief_location_map.jpg/800px-India_relief_location_map.jpg')] bg-cover bg-center"></div>
-            
+            <div class="geo-grid">37° N · 68° E <span>8° N · 97° E</span></div>
             <!-- Grid Lines Overlay for Tactical Feel -->
             <div class="absolute inset-0 bg-[radial-gradient(#7fb4d4_1px,transparent_1px)] [background-size:24px_24px] opacity-15 pointer-events-none"></div>
 
@@ -155,15 +153,7 @@
           </div>
         </div>
 
-        <!-- Heatmap Legend -->
-        <div class="flex justify-between items-center text-xs text-[#fdf1e1]/70 mt-4 pt-3 border-t border-white/10">
-          <div class="flex items-center gap-4">
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> High Density/Risk</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Moderate Warning</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span> Low Hazard</span>
-          </div>
-          <span class="text-[11px] text-[#fdf1e1]/50">Click hotspots for details</span>
-        </div>
+        <p class="legend">India coordinate grid · Brighter dots show more recent posts. Select a dot for the source.</p>
       </div>
 
       <!-- Real-Time Hazard Notifications Drawer -->
@@ -171,7 +161,7 @@
         <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-3">
           <div>
             <h3 class="font-ogg text-xl text-[#7fb4d4] flex items-center gap-2">
-              <span>☑️</span> Community Advisories
+              <span></span> Community Advisories
             </h3>
             <p class="text-[11px] text-[#fdf1e1]/60">Safety & transport alerts reported by travelers</p>
           </div>
@@ -180,8 +170,9 @@
         <!-- Category Filters -->
         <div class="flex gap-1.5 mb-4 flex-wrap" id="notifFilterPills">
           <button class="notif-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 text-white font-bold" data-cat="all">All</button>
-          <button class="notif-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-[#fdf1e1]/70 hover:bg-white/10" data-cat="safety">🚨 Safety</button>
-          <button class="notif-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-[#fdf1e1]/70 hover:bg-white/10" data-cat="traffic">🚗 Transport</button>
+          <button class="notif-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-[#fdf1e1]/70 hover:bg-white/10" data-cat="safety">Safety</button>
+          <button class="notif-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-[#fdf1e1]/70 hover:bg-white/10" data-cat="traffic">Traffic</button>
+          <button class="notif-pill tool" data-cat="weather">Weather</button><button class="notif-pill tool" data-cat="construction">Construction</button>
         </div>
 
         <!-- Notifications Scroll List -->
@@ -191,6 +182,13 @@
       </div>
 
     </div>
+    <section class="panel">
+      <div id="placeGroups" class="tools"></div>
+      <details id="excluded"></details>
+      <div class="tools"><label>Reports from <select class="tool" id="range"><option value="0">All time</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></select></label></div>
+      <div class="scroll-table"><table><thead><tr id="sortReports"></tr></thead><tbody id="reports"></tbody></table></div>
+      <p class="legend">News matches use GDELT headlines. A match may refer to a different incident. Current precipitation via <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+    </section>
   </main>
 
   <script>
@@ -252,7 +250,9 @@
       });
     });
 
+    let sequence=0;
     async function loadPlaceAnalytics(location) {
+      const id=++sequence;
       try {
         const res = await fetch(`${API_BASE}/dashboard/analyze-place`, {
           method: 'POST',
@@ -261,7 +261,7 @@
         });
         if (!res.ok) throw new Error('Failed to fetch analytics');
 
-        currentAnalytics = await res.json();
+        const result=await res.json();if(id!==sequence)return;currentAnalytics=result;
         renderDashboardView(currentAnalytics);
       } catch (err) {
         console.error('Analytics load error:', err);
@@ -278,6 +278,11 @@
       document.getElementById('valAvoidHours').textContent = data.avoidHours || 'No verified crowd data';
       document.getElementById('valPostsCount').textContent = `${data.userPostsCount || 0} Uploads`;
 
+      const total=Object.values(data.excluded).reduce((a,b)=>a+b,0);
+      document.getElementById('excluded').innerHTML='<summary>'+total+' posts excluded · '+data.unknown+' with unknown trust included</summary>'+
+        Object.entries(data.excluded).map(([k,v])=>'<p>'+v+' · '+escapeHtml(k)+'</p>').join('');
+      document.getElementById('placeGroups').innerHTML=data.places.map(g=>'<article><b>'+escapeHtml(g.place)+'</b><p>'+g.count+' posts · '+(g.weight==null?'Dates unknown':g.weight.toFixed(2)+' weighted')+'</p></article>').join('')+
+        '<small>Weight halves every '+data.halfLife+' days</small>';
       renderHeatmapOverlay();
       renderNotifications();
     }
@@ -300,16 +305,8 @@
         dot.style.left = `${pt.x}%`;
         dot.style.top = `${pt.y}%`;
 
-        const colorClass = pt.intensity > 0.8 ? 'bg-red-500' : pt.intensity > 0.6 ? 'bg-amber-400' : 'bg-emerald-400';
-        const ringClass = pt.intensity > 0.8 ? 'border-red-500' : pt.intensity > 0.6 ? 'border-amber-400' : 'border-emerald-400';
-
-        dot.innerHTML = `
-          <div class="relative w-8 h-8 flex items-center justify-center">
-            <div class="absolute inset-0 rounded-full border-2 ${ringClass} pulse-ring"></div>
-            <div class="w-4 h-4 rounded-full ${colorClass} shadow-lg shadow-black/80 flex items-center justify-center text-[9px] font-bold text-black">!</div>
-          </div>
-        `;
-
+        dot.style.opacity=pt.intensity==null?0.4:0.45+pt.intensity*0.55;
+        dot.innerHTML='<a class="map-dot" aria-label="Open community post" href="feed.html#'+encodeURIComponent(pt.id)+'"></a>';
         // Mouse hover for tooltip
         dot.addEventListener('mouseenter', (e) => {
           const tooltip = document.getElementById('mapTooltip');
@@ -328,12 +325,23 @@
       });
     }
 
+    const columns={locationDetail:'Place',category:'Type',urgency:'Severity',created_at:'Reported',status:'Verification'};
+    let order='created_at',direction=-1;
+    document.getElementById('range').onchange=renderNotifications;
+    for(const [k,name] of Object.entries(columns)){
+      const h=document.createElement('th'),btn=document.createElement('button');
+      btn.textContent=name+' ↕';btn.onclick=()=>{direction=order===k?-direction:1;order=k;renderNotifications();};
+      h.append(btn);document.getElementById('sortReports').append(h);
+    }
     function renderNotifications() {
       const list = document.getElementById('notificationsList');
       list.innerHTML = '';
       if (!currentAnalytics || !currentAnalytics.notifications) return;
 
-      const filtered = currentAnalytics.notifications.filter(n => activeNotifCat === 'all' || n.category === activeNotifCat);
+      const days=Number(document.getElementById('range').value);
+      const filtered=currentAnalytics.notifications.filter(n=>(activeNotifCat==='all'||n.category===activeNotifCat)&&(!days||Date.parse(n.created_at)>=Date.now()-days*86400000))
+        .sort((a,b)=>direction*String(a[order]).localeCompare(String(b[order])));
+      document.getElementById('reports').innerHTML=filtered.map(n=>'<tr><td><a href="feed.html#post-'+encodeURIComponent(n.postId)+'">'+escapeHtml(n.locationDetail)+'</a></td><td>'+n.category+'</td><td>'+n.urgency+'</td><td>'+escapeHtml(n.timestamp)+'</td><td>'+n.status+'</td></tr>').join('')||'<tr><td colspan="5">No matching reports.</td></tr>';
 
       if (filtered.length === 0) {
         list.innerHTML = '<p class="text-xs text-[#fdf1e1]/50 text-center py-8">No notifications for selected category.</p>';
@@ -352,20 +360,28 @@
         card.innerHTML = `
           <div class="flex justify-between items-start">
             <div class="flex items-center gap-2">
-              <span class="text-base">${n.icon || '⚠️'}</span>
+              <span class="text-base"></span>
               <strong class="text-xs text-[#fdf1e1] font-semibold">${escapeHtml(n.title)}</strong>
             </div>
             <span class="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full ${tagColor}">${n.urgency || 'notice'}</span>
           </div>
           <p class="text-xs text-[#fdf1e1]/80 leading-relaxed">${escapeHtml(n.message)}</p>
           <div class="flex justify-between items-center text-[10px] text-[#fdf1e1]/60 pt-1.5 border-t border-white/5">
-            <span>📍 ${escapeHtml(n.locationDetail || "Location")}</span>
+            <span>${escapeHtml(n.locationDetail || "Location")}</span>
             <div class="flex items-center gap-1">
-              ${isUserPost ? '<span class="text-blue-400 font-medium">☑️ Community Upload</span>' : '<span class="text-blue-400 font-medium">Community Upload</span>'}
+              ${isUserPost ? '<span class="text-blue-400 font-medium"> Community Upload</span>' : '<span class="text-blue-400 font-medium">Community Upload</span>'}
               <span>• ${escapeHtml(n.timestamp)}</span>
             </div>
           </div>
         `;
+        const check=document.createElement('p');check.className='verification';check.textContent=n.status;
+        card.append(check);
+        if(n.news){
+          const a=document.createElement('a');a.href=n.news.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.news.headline+' · '+new Date(n.news.time).toLocaleString();card.append(a);
+        }
+        if(n.category==='weather'){
+          const wx=document.createElement('p');wx.textContent=n.weather?'Current precipitation '+n.weather.rain+' mm · '+n.weather.time+' UTC':'Weather unverified';card.append(wx);
+        }
         list.appendChild(card);
       });
     }

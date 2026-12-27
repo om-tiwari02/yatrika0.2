@@ -1530,12 +1530,12 @@ function syncFollowCounts(db) {
 const travelPlanner = require('./travelPlannerService');
 const dashboardService = require('./dashboardService');
 
-app.post('/api/dashboard/analyze-place', (req, res) => {
+app.post('/api/dashboard/analyze-place', async (req, res) => {
   try {
     const { location } = req.body;
-    if (boundedField(req.body,'location',200) === null) return res.status(400).json({error:'Invalid location.'});
+    if (!boundedField(req.body,'location',200)) return res.status(400).json({error:'Invalid location.'});
     const db = readDB();
-    const analytics = dashboardService.generatePlaceAnalytics(location, db);
+    const analytics = await dashboardService.generatePlaceAnalytics(location, db,fetch,process.env);
     res.json(analytics);
   } catch (err) {
     console.error('Error in /api/dashboard/analyze-place:', err);
