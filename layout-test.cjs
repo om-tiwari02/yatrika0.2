@@ -18,6 +18,11 @@ async function run(){
      tiles.push({input:await sharp(buffer).resize(240,335,{fit:'contain',background:'#202525'}).jpeg().toBuffer(),left:col*242,top:row*337});
      result.push({name,width,height,size});
      if(name==='index'&&[390,1440].includes(width)){
+       await p.mouse.wheel(0,1100);
+       await p.waitForFunction(()=>+document.documentElement.style.getPropertyValue('--panel2-opacity')>.8);
+       await p.locator('.language-switcher').click();
+       assert(!await p.evaluate(()=>document.body.innerText.includes('undefined')));
+       await p.locator('.language-switcher').click();
        for(const [pos,css] of [[1100,'--panel2-opacity'],[2340,'--panel3-opacity'],[3700,'--sights-opacity']]){
          await p.evaluate(y=>window.lenis?lenis.scrollTo(y,{immediate:true}):scrollTo(0,y),pos);
          await p.waitForFunction(v=>+document.documentElement.style.getPropertyValue(v)>.9,css);

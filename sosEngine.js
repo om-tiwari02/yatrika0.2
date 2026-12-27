@@ -32,6 +32,7 @@ class SOSEngine {
     window.addEventListener('storage',e=>{
       if(e.key==='safetyModeActive'&&e.newValue==='false'&&this.safetyMode){
         this.safetyMode=false;this.deactivateSafetySensors();this.deactivateEmergencyWorkflow();
+        document.getElementById('safetyModeCapsule')?.setAttribute('aria-pressed','false');
         const status=document.getElementById('safetyModeStatusText');if(status)status.textContent='Safety Mode off';
       }
     });
@@ -51,6 +52,7 @@ class SOSEngine {
     });
 
     this.initUI();
+    document.getElementById('safetyModeCapsule')?.setAttribute('aria-pressed',String(this.safetyMode));
     if (this.safetyMode && !location.pathname.endsWith('auth.html')) {
       this.activateSafetySensors();
     }
@@ -148,7 +150,7 @@ class SOSEngine {
           <div class="bg-black/60 p-4 rounded-2xl border border-red-500/30 space-y-3 text-xs">
             <div class="flex justify-between items-center">
               <strong class="text-red-400 flex items-center gap-1.5">
-                <span>📹 Emergency 3-Sec Media Clip</span>
+                <span>Emergency 3-Sec Media Clip</span>
               </strong>
               <span id="recordingStatusBadge" class="text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded-full font-bold animate-pulse">Recording...</span>
             </div>
@@ -166,7 +168,7 @@ class SOSEngine {
 
           <!-- Nearby Devices Broadcast Status -->
           <div class="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-xs space-y-1.5">
-            <strong class="text-blue-300 block">📡 Platform Alert Log:</strong>
+            <strong class="text-blue-300 block">Platform Alert Log:</strong>
             <p class="text-[white]/80 leading-relaxed" id="sosBroadcastStatus">
               This platform records the SOS alert and reported location only.
             </p>
@@ -193,6 +195,7 @@ class SOSEngine {
 
     const capsule = document.getElementById('safetyModeCapsule');
     const text = document.getElementById('safetyModeStatusText');
+    capsule.setAttribute('aria-pressed',String(this.safetyMode));
 
     if (this.safetyMode) {
       capsule.className = 'glass-modal px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-2 cursor-pointer shadow-xl transition-all hover:scale-105 border-emerald-500/50 text-emerald-300 bg-emerald-950/80';
@@ -369,7 +372,7 @@ class SOSEngine {
     if (this.dangerScore < this.weights.threshold) this.scoreTimer = setTimeout(() => { this.dangerScore = 0; }, 10000);
 
     if (this.dangerScore >= this.weights.threshold) {
-      this.triggerCountdown(reason);
+      clearTimeout(this.scoreTimer);this.triggerCountdown(reason);
     }
   }
 
@@ -408,7 +411,7 @@ class SOSEngine {
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
     }
-    this.dangerScore = 0;
+    this.dangerScore = 0; this.lastShakeTime=0;
     this.emergencyActive = false;
     document.getElementById('sosCountdownOverlay').classList.add('hidden');
     alert('SOS countdown cancelled.');
@@ -607,6 +610,8 @@ class SOSEngine {
     document.getElementById('sosCountdownOverlay')?.classList.add('hidden');
     this.workflowId++;
     this.stopRecording();
+    this.currentLocation=null;this.recordedChunks=[];
+    document.getElementById('sosShares')?.replaceChildren();
     this.dangerScore = 0;
     this.emergencyActive = false;
     document.getElementById('sosWorkflowDrawer').classList.add('hidden');

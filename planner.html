@@ -533,7 +533,7 @@
 
     async function fetchPlatformDestinations() {
       try {
-        const res = await fetch(`${API_BASE}/destinations`);
+        const res = await fetch(`${API_BASE}/destinations?planner=1`);
         if (res.ok) {
           const locations = await res.json();
           verifiedDestinations = Array.isArray(locations) ? locations.filter(d => d && typeof d.name === 'string' && d.name.trim()) : [];

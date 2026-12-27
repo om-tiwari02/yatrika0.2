@@ -452,7 +452,7 @@ async function initStories() {
 
   if (createStoryBubble) {
     createStoryBubble.addEventListener('click', () => {
-      if (!requireAuth('post a story')) return;
+      if (submitStoryBtn.disabled||!requireAuth('post a story')) return;
       const modal = document.getElementById('storyCreateModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -509,21 +509,22 @@ async function initStories() {
   const storyPreview = document.getElementById('storyMediaPreview');
   const storyPlaceholder = document.getElementById('storyUploadPlaceholder');
   if (storyFileInput) {
-    storyFileInput.addEventListener('change', (e) => {
+    storyFileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       if (!['image/jpeg','image/webp','image/png'].includes(file.type) || file.size > 15 * 1024 * 1024) {
         showToast('Choose a JPG, PNG or WebP image up to 15 MB.');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        storyPreview.src = evt.target.result;
-        storyPreview.classList.remove('hidden');
-        if (storyPlaceholder) storyPlaceholder.classList.add('hidden');
-        document.getElementById('newStoryMedia').value = evt.target.result;
-      };
-      reader.readAsDataURL(file);
+      const submit=document.getElementById('submitNewStoryBtn');
+      submit.disabled=true;
+      try{
+        const src=await composer.storyPhoto(file);
+        storyPreview.src=src;storyPreview.classList.remove('hidden');
+        if(storyPlaceholder)storyPlaceholder.classList.add('hidden');
+        document.getElementById('newStoryMedia').value=src;
+      }catch{showToast('Could not read this story photo. Try a JPG.');}
+      finally{submit.disabled=false;storyFileInput.value='';}
     });
   }
 }
@@ -2230,22 +2231,24 @@ function initAiTrustModal() {
           <span class="text-[#d2a35c] font-bold">${post.is_verified_pro ? '&#x2713; Creator verified' : '&#x2659; Community member'}</span>
         </div>
         <div class="flex justify-between items-center">
-          <span class="text-white/70">Optical Sensor Audit:</span>
+          <span class="text-white/70">Media markers</span>
           <span class="${post.is_ai_altered ? 'text-red-400' : 'text-emerald-400'} font-bold">
             ${post.is_ai_altered ? 'Alteration signal flagged' : 'No alteration flags'}
           </span>
         </div>
         <div class="flex justify-between items-center">
-          <span class="text-white/70">Integrity Score:</span>
+          <span class="text-white/70">Rule-based score</span>
           <span class="text-emerald-300 font-mono font-bold">${post.ai_trust_score != null ? `${post.ai_trust_score}%` : 'Not scanned'}</span>
         </div>
         <div class="flex justify-between items-center">
-          <span class="text-white/70">Promotion Sentiment:</span>
+          <span class="text-white/70">Promotion check</span>
           <span class="text-amber-300 font-semibold">${escapeHtml(post.promotion_status || 'Not scanned')}</span>
         </div>
       </div>
       <p class="text-[11px] text-white/70 leading-relaxed">
-        <strong>Engine Audit Note:</strong> ${escapeHtml(post.ai_alteration_note || 'No integrity scan has been run for this post yet.')}
+        ${post.possible_reuse?'Possible photo reuse detected. ':''}
+        ${Number.isFinite(post.clip_match)?'Image and caption similarity '+post.clip_match.toFixed(2)+'. ':''}
+        <strong>Media check</strong> ${escapeHtml(post.ai_alteration_note || 'No integrity scan has been run for this post yet.')}
       </p>
     `;
     modal.classList.remove('hidden');
@@ -2338,6 +2341,7 @@ function initModals() {
     };
 
     try {
+      submitStoryBtn.disabled=true;
       const saved = await api('/stories', { method: 'POST', body: JSON.stringify(newStoryItem) });
       newStoryItem.id = saved.id;
       newStoryItem.created_at = saved.created_at;
@@ -2346,7 +2350,7 @@ function initModals() {
       console.warn('Story could not be published:', e);
       showToast('Could not publish the story. Please try again.');
       return;
-    }
+    }finally{submitStoryBtn.disabled=false;}
 
     stories.unshift(newStoryItem);
     storyModal.classList.add('hidden');
@@ -2947,7 +2951,13 @@ function openFullCommentsModal(postId) {
   const userEl = document.getElementById('commentsModalAuthorUsername');
   const locEl = document.getElementById('commentsModalLocation');
 
-  imgEl.src = getMediaList(post)[0] || '';
+  const first=getMediaList(post)[0]||'';
+  imgEl.parentElement.querySelector('video')?.remove();
+  imgEl.hidden=isVideoSource(first);
+  if(imgEl.hidden){
+    const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=first;
+    imgEl.parentElement.append(video);
+  }else imgEl.src=first;
   avatarEl.src = post.author_avatar || avatarFor(post.username);
   userEl.textContent = post.username;
   locEl.textContent = `${String.fromCodePoint(0x2316)} ${cleanLocationDisplay(post.location)}`;

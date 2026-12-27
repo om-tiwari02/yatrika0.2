@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path');
 const out=path.join(require('os').tmpdir(),'Yatrika-after');
 fs.mkdirSync(out,{recursive:true});
 async function run(){
- const f=await require('./smoke')(), browser=await chromium.launch({channel:'chrome',headless:true});
+ const f=await require('./smoke')(), browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  const errors=[];
  try{
  const alice=await f.signup('fieldalice'),bob=await f.signup('fieldbob');
@@ -40,6 +40,11 @@ async function run(){
  for(let i=0;i<3;i++)await p.getByRole('button',{name:'Add',exact:true}).first().click();
  await next();await next();await next();
  await shot(p,'review');
+ await p.evaluate(()=>{window.progressSeen=false;new MutationObserver(()=>{if(!uploadProgress.hidden)window.progressSeen=true;}).observe(uploadProgress,{attributes:true})});
+ await p.route('**/api/posts',async route=>{await new Promise(resolve=>setTimeout(resolve,600));await route.abort().catch(()=>{});},{times:1});
+ await p.click('#wizardSubmitBtn');await p.click('#abortPost');
+ await p.waitForSelector('#wizardSubmitBtn:enabled');assert(await p.evaluate(()=>window.progressSeen));
+ console.log('PASS upload progress, cancel and retry');
  await p.click('#wizardSubmitBtn');
  await p.waitForSelector('#createPostModal',{state:'hidden'});
  const post=f.db().posts.at(-1);
@@ -94,14 +99,13 @@ async function run(){
  const stopped=await safety.evaluate(async()=>{
    const e=globalSOSEngineInstance;
    e.cancelEmergency();await e.startEmergencyWorkflow();
-   let tracks=1,recordings=1;
-   e.mediaStream={getTracks:()=>[{stop:()=>tracks--}]};
-   e.mediaRecorder={state:'recording',stop:()=>recordings--};
-   const before=[sensors.motion,sensors.mic,sensors.watches.size];
-   e.toggleSafetyMode();return {before,after:[sensors.motion,sensors.mic,sensors.watches.size,tracks,recordings]};
+   for(let tries=0;tries<80&&!e.mediaStream;tries++)await new Promise(done=>setTimeout(done,100));
+   const tracks=e.mediaStream.getTracks(),recorder=e.mediaRecorder;
+   const counts=()=>[sensors.motion,sensors.mic,sensors.watches.size,tracks.filter(t=>t.readyState==='live').length,Number(recorder.state==='recording')];
+   const before=counts();e.toggleSafetyMode();return {before,after:counts()};
  });
- assert.deepEqual(stopped,{before:[1,1,2],after:[0,0,0,0,0]});
- console.log('PASS SOS mocked motion, recognition, watches, tracks and recording',stopped);
+ assert.deepEqual(stopped,{before:[1,1,2,2,1],after:[0,0,0,0,0]});
+ console.log('PASS SOS instrumented motion, mock speech + GPS, Chrome test media tracks and MediaRecorder',stopped);
  const planner=await page(alice,'planner');
  await planner.fill('#destInput','Khajuraho');await planner.fill('#daysInput','1');await planner.fill('#budgetAmount','1200');
  await planner.click('#generateBtn');await planner.waitForSelector('#planRows tbody tr');
@@ -123,6 +127,45 @@ async function run(){
  await storiesPage.locator('#storyTools').getByText('Delete').click();
  await storiesPage.waitForSelector('#storyViewerModal',{state:'hidden'});
  assert.equal(f.db().stories.length,0);console.log('PASS story viewers + owner delete');
+ await other.evaluate(()=>{
+   window.emergencyNotices=0;window.addEventListener('nearby-alert',()=>emergencyNotices++);
+   inbox.emit({type:'area',lat:26.91,lon:75.82});
+ });
+ await other.waitForTimeout(250);
+ const signal={client_id:'nearby-test-1',coordinates:{lat:26.91,lng:75.82},dangerScore:90};
+ await f.api('sos/trigger',signal,alice.token);
+ await f.api('sos/trigger',{...signal,client_id:'nearby-test-2',nearby:true},alice.token);
+ await other.waitForFunction(()=>window.emergencyNotices===1);
+ await other.evaluate(()=>inbox.emit({type:'area'}));
+ await other.waitForTimeout(200);
+ await f.api('sos/trigger',{...signal,client_id:'nearby-test-3',nearby:true},alice.token);
+ await other.waitForTimeout(300);assert.equal(await other.evaluate(()=>window.emergencyNotices),1);
+ console.log('PASS nearby notice requires both opt-ins and stops on unsubscribe');
+ const mediaPage=await page(alice);
+ const result=await mediaPage.evaluate(async()=>{
+   const stream=await navigator.mediaDevices.getUserMedia({video:{width:{exact:320},height:{exact:240}}});
+   const rec=new MediaRecorder(stream,{mimeType:'video/webm'});
+   const blob=await new Promise(resolve=>{
+     const chunks=[];
+     const limit=setTimeout(()=>rec.stop(),10000);
+     rec.ondataavailable=e=>{chunks.push(e.data);if(chunks.length>=3&&rec.state==='recording'){clearTimeout(limit);rec.stop();}};
+     rec.onstop=()=>resolve(new Blob(chunks,{type:'video/webm'}));
+     rec.start(300);
+   });
+   stream.getTracks().forEach(track=>track.stop());
+   openCreateModal();
+   await composer.pick([new File([blob],'clip.webm',{type:'video/webm'})]);
+   if(clipPreview.hidden)throw Error('Clip preview missing '+blob.size+' '+mediaErrorMsg.innerText);
+   const data={media:base64MediaList[0],location:'Test location'};
+   const response=await composer.publish(data);const duplicate=await composer.publish(data);
+   const post=await api('/posts/'+response.id);
+   const range=await fetch(post.media,{headers:{Range:'bytes=0-15'}});
+   const video=document.createElement('video');
+   await new Promise((resolve,reject)=>{video.onloadeddata=resolve;video.onerror=()=>reject(new Error('Video '+video.error.code+' '+video.error.message+' at '+post.media+' range '+range.status+' size '+blob.size+' '+blob.type));video.muted=true;video.src=post.media;});
+   return [response.id===duplicate.id,range.status,(await range.arrayBuffer()).byteLength,video.videoWidth];
+ });
+ assert.deepEqual(result,[true,206,16,320]);
+ console.log('PASS WebM preview, upload retry de-duplication, byte range + playable video');
  // Additional flows
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}
