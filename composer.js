@@ -177,7 +177,9 @@ const composer = (() => {
   }
   function init(){
     form=el('createPostForm');draftKey='spot-draft-'+currentUser.id;
+    api('/capabilities').then(c=>{window.modelEnabled=c.models;window.whisperEnabled=c.voice;}).catch(()=>{});
     const caption=el('postDescription').parentElement;
+    caption.append(button('Dictate caption',dictate));
     el('step1').append(...el('step2').children);
     el('step2').append(caption);
     const loc=el('step3');el('step4').id='step3';loc.id='step4';
@@ -206,6 +208,29 @@ const composer = (() => {
       if(post?.location)window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(post.location),'_blank','noopener');
     };
     if(el('postMediaUrl').value)queueMicrotask(()=>el('postMediaUrl').dispatchEvent(new Event('input')));
+  }
+  async function dictate(){
+    const input=el('postDescription');
+    const append=text=>{input.value=(input.value+' '+text).trim().slice(0,5000);input.dispatchEvent(new Event('input',{bubbles:true}));};
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(window.whisperEnabled&&window.MediaRecorder&&confirm('Send a 5-second microphone clip to Groq for transcription?')){
+      let stream;
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        const rec=new MediaRecorder(stream);
+        const clip=await new Promise((resolve,reject)=>{
+          rec.ondataavailable=e=>resolve(e.data);rec.onerror=reject;rec.start();setTimeout(()=>{if(rec.state==='recording')rec.stop();},5000);
+        });
+        stream.getTracks().forEach(t=>t.stop());
+        const audio=await readFileAsDataUrl(clip);
+        const result=await api('/voice',{method:'POST',body:JSON.stringify({audio}),signal:AbortSignal.timeout(9000)});
+        if(result.text)return append(result.text);
+      }catch{showToast('Transcription unavailable. Try browser speech or type instead.');}
+      finally{stream?.getTracks().forEach(t=>t.stop());}
+    }
+    if(!Speech)return showToast('Speech input unavailable. Please type instead.');
+    const rec=new Speech();rec.lang=navigator.language.startsWith('hi')?'hi-IN':'en-IN';
+    rec.onresult=e=>append(e.results[0][0].transcript);rec.onerror=()=>showToast('Speech input unavailable. Please type instead.');rec.start();
   }
   function count(){el('chars').textContent=value('Description').length+' / 5000';}
   function step(n){

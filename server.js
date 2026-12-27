@@ -494,6 +494,43 @@ function publicUser(user, db) {
 
 // AI Content Integrity Engine
 const aiIntegrity = require('./aiIntegrityService');
+const inference=require('./inference')(process.env,fetch);
+const voiceEnabled=process.env.ENABLE_WHISPER==='true'&&!!process.env.GROQ_API_KEY;
+app.get('/api/capabilities',(req,res)=>res.json({models:inference.enabled,voice:voiceEnabled}));
+app.post('/api/suggest',createRateLimiter('suggest',30,60000,r=>r.authUser.id),async(req,res)=>{
+  const {caption,photo}=req.body;
+  if(typeof caption!=='string'||caption.length>5000||
+    (photo&&(!String(photo).startsWith('data:image/')||!inspectMediaSource(photo))))return res.status(400).json({error:'Invalid suggestion input.'});
+  res.json(inference.suggestions(await inference.analyze({caption,photo},5500),caption));
+});
+app.post('/api/voice',createRateLimiter('voice',20,60000,r=>r.authUser.id),async(req,res)=>{
+  const match=voiceEnabled&&typeof req.body.audio==='string'&&req.body.audio.length<1500000&&
+    /^data:audio\/(webm|mp4|ogg)(?:;codecs=[\w.-]+)?;base64,([\w+/]+=*)$/i.exec(req.body.audio);
+  if(!match)return res.status(400).json({error:'Voice transcription unavailable.'});
+  const body=new FormData();
+  body.append('file',new Blob([Buffer.from(match[2],'base64')],{type:'audio/'+match[1]}),'voice.'+match[1]);
+  body.append('model','whisper-large-v3-turbo');
+  try{
+    const response=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',body,
+      headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY},signal:AbortSignal.timeout(7500)});
+    if(!response.ok)throw Error();
+    res.json({text:(await response.json()).text?.slice(0,5000)||''});
+  }catch{res.status(503).json({error:'Voice unavailable. Please type instead.'});}
+});
+function enrich(saved,post,media){
+  if(!inference.enabled)return;
+  saved.then(async()=>{
+    const signals=await inference.analyze({caption:post.description,place:post.location,
+      photo:media?.startsWith('data:image/')?media:null},20000);
+    if(!Object.keys(signals).length)return;
+    await queuedMutation(async()=>{
+      const db=readDB(),row=db.posts.find(p=>p.id===post.id);
+      if(!row||row.media!==post.media||row.description!==post.description)return;
+      inference.signals(row,signals,db);
+      await writeDB(db);
+    });
+  }).catch(()=>{});
+}
 
 // Auth Routes. An account is persisted only after its email address is verified.
 async function sendSignupOtp(email, code) {
@@ -921,7 +958,7 @@ app.post('/api/posts', async (req, res) => {
   };
 
   db.posts.push(newPost);
-  writeDB(db);
+  enrich(writeDB(db),newPost,p.media);
   res.json({ id: newPost.id, ai_audit: aiAudit });
 });
 
@@ -988,16 +1025,23 @@ app.put('/api/posts/:id', async (req, res) => {
   if (items.length > 8 || inspected.some(m => !m) || inspected.reduce((n,m) => n + m.bytes, 0) > 16 * 1024 * 1024) {
     return res.status(400).json({error:'Invalid or oversized media.'});
   }
+  const retained=post.media===media;
   post.media = media;
   post.carousel_media = [];
   if (typeof description === 'string') post.description = description;
   const audit = aiIntegrity.analyzePostIntegrity(post, db.posts.filter(p => p.user_id === requester.id && p.id !== post.id), requester);
+  if(retained&&media.startsWith('/api/media/')){
+    audit.isAiAltered=post.is_ai_altered;audit.alterationNote=post.ai_alteration_note;
+    audit.trustScore=post.ai_trust_score;audit.badge=post.ai_badge;audit.badgeColor=post.ai_badge_color;
+  }
+  delete post.place_entities;
+  if(!retained){delete post.clip_match;delete post.possible_reuse;}
   for (const item of items) post.carousel_media.push(await storeMedia(item));
   post.media = post.carousel_media[0];
   Object.assign(post, { ai_trust_score:audit.trustScore, is_ai_altered:audit.isAiAltered,
     ai_alteration_note:audit.alterationNote, promotion_status:audit.promotionStatus,
     promotion_reason:audit.promotionReason, ai_badge:audit.badge, ai_badge_color:audit.badgeColor });
-  writeDB(db);
+  enrich(writeDB(db),post,media);
   res.json({ status: 'updated', id: post.id });
 });
 
@@ -1393,6 +1437,15 @@ app.post('/api/posts/:id/comment', (req, res) => {
     created_at: new Date().toISOString()
   };
   db.comments.push(comment);
+  const repeated=db.comments.filter(c=>c.user_id===user_id&&c.text.toLowerCase()===comment.text.toLowerCase());
+  if(new Set(repeated.map(c=>c.post_id)).size>=3&&/book now|discount|promo code|buy now|छूट/i.test(comment.text)){
+    for(const c of repeated)c.promotion_signal=true;
+    for(const p of db.posts){
+      if(p.user_id===user_id&&repeated.some(c=>c.post_id===p.id)){
+        p.promotion_status='Repeated promotional comments';p.promotion_reason='Repeated offers in author comments';
+      }
+    }
+  }
   writeDB(db);
 
   res.json(comment);
