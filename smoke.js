@@ -1,0 +1,142 @@
+// Local HTTP smoke test. Dependencies are injected only into these two modules.
+// No project .env, real MongoDB, external API or mail delivery is used.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { compileFunction } = require('node:vm');
+const { once } = require('node:events');
+const { Writable, Readable } = require('node:stream');
+const { randomUUID } = require('node:crypto');
+const { gunzipSync } = require('node:zlib');
+
+async function fixture() {
+  const env = { SESSION_SECRET: randomUUID(), MONGODB_URI: 'memory', GMAIL_USER: 'test@example.invalid',
+    GMAIL_APP_PASSWORD: randomUUID(), GROQ_API_KEY: randomUUID() };
+  const mail = new Map(), files = new Map();
+  let current, failWrite = false;
+  const state = {
+    findOne: async () => current,
+    updateOne: async (_, update) => {
+      if (failWrite) { failWrite = false; throw Error('Simulated failure'); }
+      current = update.$set;
+    }
+  };
+  class MongoClient {
+    async connect() {}
+    db() { return { command: async () => ({}), collection: () => state }; }
+  }
+  class GridFSBucket {
+    find() {
+      return { sort() { return this; }, limit() { return this; },
+        toArray: async () => [...files.keys()].reverse().map(_id => ({ _id })) };
+    }
+    openDownloadStream(id) { return Readable.from([files.get(id)]); }
+    openUploadStream() {
+      const id = randomUUID();
+      const stream = new Writable({ write(data, _, done) { files.set(id, Buffer.from(data)); done(); } });
+      stream.id = id;
+      return stream;
+    }
+    async delete(id) { files.delete(id); }
+  }
+  const provider = { status: 200, plan: { destination: 'Jaipur', itinerary: [{ day: 1, title: 'Markets',
+    activities: [{ title: 'A walk', source: 'community_post', influencer: 'stranger' }] }] } };
+  async function mockFetch(url) {
+    assert(url.startsWith('https://api.groq.com/'));
+    if (url.endsWith('/models')) return Response.json({ data: [{ id: 'openai/gpt-oss-20b' }] });
+    return Response.json({ choices: [{ message: { content: JSON.stringify(provider.plan) } }] }, { status: provider.status });
+  }
+  function load(file) {
+    const mod = {};
+    const injected = name => {
+      if (name === 'fs') return { existsSync: () => false };
+      if (name === 'mongodb') return { MongoClient, GridFSBucket };
+      if (name === 'nodemailer') return { createTransport: () => ({
+        sendMail: async m => mail.set(m.to, m.text.match(/\d{6}/)[0])
+      }) };
+      if (name === './travelPlannerService') return load('travelPlannerService.js');
+      return require(name);
+    };
+    compileFunction(fs.readFileSync(path.join(__dirname, file), 'utf8'),
+      ['require','module','process','fetch','__dirname'], { filename: file })(injected, mod, { env }, mockFetch, __dirname);
+    return mod.exports;
+  }
+  const { app, connectMongoStore } = load('server.js');
+  await connectMongoStore();
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  let count = 0;
+  async function api(route, body, token, status = 200, method = body ? 'POST' : 'GET') {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const result = await fetch(origin + '/api/' + route, { method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
+    assert.equal(result.status, status, method + ' ' + route + ' returned ' + result.status);
+    count++;
+    return result.json();
+  }
+  async function signup(username) {
+    const email = username + '@example.invalid', password = randomUUID();
+    const payload = { name: username, username, email, password };
+    await api('auth/signup', payload);
+    await api('auth/signup', payload, null, 429);
+    const code = mail.get(email);
+    assert(code);
+    const user = await api('auth/signup/verify', { email, code });
+    await api('auth/signup/verify', { email, code }, null, 400);
+    const loggedIn = await api('auth/login', { username, password });
+    assert.equal(user.id, loggedIn.id);
+    return loggedIn;
+  }
+  return { origin, server, signup, api, mail, provider, count: () => count,
+    failNext: () => { failWrite = true; }, db: () => JSON.parse(gunzipSync(files.get(current.fileId))) };
+}
+module.exports = fixture;
+
+async function smoke() {
+  const f = await fixture();
+  const { api, signup, db } = f;
+  try {
+    await api('health');
+    const a = await signup('first'), b = await signup('second');
+    await api('messages/threads', undefined, 'bad.token', 401);
+    await api('posts/saved', undefined, null, 401);
+    const media = 'https://example.invalid/photo.jpg';
+    const post = await api('posts', { location: 'Jaipur — 26.9, 75.8', media, carousel_media: [media, media + '?2'] }, a.token);
+    const url = 'posts/' + post.id;
+    const feed = await api('posts');
+    assert.equal(feed[0].carousel_media.length, 2);
+    await api(url, {}, b.token, 403, 'DELETE');
+    await Promise.all([api(url + '/like', {}, b.token), api(url + '/comment', { text: 'hello' }, b.token), api(url + '/save', {}, b.token)]);
+    assert.equal(db().comments.length, 1);
+    assert.equal(db().posts[0].likes, 1);
+    assert.equal((await api('posts/saved', undefined, b.token)).length, 1);
+    await api('comments/' + db().comments[0].id + '/like', {}, a.token);
+    await api('users/follow', {following_username:'first'}, b.token);
+    assert((await api('notifications', undefined, a.token)).length);
+    const story = await api('stories', { media }, a.token);
+    await api('stories/' + story.id + '/view', {}, b.token);
+    assert.equal((await api('stories')).length, 1);
+    await api('messages', { to_username:'second', text:'hello' }, a.token);
+    assert((await api('messages/threads', undefined, b.token))[0].unread);
+    await api('messages/thread?peer=first', undefined, b.token);
+    assert.equal(db().messages[0].read, true);
+    const analytics = await api('dashboard/analyze-place', {location:'Jaipur'});
+    assert.equal(analytics.trafficIndex, null);
+    assert.equal(analytics.heatmapPoints.length, 1);
+    await api('ai-planner', {destination:'Jaipur',days:1});
+    f.provider.status = 429;
+    await api('ai-planner', {destination:'Jaipur'}, null, 503);
+    const listing = await api('businesses', {name:'Stay',location:'Jaipur',category:'hotel'}, a.token);
+    await api('businesses/' + listing.id, {}, b.token, 403, 'DELETE');
+    await api('sos/trigger', {coordinates:{lat:26,lng:75},dangerScore:80,username:'wrong'}, b.token);
+    assert.equal(db().sos_alerts[0].username, 'second');
+    f.failNext();
+    await api(url + '/like', {}, b.token, 503);
+    assert.equal((await api('posts'))[0].likes, 1);
+    await api(url, {}, a.token, 200, 'DELETE');
+    assert.equal(db().comment_likes.length, 0);
+    console.log('PASS', f.count(), 'HTTP requests against isolated fixtures');
+  } finally { f.server.close(); }
+}
+if (require.main === module) smoke().catch(err => { console.error(err); process.exitCode = 1; });

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bro said he knows a spot</title>
+  <meta name="description" content="A cinematic three-screen scroll story for a community travel-discovery app." />
+  <link rel="icon" href="data:," />
+  <script src="apiClient.js"></script>
+  <link rel="stylesheet" href="assets/utilities.css">
+  <link rel="stylesheet" href="assets/lenis.css">
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="assets/lenis.min.js"></script> 
+  <script defer src="smooth-scroll.js"></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="site-shell">
+    <section class="cinema-scroll" id="cinema" aria-label="bro said he knows a spot cinematic scroll story">
+      <div id="bridge" class="scroll-anchor" style="position: absolute; top: 1100px; left: 0; width: 1px; height: 1px; pointer-events: none;"></div>
+      <div id="bazaar" class="scroll-anchor" style="position: absolute; top: 2340px; left: 0; width: 1px; height: 1px; pointer-events: none;"></div>
+      <div id="routes" class="scroll-anchor" style="position: absolute; top: 3700px; left: 0; width: 1px; height: 1px; pointer-events: none;"></div>
+      <div class="stage">
+        <div class="world">
+          <img class="scene-img sky-img" src="assets/valley.webp" fetchpriority="high" alt="">
+
+          <header class="site-header" aria-label="Primary navigation">
+            <a class="site-logo" href="#cinema">bro said he knows a spot</a>
+            <nav id="mainMenu" class="site-nav" aria-label="Main menu">
+              <a href="feed.html">Feed</a>
+              <a href="auth.html?mode=signup">Sign Up</a>
+              <a href="auth.html?mode=login">Log In</a>
+              <a href="planner.html">AI Planner</a>
+              <a href="dashboard.html">Dashboard</a>
+              <a href="businesses.html">Business Portal</a>
+            </nav>
+            <div class="nav-tools">
+              <button class="language-switcher" aria-label="Switch to Hindi">हिंदी</button>
+              <button class="menu-toggle" aria-expanded="false" aria-controls="mainMenu">Menu</button>
+            </div>
+          </header>
+
+          <div class="back-stack">
+
+            <img class="scene-img back-img back-bazaar" src="assets/bazaar.webp" alt="">
+          </div>
+          <section class="sights-slider" aria-label="App feature slider">
+              <div class="sights-track">
+                <article class="sight-card" tabindex="0" role="button" aria-label="Open Post & Pin card">
+                  <span class="sight-kicker">Create</span>
+                  <img class="sight-pin" src="assets/pin-0.webp" alt="" />
+                  <h3>Post & Pin</h3>
+                  <p>Share a photo or video from your trip and drop a map pin on the exact spot.</p>
+                </article>
+                <article class="sight-card" tabindex="0" role="button" aria-label="Open Hotel & Residency card">
+                  <span class="sight-kicker">Stay</span>
+                  <img class="sight-pin" src="assets/pin-1.webp" alt="" />
+                  <h3>Hotel & Residency</h3>
+                  <p>Add the hotel or homestay you used, with honest feedback and contact details.</p>
+                </article>
+                <article class="sight-card" tabindex="0" role="button" aria-label="Open Transport card">
+                  <span class="sight-kicker">Move</span>
+                  <img class="sight-pin" src="assets/pin-2.webp" alt="" />
+                  <h3>Transport</h3>
+                  <p>List the transport you used with type, price, and contact for the next traveler.</p>
+                </article>
+                <article class="sight-card" tabindex="0" role="button" aria-label="Open Route card">
+                  <span class="sight-kicker">Plan</span>
+                  <img class="sight-pin" src="assets/pin-0.webp" alt="" />
+                  <h3>Route</h3>
+                  <p>Describe the route, the way you traveled, and what the trip actually cost.</p>
+                </article>
+                <article class="sight-card" tabindex="0" role="button" aria-label="Open Food & Restaurant card">
+                  <span class="sight-kicker">Eat</span>
+                  <img class="sight-pin" src="assets/pin-1.webp" alt="" />
+                  <h3>Food & Restaurant</h3>
+                  <p>Save where you ate with price, feedback, location, and must-visit spots nearby.</p>
+                </article>
+              </div>
+            </section>
+
+          <div class="sights-controls" aria-label="Slider controls">
+            <button class="sight-nav sight-prev" aria-label="Previous feature">←</button>
+            <button class="sight-nav sight-next" aria-label="Next feature">→</button>
+          </div>
+
+          <h1 class="hero-title">bro said he <em>knows</em> a spot</h1>
+
+          <div class="shade"></div>
+        </div>
+
+        <section class="intro-copy" aria-label="App overview">
+          <p>Every real trip has a friend who already went. Post the spot, the stay, the ride, and the route — so the next traveler doesn't have to guess.</p>
+          <div class="hero-tags" aria-label="App highlights">
+            <span>Real travelers</span>
+            <span>Local tips</span>
+            <span>Trip planning</span>
+          </div>
+        </section>
+
+        <a href="#bridge" class="scroll-cue"><span>Scroll to explore</span> ↓</a>
+        <section class="story-panel story-panel-bridge" aria-label="Feed details">
+          <h2>The feed is where trips get planned.</h2>
+          <p>Photos, stays, transport, routes, and food — all pinned to a real place, posted by people who were actually there.</p>
+          <dl class="facts">
+            <div>
+              <dt>303Cr+</dt>
+              <dd>Domestic tourist visits across India in 2025</dd>
+            </div>
+            <div>
+              <dt>$263.6B</dt>
+              <dd>Size of India's tourism sector in 2025</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="story-panel story-panel-bazaar" aria-label="Tourism board and business details">
+          <h2>Built for the industry too.</h2>
+          <p>Explore trends from traveler posts. List your stay, restaurant or transport service so travelers can find you.</p>
+          <a class="note-button" href="businesses.html">
+            <span aria-hidden="true">↗</span>
+            <span>Open business tools</span>
+          </a>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script src="sosEngine.js"></script>
+</body>
+</html>
