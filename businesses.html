@@ -29,7 +29,7 @@
       font-weight: 700;
     }
   </style>
-</head>
+<link rel="stylesheet" href="ui.css"></head>
 <body class="bg-transparent text-[#fdf1e1] antialiased min-h-screen flex flex-col">
   
   <!-- Navigation -->
@@ -50,21 +50,12 @@
 
   <main class="max-w-7xl mx-auto my-8 px-4 flex-1 w-full space-y-8">
     
-    <!-- Hero Banner -->
-    <div class="glass-card p-6 md:p-8 rounded-3xl shadow-2xl border border-[#7fb4d4]/30">
-      <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-        <div>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#7fb4d4]/10 text-[#7fb4d4] border border-[#7fb4d4]/25 mb-3">
-            <span>🤝 Local Partners, Stays, Transports & Restaurants</span>
-          </div>
-          <h1 class="font-ogg text-3xl md:text-4xl text-[#7fb4d4]">Business Directory</h1>
-          <p class="text-sm text-[#fdf1e1]/80 mt-1 max-w-2xl">
-            Explore authentic local stays, vehicle rentals, guided tours, travel packages, and restaurants—complete with website links, direct contacts, and full menu/rate charts.
-          </p>
-        </div>
-
+    <div class="glass-card p-6 rounded-3xl">
+      <div class="tools">
+        <section class="intro"><span>Local directory</span><h1>Find a local business</h1>
+        <p>Compare stays, meals and rides. A Verified badge means an admin checked the listing and its owner.</p></section>
         <button id="openRegisterModalBtn2" class="bg-[#7fb4d4] text-[#111411] px-6 py-3.5 rounded-full font-bold text-sm hover:bg-[#a5d3f0] transition-all transform hover:scale-105 shadow-lg flex items-center gap-2 whitespace-nowrap">
-          <span>🏨 List Your Business / Service</span>
+          <span>List Your Business / Service</span>
           <span>→</span>
         </button>
       </div>
@@ -74,7 +65,7 @@
         <!-- Search Input -->
         <div class="md:col-span-2 relative">
           <input type="text" id="bizSearchInput" placeholder="Search by business name, city, dish, or service (e.g. Jaipur, Hotdog, Rental)..." class="glass-input w-full p-3 pl-9 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7fb4d4]">
-          <span class="absolute left-3 top-3.5 text-xs opacity-60">🔍</span>
+          <span class="absolute left-3 top-3.5 text-xs opacity-60"></span>
         </div>
 
         <!-- Location Filter Select -->
@@ -96,14 +87,19 @@
         </div>
       </div>
 
+      <div class="tools" id="priceFilters">
+        <input id="minPrice" aria-label="Minimum price" type="number" min="0" placeholder="Min ₹">
+        <input id="maxPrice" aria-label="Maximum price" type="number" min="0" placeholder="Max ₹">
+        <select id="sortBiz" class="tool" aria-label="Sort businesses"><option value="new">Newest</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="name">Name</option></select>
+      </div>
       <!-- Category Tabs -->
       <div class="flex items-center gap-2 mt-4 overflow-x-auto custom-scrollbar pb-1" id="categoryTabs">
         <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all tab-active whitespace-nowrap" data-cat="all">All Categories</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="travel">🏨 Travel & Residency</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="transport">🚕 Transport & Rentals</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="tours">🗺️ Guided Tours</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="packages">📦 Travel Packages</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="food">🍽️ Food & Restaurants</button>
+        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="travel">Travel & Residency</button>
+        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="transport">Transport & Rentals</button>
+        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="tours">Guided Tours</button>
+        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="packages">Travel Packages</button>
+        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="food">Food & Restaurants</button>
       </div>
     </div>
 
@@ -119,7 +115,7 @@
       <button id="closeRegisterModalBtn" class="absolute top-4 right-4 text-[#fdf1e1]/60 hover:text-white text-2xl leading-none">&times;</button>
       
       <div class="flex items-center gap-3 mb-6">
-        <div class="w-10 h-10 rounded-2xl bg-[#7fb4d4]/20 flex items-center justify-center text-[#7fb4d4] text-xl font-bold">🏪</div>
+        <div class="w-10 h-10 rounded-2xl bg-[#7fb4d4]/20 flex items-center justify-center text-[#7fb4d4] text-xl font-bold"></div>
         <div>
           <h3 class="font-ogg text-2xl text-[#7fb4d4]">Register Your Business or Service</h3>
           <p class="text-xs text-[#fdf1e1]/70">Add your hotel, rental, tour, package, or restaurant for travelers</p>
@@ -138,11 +134,11 @@
           <div>
             <label class="block text-xs uppercase tracking-wider font-semibold mb-1 text-[#fdf1e1]/80">Category <span class="text-red-400">*</span></label>
             <select id="regCategory" class="glass-input w-full p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7fb4d4] bg-[#0b1110]" required>
-              <option value="travel" class="bg-[#0b1110]">🏨 Travel & Hotel / Residency</option>
-              <option value="transport" class="bg-[#0b1110]">🚕 Transport & Vehicle Rentals</option>
-              <option value="tours" class="bg-[#0b1110]">🗺️ Guided Tours & Activities</option>
-              <option value="packages" class="bg-[#0b1110]">📦 Travel & Sightseeing Packages</option>
-              <option value="food" class="bg-[#0b1110]">🍽️ Food & Restaurant / Cafe</option>
+              <option value="travel" class="bg-[#0b1110]">Travel & Hotel / Residency</option>
+              <option value="transport" class="bg-[#0b1110]">Transport & Vehicle Rentals</option>
+              <option value="tours" class="bg-[#0b1110]">Guided Tours & Activities</option>
+              <option value="packages" class="bg-[#0b1110]">Travel & Sightseeing Packages</option>
+              <option value="food" class="bg-[#0b1110]">Food & Restaurant / Cafe</option>
             </select>
           </div>
 
@@ -174,6 +170,7 @@
         <!-- Image URL -->
         <div>
           <label class="block text-xs uppercase tracking-wider font-semibold mb-1 text-[#fdf1e1]/80">Banner Image URL (Optional)</label>
+          <input type="file" id="regFile" accept="image/png,image/jpeg,image/webp" aria-label="Listing photo, up to 2 MB">
           <input type="url" id="regImage" placeholder="https://images.unsplash.com/... or image link" class="glass-input w-full p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7fb4d4]">
         </div>
 
@@ -203,7 +200,7 @@
       <button id="closeMenuModalBtn" class="absolute top-4 right-4 text-[#fdf1e1]/60 hover:text-white text-2xl leading-none">&times;</button>
       
       <div class="flex items-center gap-3 mb-4 pb-3 border-b border-white/10">
-        <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl font-bold">📜</div>
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl font-bold"></div>
         <div>
           <h3 class="font-ogg text-xl text-[#7fb4d4]" id="modalBizName">Business Menu & Rates</h3>
           <p class="text-xs text-[#fdf1e1]/70" id="modalBizCategoryLoc">Category • Location</p>
@@ -247,7 +244,7 @@
 
     function safeHttpUrl(value) {
       try {
-        const url = new URL(String(value || ''), window.location.origin);
+        if(!/^https?:\/\//i.test(value))return '';const url=new URL(value);
         return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
       } catch (_) {
         return '';
@@ -255,6 +252,7 @@
     }
 
     function safeImageUrl(value) {
+      if(/^\/api\/media\/[a-f0-9]{64}\.(jpeg|webp|png)$/.test(value))return value;
       const url = safeHttpUrl(value);
       if (url) return url;
       const raw = String(value || '');
@@ -269,7 +267,15 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // 1. Fetch initial business listings
+      const url=new URLSearchParams(location.search);
+      activeCategory=[...document.querySelectorAll('.cat-tab')].some(t=>t.dataset.cat===url.get('category'))?url.get('category'):'all';
+      document.querySelectorAll('.cat-tab').forEach(t=>t.classList.toggle('tab-active',t.dataset.cat===activeCategory));
+      let timer;
+      for(const id of ['bizSearchInput','minPrice','maxPrice','sortBiz']){
+        const input=document.getElementById(id);
+        if(url.has(id))input.value=url.get(id);
+        input.oninput=()=>{clearTimeout(timer);timer=setTimeout(renderBusinessesGrid,240);};
+      }
       loadBusinesses();
 
       // 2. Category Tab Switches
@@ -300,14 +306,22 @@
       setupMenuModal();
     });
 
+    let editListing,editing=null;
+    function locations(){
+      const input=document.getElementById('bizLocationSelect'),selected=input.value||new URLSearchParams(location.search).get('location')||'';
+      input.replaceChildren(new Option('All locations',''));
+      for(const place of [...new Set(allBusinesses.map(b=>b.location).filter(Boolean))].sort())input.add(new Option(place,place));
+      input.value=selected;
+      if(input.selectedIndex<0)input.selectedIndex=0;
+    }
     async function loadBusinesses() {
       try {
         const res = await fetch(`${API_BASE}/businesses`);
         if (!res.ok) throw new Error('Failed to load businesses');
-        allBusinesses = await res.json();
+        allBusinesses = await res.json();locations();
         renderBusinessesGrid();
       } catch (err) {
-        console.error('Error fetching businesses:', err);
+        document.getElementById('businessesGrid').textContent='Listings unavailable. Refresh to retry.';
       }
     }
 
@@ -318,7 +332,15 @@
       const searchQuery = document.getElementById('bizSearchInput').value.toLowerCase().trim();
       const locQuery = document.getElementById('bizLocationSelect').value.toLowerCase();
 
+      const min=document.getElementById('minPrice').value,max=document.getElementById('maxPrice').value,sort=document.getElementById('sortBiz').value;
+      const url=new URL(location.href);
+      for(const id of ['bizSearchInput','minPrice','maxPrice','sortBiz'])url.searchParams.set(id,document.getElementById(id).value);
+      url.searchParams.set('category',activeCategory);url.searchParams.set('location',document.getElementById('bizLocationSelect').value);
+      history.replaceState(null,'',url);
+      if(min&&max&&+max<+min){grid.textContent='Maximum must be at least the minimum.';return;}
+      const price=b=>b.price_min??Number(String(b.price_range).replaceAll(',','').match(/\d+(?:\.\d+)?/)?.[0]);
       const filtered = allBusinesses.filter(b => {
+        if((min||max)&&(!Number.isFinite(price(b))||(min&&(b.price_max??price(b))<+min)||(max&&price(b)>+max)))return false;
         // Category match
         if (activeCategory !== 'all' && String(b.category || '').toLowerCase() !== activeCategory) {
           return false;
@@ -341,6 +363,12 @@
         return true;
       });
 
+      filtered.sort((a,b)=>{
+        if(sort==='name')return a.name.localeCompare(b.name);
+        if(sort==='new')return Date.parse(b.created_at)-Date.parse(a.created_at);
+        if(!Number.isFinite(price(a))||!Number.isFinite(price(b)))return Number.isFinite(price(b))-Number.isFinite(price(a));
+        return (price(a)-price(b))*(sort==='low'?1:-1);
+      });
       if (filtered.length === 0) {
         grid.innerHTML = '<div class="col-span-full py-16 text-center text-[#fdf1e1]/60"><p class="text-base mb-2">No businesses match your filters.</p><p class="text-xs">Be the first to register a service for this category!</p></div>';
         return;
@@ -355,13 +383,13 @@
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name || ''} ${b.location || ''}`)}`;
 
         const categoryIcons = {
-          travel: '🏨 Travel & Stay',
-          transport: '🚕 Transport & Rental',
-          tours: '🗺️ Guided Tour',
-          packages: '📦 Travel Package',
-          food: '🍽️ Food & Restaurant'
+          travel: 'Travel & Stay',
+          transport: 'Transport & Rental',
+          tours: 'Guided Tour',
+          packages: 'Travel Package',
+          food: 'Food & Restaurant'
         };
-        const catLabel = categoryIcons[b.category] || '🏪 Business';
+        const catLabel = categoryIcons[b.category] || 'Business';
 
         card.innerHTML = `
           <div>
@@ -383,8 +411,8 @@
               </div>
 
               <div class="text-xs text-[#7fb4d4] flex items-center gap-2">
-                <span>📍 ${escapeHtml(b.location || "")}</span>
-                ${b.rating ? `<span>•</span><span>⭐ ${escapeHtml(b.rating)}</span>` : ''}
+                <span>${escapeHtml(b.location || "")}</span>
+                ${b.rating ? `<span>•</span><span>${escapeHtml(b.rating)}</span>` : ''}
               </div>
 
               <p class="text-xs text-[#fdf1e1]/80 leading-relaxed line-clamp-3">${escapeHtml(b.description || 'No description provided yet.')}</p>
@@ -394,14 +422,14 @@
           <div class="p-5 pt-0 space-y-2.5">
             <!-- Menu & Price List Button -->
             <button type="button" class="view-menu-btn w-full bg-[#7fb4d4]/10 hover:bg-[#7fb4d4]/20 text-[#7fb4d4] border border-[#7fb4d4]/30 text-xs font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5">
-              <span>📜 View Menu & Rate List</span>
+              <span>View Menu & Rate List</span>
             </button>
 
             <!-- Direct Contact & Website Links Grid -->
             <div class="grid grid-cols-2 gap-2 text-xs">
               ${websiteUrl ? `
                 <a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer" class="bg-white/5 hover:bg-white/10 text-[#fdf1e1] border border-white/15 py-2 rounded-xl text-center font-medium transition-colors flex items-center justify-center gap-1">
-                  <span>🌐 Website</span>
+                  <span>Website</span>
                 </a>
               ` : `
                 <span class="bg-white/5 text-[#fdf1e1]/30 border border-white/5 py-2 rounded-xl text-center text-[11px] flex items-center justify-center">No Website</span>
@@ -409,7 +437,7 @@
 
               ${phoneDigits(b.phone) ? `
                 <a href="tel:+${phoneDigits(b.phone)}" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 py-2 rounded-xl text-center font-medium transition-colors flex items-center justify-center gap-1">
-                  <span>📞 Call / Chat</span>
+                  <span>Call / Chat</span>
                 </a>
               ` : `
                 <span class="bg-white/5 text-[#fdf1e1]/30 border border-white/5 py-2 rounded-xl text-center text-[11px] flex items-center justify-center">No Contact</span>
@@ -437,6 +465,21 @@
         }
         card.appendChild(linkRow);
         card.querySelector('.view-menu-btn').addEventListener('click', () => openMenuModal(b));
+        if(b.verified===true&&b.owner_id!=null)card.querySelector('h3').append(' · Verified');
+        if(b.owner_id!=null&&String(b.owner_id)===String(JSON.parse(sessionStorage.currentUser||'{}').id)){
+          const edit=document.createElement('button'),remove=document.createElement('button');
+          edit.className=remove.className='tool';edit.textContent='Edit';remove.textContent='Delete';
+          edit.onclick=()=>editListing(b);
+          remove.onclick=async()=>{
+            if(!confirm('Remove this listing?'))return;
+            try{
+              const res=await fetch(API_BASE+'/businesses/'+encodeURIComponent(b.id),{method:'DELETE'});
+              if(!res.ok)throw Error();
+              await loadBusinesses();
+            }catch{alert('Could not delete this listing.');}
+          };
+          linkRow.append(edit,remove);
+        }
         grid.appendChild(card);
       });
     }
@@ -449,7 +492,18 @@
       const cancelBtn = document.getElementById('cancelRegisterBtn');
       const form = document.getElementById('addBusinessForm');
 
-      const openModal = () => modal.classList.remove('hidden');
+      const openModal=()=>{
+        editing=null;form.reset();modal.querySelector('h3').textContent='Register your business';
+        document.getElementById('submitBusinessBtn').textContent='Publish listing';
+        modal.classList.remove('hidden');
+      };
+      editListing=b=>{
+        openModal();editing=b;modal.querySelector('h3').textContent='Edit listing · verification resets after saving';
+        document.getElementById('submitBusinessBtn').textContent='Save changes';
+        for(const [field,key] of Object.entries({Name:'name',Location:'location',Category:'category',Website:'website',Phone:'phone',Description:'description',MenuItems:'menu_items',PriceRange:'price_range'}))
+          document.getElementById('reg'+field).value=b[key]==='hotel'&&key==='category'?'travel':b[key]||'';
+        if(safeHttpUrl(b.image))document.getElementById('regImage').value=b.image;
+      };
       const closeModal = () => modal.classList.add('hidden');
 
       if (openBtn1) openBtn1.onclick = openModal;
@@ -476,21 +530,22 @@
         };
 
         try {
-          const res = await fetch(`${API_BASE}/businesses`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+          const file=document.getElementById('regFile').files[0];
+          if(file){
+            if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2097152)throw Error('Use JPG, PNG or WebP up to 2 MB.');
+            payload.image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+          }else if(editing&&!safeHttpUrl(editing.image)&&!payload.image)payload.image=editing.image;
+          const res=await fetch(API_BASE+'/businesses'+(editing?'/'+encodeURIComponent(editing.id):''),{
+            method:editing?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
           });
-
-          if (!res.ok) throw new Error('Failed to register business');
-
-          const newBiz = await res.json();
-          allBusinesses.unshift(newBiz);
+          const newBiz=await res.json();
+          if(!res.ok)throw Error(newBiz.error||'Could not save listing');
+          allBusinesses=[newBiz,...allBusinesses.filter(b=>b.id!==newBiz.id)];locations();
           renderBusinessesGrid();
 
           form.reset();
           closeModal();
-          alert('✓ Business listing published.');
+          alert('Listing saved.');
 
         } catch (err) {
           alert('Error registering business: ' + err.message);
@@ -513,7 +568,7 @@
 
     function openMenuModal(biz) {
       document.getElementById('modalBizName').textContent = biz.name || 'Business Details';
-      document.getElementById('modalBizCategoryLoc').textContent = `${(biz.category || '').toUpperCase()} • 📍 ${biz.location || ''}`;
+      document.getElementById('modalBizCategoryLoc').textContent = `${(biz.category || '').toUpperCase()} • ${biz.location || ''}`;
       document.getElementById('modalBizMenuText').textContent = biz.menu_items || 'No menu or price list items provided.';
       
       const phoneElem = document.getElementById('modalBizPhone');

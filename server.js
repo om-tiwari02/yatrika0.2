@@ -1607,8 +1607,12 @@ app.get('/api/businesses', (req, res) => {
   }
 });
 
-app.post('/api/businesses', (req, res) => {
+async function upsertBusiness(req,res){
   try {
+    const db=readDB();
+    const existing=req.params.id?db.businesses.find(row=>String(row.id)===req.params.id):null;
+    if(req.params.id&&!existing)return res.status(404).json({error:'Listing not found.'});
+    if(existing&&String(existing.owner_id)!==String(req.authUser.id))return res.status(403).json({error:'Only the listing owner can edit.'});
     const b = req.body || {};
     if (!b || typeof b !== 'object' || Array.isArray(b) ||
         !['name', 'category', 'location'].every(key => typeof b[key] === 'string' && b[key].trim())) {
@@ -1630,50 +1634,66 @@ app.post('/api/businesses', (req, res) => {
         return res.status(400).json({ error: 'Website must be a valid HTTP or HTTPS URL.' });
       }
     }
-    if (b.image && !/^https?:\/\/\S+$/i.test(b.image) &&
-        !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(b.image)) {
-      return res.status(400).json({ error: 'Business image must be an HTTP(S) URL or a PNG, JPG, or WebP image.' });
+    if(!['hotel','travel','transport','tours','packages','food'].includes(b.category.toLowerCase()))
+      return res.status(400).json({error:'Choose a valid category.'});
+    if(b.phone&&(!/^\+?[\d ()-]+$/.test(b.phone.trim())||!/^\d{10,15}$/.test(b.phone.replace(/\D/g,''))))
+      return res.status(400).json({error:'Enter a valid 10–15 digit phone number.'});
+    const price=b.price_range?.trim()||'';
+    const amount='(?:₹|INR|Rs\\.?)?\\s*(\\d{1,8}|\\d{1,3}(?:,\\d{2})*,\\d{3})(?:\\.\\d{1,2})?';
+    const match=new RegExp('^'+amount+'(?:\\s*[-–]\\s*'+amount+')?(?:\\s*\\/\\s*(?:day|night|hour|person|trip|km|meal))?$','i').exec(price);
+    const prices=price.replaceAll(',','').match(/\d+(?:\.\d+)?/g)?.map(Number)||[];
+    if(price&&(!match||prices[0]>prices[1]))return res.status(400).json({error:'Use a price or an ascending range, e.g. ₹800 – ₹2200/night.'});
+    let image=b.image?.trim()||'';
+    if(image&&image!==existing?.image){
+      const parsed=inspectMediaSource(image);
+      if(!parsed||parsed.video||parsed.bytes>2*1024*1024||(/\.(?:svg|gif|mp4|webm)(?:[?#]|$)/i.test(image)))
+        return res.status(400).json({error:'Choose a JPG, PNG or WebP up to 2 MB, or an HTTP(S) photo link.'});
+      image=await storeMedia(image);
     }
-
-    const db = readDB();
-    if (!db.businesses) db.businesses = [];
-
     const newBusiness = {
-      id: Date.now(),
+      id:existing?.id??Date.now(),owner_id:req.authUser.id,verified:false,
+      price_min:prices[0]??null,price_max:prices[1]??prices[0]??null,
       name: b.name.trim(),
       category: b.category.trim().toLowerCase(),
       location: b.location.trim(),
       website: b.website ? b.website.trim() : '',
       phone: b.phone ? b.phone.trim() : '',
       price_range: b.price_range ? b.price_range.trim() : '',
-      image: b.image ? b.image.trim() : '',
+      image,
       description: b.description ? b.description.trim() : '',
       menu_items: b.menu_items ? b.menu_items.trim() : '',
-      created_at: new Date().toISOString()
+      created_at: existing?.created_at||new Date().toISOString()
     };
 
-    db.businesses.unshift(newBusiness);
+    if(existing)Object.assign(existing,newBusiness);
+    else db.businesses.unshift(newBusiness);
     writeDB(db);
 
     res.json(newBusiness);
   } catch (err) {
     console.error('Error adding business:', err);
-    res.status(500).json({ error: 'Failed to add business listing' });
+    res.status(500).json({error:'Could not save the listing.'});
   }
+}
+app.post('/api/businesses',upsertBusiness);
+app.put('/api/businesses/:id',upsertBusiness);
+app.patch('/api/businesses/:id/verification',requireAdmin,(req,res)=>{
+  const db=readDB(),row=db.businesses.find(b=>String(b.id)===req.params.id);
+  if(!row)return res.status(404).json({error:'Listing not found.'});
+  if(typeof req.body.verified!=='boolean')return res.status(400).json({error:'Choose a verification state.'});
+  if(row.owner_id==null&&req.body.owner_id!=null){
+    const owner=findUserById(db,req.body.owner_id);
+    if(!owner)return res.status(400).json({error:'Unknown owner.'});
+    row.owner_id=owner.id;
+  }
+  if(row.owner_id==null)return res.status(400).json({error:'Confirm the owner first.'});
+  row.verified=req.body.verified;writeDB(db);res.json(row);
 });
-
-app.delete('/api/businesses/:id', requireAdmin, (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    const db = readDB();
-    if (!db.businesses) db.businesses = [];
-
-    db.businesses = db.businesses.filter(b => b.id !== id);
-    writeDB(db);
-    res.json({ status: 'deleted' });
-  } catch (err) {
-    res.status(500).json({ error: 'Failed to delete business' });
-  }
+app.delete('/api/businesses/:id',(req,res)=>{
+  const db=readDB(),i=db.businesses.findIndex(b=>String(b.id)===req.params.id);
+  if(i<0)return res.status(404).json({error:'Listing not found.'});
+  if(String(db.businesses[i].owner_id)!==String(req.authUser.id))return res.status(403).json({error:'Only the owner can remove a listing.'});
+  db.businesses.splice(i,1);writeDB(db);res.json({status:'deleted'});
 });
 
 // SOS Emergency Trigger Route

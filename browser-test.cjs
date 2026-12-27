@@ -96,6 +96,13 @@ async function run(){
  await planner.waitForFunction(()=>planStatus.textContent.includes('updated'));
  await planner.locator('#resultsArea').evaluate(el=>el.scrollIntoView());await shot(planner,'itinerary');
  console.log('PASS planner tabs + source table, 800 INR total, single-day regeneration');
+ const biz=await page(alice,'businesses');biz.on('dialog',d=>d.accept());
+ await biz.click('#openRegisterModalBtn2');await biz.fill('#regName','Hotel XYZ');await biz.fill('#regLocation','Khajuraho');
+ await biz.fill('#regMenuItems','Room');await biz.fill('#regPriceRange','800');await biz.click('#submitBusinessBtn');await biz.waitForSelector('#businessesGrid h3');
+ await biz.fill('#bizSearchInput','XYZ');await biz.waitForFunction(()=>location.search.includes('XYZ'));await biz.reload();
+ await biz.getByRole('button',{name:'Edit',exact:true}).click();await biz.fill('#regPriceRange','900');await biz.click('#submitBusinessBtn');
+ await biz.waitForFunction(()=>businessesGrid.innerText.includes('900'));await shot(biz,'listing');
+ console.log('PASS create, URL-persisted search and owner edit');
  // Additional flows
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}
