@@ -242,7 +242,7 @@
     'खाना','स्थानीय व्यंजन','रेस्तरां, खाने और दाम की जानकारी साझा करें।',
     'यार, एक जगह पता है','हर यात्रा में कोई दोस्त पहले वहाँ जा चुका होता है। अपनी जगह, ठहरने और रास्ते की जानकारी बाँटें।',
     'यात्री','स्थानीय सुझाव','यात्रा की योजना','नीचे जाएँ','अपनी यात्रा की शुरुआत फ़ीड से करें।',
-    'तस्वीरें, होटल, सवारी, रास्ते और खाना सीधे यात्रियों से जानें।','2025 में भारत में घरेलू पर्यटन यात्राएँ','2025 में भारत के पर्यटन क्षेत्र का आकार',
+    'तस्वीरें, होटल, सवारी, रास्ते और खाना सीधे यात्रियों से जानें।','फ़ीड देखें',
     'स्थानीय व्यवसायों के लिए भी।','यात्रियों की पोस्ट से रुझान जानें और अपने होटल, रेस्तरां या सवारी की सेवा जोड़ें।','व्यापार पोर्टल खोलें'];
   function setLanguage(hi) {
     root.lang = hi ? 'hi' : 'en';
@@ -262,4 +262,8 @@
   language.onclick = () => setLanguage(root.lang !== 'hi');
   setupSightSlider();
   update();
+  // Browser restores scroll after the initial script on back/forward navigation.
+  window.addEventListener('pageshow',()=>{initialized=false;updateSightSlider();requestTick();});
+  document.fonts?.ready.then(()=>{updateSightSlider();requestTick();});
+  reduceMotion.addEventListener('change',requestTick);
 })();

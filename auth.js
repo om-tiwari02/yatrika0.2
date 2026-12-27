@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // --- 1. Phone Showcase Slider ---
 function initPhoneSlider() {
   const slides = document.querySelectorAll('#phoneSlider .slide-item');
-  if (!slides || slides.length === 0) return;
+  if (!slides.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let currentSlide = 0;
 
   setInterval(() => {

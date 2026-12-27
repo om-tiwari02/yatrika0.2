@@ -21,9 +21,19 @@
     <main class="feed-main-viewport">
       <div class="feed-column">
 
+        <header class="feed-head">
+          <a class="feed-brand" href="index.html">Yatrika</a>
+          <nav><a href="planner.html">Plan a trip</a><a href="dashboard.html">Alerts</a><a href="businesses.html">Directory</a></nav>
+        </header>
+        <nav class="sidebar-nav feed-tabs" aria-label="Browse posts">
+          <button class="nav-item active" id="navHome">Latest</button>
+          <button class="nav-item" id="navExplore">Explore</button>
+          <button class="nav-item" id="navReels">Clips</button>
+          <button class="nav-item" id="navSaved">Saved</button>
+        </nav>
         <!-- Guest sign-in prompt -->
         <div class="guest-login-banner hidden" id="guestLoginBanner">
-          <span class="text-xl">◈</span>
+          <span class="text-xl"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5c0 6-9 11-9 11S3 17 3 11V6zM8 12l3 3 5-6"/></svg></span>
           <div class="flex-1">
             <strong class="text-xs text-white block">Sign in to like, comment and share spots</strong>
             <span class="text-[11px] text-white/60">Browsing stays free — no account needed.</span>
@@ -55,7 +65,7 @@
         <div class="hidden" id="exploreView">
           <div class="flex items-center justify-between mb-3">
             <h2 class="font-ogg text-xl text-[#d2a35c]">Explore Trending Spots</h2>
-            <span class="text-xs text-white/60">3x3 Photo Grid View</span>
+            <span class="text-xs text-white/60">Photo grid</span>
           </div>
           <div class="explore-grid-container" id="exploreGrid"></div>
         </div>
@@ -132,7 +142,7 @@
         <!-- Emergency Distress Button -->
         <div class="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <span class="text-xl">⚑</span>
+            <span class="text-xl"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 22V3m0 1c5-5 11 5 16 0v10c-5 5-11-5-16 0"/></svg></span>
             <div>
               <strong class="text-xs text-red-300 block font-semibold">Traveler SOS Network</strong>
               <span class="text-[10px] text-white/70">1-Click emergency distress broadcast</span>
@@ -276,13 +286,13 @@
           <!-- Step 1: Media Upload & Aspect Ratio -->
           <div class="wizard-step block" id="step1">
             <div class="mb-4">
-              <label class="block text-xs font-semibold mb-1.5 text-white/90">Add field photos</label>
+              <label class="block text-xs font-semibold mb-1.5 text-white/90">Add photos or clips</label>
               <div class="glass-input flex flex-col items-center justify-center w-full h-44 rounded-2xl border-dashed border-2 border-white/25 hover:border-[#d2a35c] cursor-pointer relative overflow-hidden group">
                 <input type="file" id="postMediaFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="Choose field photos">
                 <div class="flex flex-col items-center justify-center p-4 text-center z-0" id="uploadPlaceholder">
                   <span class="text-3xl mb-2">◉</span>
                   <p class="text-xs font-bold text-white">Choose or drop up to 8 photos or clips</p>
-                  <p class="text-[10px] text-white/60 mt-1" id="uploadSelectionStatus">JPG, PNG, WebP, MP4 or WebM · 15 MB after compression</p>
+                  <p class="text-[10px] text-white/60 mt-1" id="uploadSelectionStatus">JPG, PNG, WebP, MP4 or WebM</p>
                 </div>
                 <p id="mediaErrorMsg" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 z-20 text-[11px] font-semibold text-red-300 bg-black/70 px-2.5 py-1 rounded-lg">Add a photo to continue.</p>
                 <img id="mediaPreview" class="hidden absolute inset-0 w-full h-full object-cover z-0">
@@ -398,7 +408,7 @@
   <div id="chatSidebar" class="fixed right-[-380px] top-0 w-[360px] h-full z-[160] glass-panel border-l border-white/10 transition-all duration-300 ease-out flex flex-col shadow-2xl bg-[#091210]">
     <div class="p-4 border-b border-white/10 flex justify-between items-center bg-black/20">
       <div class="flex items-center gap-2">
-        <span class="text-lg">✉</span>
+        <span class="text-lg"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10 22 2 14 22 10 14zM10 14 22 2"/></svg></span>
         <h3 class="font-bold text-sm tracking-wide text-white">Direct Messages</h3>
       </div>
       <button id="closeChatBtn" class="text-2xl text-white/60 hover:text-white leading-none">&times;</button>
@@ -427,7 +437,7 @@
     <div class="glass-panel w-full max-w-md p-6 rounded-3xl shadow-2xl border border-[#d2a35c]/40 bg-[#0c1613] space-y-4">
       <div class="flex justify-between items-center">
         <div class="flex items-center gap-2">
-          <span class="text-2xl">⛨</span>
+          <span class="text-2xl"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5c0 6-9 11-9 11S3 17 3 11V6zM8 12l3 3 5-6"/></svg></span>
           <h3 class="font-ogg text-xl text-[#d2a35c]">AI Trust & Integrity Audit</h3>
         </div>
         <button id="closeAiTrustModalBtn" class="text-2xl text-white/60 hover:text-white leading-none">&times;</button>
@@ -446,9 +456,9 @@
     <div class="action-sheet-card">
       <button class="action-sheet-item text-[#d2a35c]" id="sheetShareBtn">⧉ Copy Spot Link</button>
       <button class="action-sheet-item text-white" id="sheetSaveBtn">◇ Bookmark Spot</button>
-      <button class="action-sheet-item text-white" id="sheetAuditBtn">⛨ View AI Trust Audit</button>
+      <button class="action-sheet-item text-white" id="sheetAuditBtn"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5c0 6-9 11-9 11S3 17 3 11V6zM8 12l3 3 5-6"/></svg> View AI Trust Audit</button>
       <button class="action-sheet-item text-white" id="sheetHideBtn">◌ Not Interested</button>
-      <button class="action-sheet-item danger" id="sheetReportBtn">⚑ Report Suspicious Review</button>
+      <button class="action-sheet-item danger" id="sheetReportBtn"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 22V3m0 1c5-5 11 5 16 0v10c-5 5-11-5-16 0"/></svg> Report Suspicious Review</button>
       <button class="action-sheet-item danger hidden" id="sheetDeleteBtn">⌫ Delete Spot</button>
       <button class="action-sheet-item text-white/70" id="sheetCancelBtn">Cancel</button>
     </div>
@@ -498,7 +508,7 @@
     <div class="glass-panel w-full max-w-md p-6 rounded-3xl border border-[#d2a35c]/40 bg-[#0c1613] space-y-4 text-xs">
       <div class="flex justify-between items-center">
         <div class="flex items-center gap-2">
-          <span class="text-2xl">⛨</span>
+          <span class="text-2xl"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5c0 6-9 11-9 11S3 17 3 11V6zM8 12l3 3 5-6"/></svg></span>
           <h3 class="font-ogg text-xl text-[#d2a35c]">How trust labels work</h3>
         </div>
         <button id="closeTrustPolicyModal" class="text-2xl text-white/60 hover:text-white">&times;</button>
@@ -583,8 +593,8 @@
               <h2 id="modalProfileUsername" class="font-bold text-lg text-white">Traveler</h2>
               <span id="modalProfileBadge" class="post-verified-badge hidden">✓ Pro</span>
               <button id="modalProfileFollowBtn" class="follow-pill-btn ml-2">Follow</button>
-              <button id="modalProfileMessageBtn" class="px-3.5 py-1 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors">✉ Message</button>
-              <button id="modalProfileEditBtn" class="hidden px-3.5 py-1 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors">✏ Edit Profile</button>
+              <button id="modalProfileMessageBtn" class="px-3.5 py-1 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10 22 2 14 22 10 14zM10 14 22 2"/></svg> Message</button>
+              <button id="modalProfileEditBtn" class="hidden px-3.5 py-1 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-6 2zM14 6l4 4"/></svg> Edit Profile</button>
               <a href="auth.html?verify_pro=true" id="modalProfileUpgradeBtn" class="hidden px-3.5 py-1 rounded-full text-xs font-bold bg-[#d2a35c]/20 border border-[#d2a35c]/40 text-[#d2a35c] hover:bg-[#d2a35c] hover:text-[#070c0a] transition-all">✓ Verify Pro</a>
             </div>
 

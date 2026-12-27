@@ -402,9 +402,9 @@ button { border: 0; font: inherit; background: none; }
   .sight-nav { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-title { animation: arrive 1s ease-out both; }
-  .intro-copy { animation: arrive .85s .15s ease-out both; }
-  .scroll-cue { animation: bob 2s ease-in-out infinite; }
+  .hero-title { animation: arrive .18s ease-out both; }
+  .intro-copy { animation: arrive .18s .08s ease-out both; }
+  .scroll-cue:hover { transform: translateY(3px); }
   @keyframes arrive { from { translate: 0 20px; filter: opacity(0); } to { translate: 0 0; filter: opacity(1); } }
   @keyframes bob { 50% { transform: translateY(-5px); } }
 }

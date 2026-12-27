@@ -19,13 +19,15 @@ async function run(){
  }
  const shot=async(p,name)=>p.screenshot({path:path.join(out,name+'.jpg'),quality:84});
  const p=await page();
- await p.evaluate(()=>openCreateModal());
+ await p.click('#mobNavCreate');
  const pick=file=>p.setInputFiles('#postMediaFile',file);
  await pick({name:'a.heic',mimeType:'image/heic',buffer:Buffer.from('bad')});
  await p.waitForSelector('#mediaErrorMsg:visible');
  assert.match(await p.innerText('#mediaErrorMsg'),/HEIC/);
  const jpg=await sharp({create:{width:3000,height:2000,channels:3,background:'#275548'}}).jpeg().toBuffer();
  const buffer=Buffer.alloc(10*1024*1024);jpg.copy(buffer);
+ const story=await f.api('stories',{spot:'Test',media:'data:image/jpeg;base64,'+jpg.toString('base64')},alice.token);
+ await f.api('stories/'+story.id+'/view',{},bob.token);
  await pick({name:'test.jpg',mimeType:'image/jpeg',buffer});
  await p.waitForSelector('#thumbs img');
  await p.click('#photoTools button:nth-child(2)');
@@ -44,6 +46,17 @@ async function run(){
  assert.equal(post.location,'Khajuraho');assert.equal(post.hotel_name,'XYZ');assert.equal(post.hotel_price,'₹800');
  assert.match(post.media,/^\/api\/media\//);assert.equal((await fetch(f.origin+post.media)).status,200);
  console.log('PASS model-off publish + GridFS retrieval');
+ await p.waitForSelector('#post-'+post.id);
+ await p.locator('#post-'+post.id+' .post-media-img').dblclick();
+ await p.waitForSelector('#like-btn-'+post.id+'.liked svg');
+ await p.click('#save-btn-'+post.id);await p.waitForSelector('#save-btn-'+post.id+'.saved svg');
+ await p.click('#navSaved');await p.waitForSelector('#post-'+post.id);
+ await p.click('#navExplore');await p.waitForSelector('#exploreView:visible');
+ await p.click('#navHome');await p.click('#comment-bubble-'+post.id);
+ await p.fill('#commentsModalInput','A test comment');await p.press('#commentsModalInput','Enter');
+ await p.waitForFunction(()=>commentsModalList.innerText.includes('A test comment'));
+ await p.evaluate(()=>closeAllActiveModals());
+ console.log('PASS double tap, save, explore, comments');
  const other=await page(bob);
  const thread=async(page,user)=>page.evaluate(peer=>{chatSidebar.style.right='0';return openDMThread(peer)},user.username);
  await p.waitForFunction(()=>inbox.online());await other.waitForFunction(()=>inbox.online());
@@ -103,6 +116,13 @@ async function run(){
  await biz.getByRole('button',{name:'Edit',exact:true}).click();await biz.fill('#regPriceRange','900');await biz.click('#submitBusinessBtn');
  await biz.waitForFunction(()=>businessesGrid.innerText.includes('900'));await shot(biz,'listing');
  console.log('PASS create, URL-persisted search and owner edit');
+ const storiesPage=await page(alice);
+ await storiesPage.click('#storiesListWrap .story-bubble');
+ storiesPage.on('dialog',async d=>{if(d.type()==='alert')assert.equal(d.message(),bob.username);await d.accept()});
+ await storiesPage.getByRole('button',{name:'Viewers',exact:true}).click();
+ await storiesPage.locator('#storyTools').getByText('Delete').click();
+ await storiesPage.waitForSelector('#storyViewerModal',{state:'hidden'});
+ assert.equal(f.db().stories.length,0);console.log('PASS story viewers + owner delete');
  // Additional flows
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}

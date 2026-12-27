@@ -312,7 +312,7 @@ function initSidebarNavigation() {
     const sidebar = document.getElementById('chatSidebar');
     if (!sidebar) return;
     sidebar.style.right = '0';
-    loadDMThreads();
+    loadDMThreads();inbox.refresh();
   };
   const openNotifications = () => {
     const drawer = document.getElementById('notificationsDrawer');
@@ -419,6 +419,7 @@ function initSidebarNavigation() {
 
 function setView(view, activeBtn) {
   currentView = view;
+  activeBtn ||= document.getElementById({home:'navHome',saved:'navSaved',reels:'navReels',explore:'navExplore'}[view]);
   const feedContainer = document.getElementById('feedContainer');
   const exploreView = document.getElementById('exploreView');
   const reelsView = document.getElementById('reelsView');
@@ -728,7 +729,7 @@ window.sendStoryReaction = async function (symbol) {
 // ============================================================
 async function loadPosts() {
   const feedContainer = document.getElementById('feedContainer');
-  if (feedContainer) feedContainer.innerHTML = '<div class="glass-panel p-8 rounded-2xl text-center text-white/70 text-xs font-medium">Loading spots...</div>';
+  if(feedContainer)feedContainer.innerHTML='<div class="feed-loading" role="status">Loading spots…</div>';
 
   try {
     allPosts = await api(`/posts?user_id=${currentUser.id}`) || [];
@@ -902,7 +903,7 @@ function createPostElement(post) {
         <div class="post-meta-info">
           <div class="author-title-row">
             <span class="post-username cursor-pointer hover:underline" onclick="window.openUserProfile(${safeInlineString(post.username)})">${escapeHtml(post.username)}</span>
-            ${isPro ? `<span class="post-verified-badge" title="Creator verification status">✓ Pro</span>` : ''}
+            ${isPro ? `<span class="post-verified-badge" title="Creator verification status">Pro Creator</span>` : ''}
             <span class="text-[10px] text-white/40 flex-shrink-0">• ${relativeTime}</span>
           </div>
           ${post.location ? `<span class="post-location-tag" data-loc="${encodeURIComponent(post.location)}">&#x2316; ${escapeHtml(cleanLocationDisplay(post.location))}</span>` : ''}
@@ -925,10 +926,10 @@ function createPostElement(post) {
 
       <div class="post-ai-badge-pill" data-postid="${post.id}" title="Click to view AI trust audit">
         ${post.is_ai_altered
-          ? `<span class="text-red-400">⚑ AI Altered</span>`
+          ? `<span class="text-red-400"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 22V3m0 1c5-5 11 5 16 0v10c-5 5-11-5-16 0"/></svg> AI marker</span>`
           : (post.ai_trust_score != null
-              ? `<span class="text-emerald-300">⛨ Integrity Scanned (${post.ai_trust_score}%)</span>`
-              : `<span class="text-white/60">⛨ Not Scanned</span>`)}
+              ? `<span class="text-emerald-300"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5c0 6-9 11-9 11S3 17 3 11V6zM8 12l3 3 5-6"/></svg> Trust ${post.ai_trust_score}/100</span>`
+              : `<span class="text-white/60"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5c0 6-9 11-9 11S3 17 3 11V6zM8 12l3 3 5-6"/></svg> Trust unavailable</span>`)}
       </div>
 
       ${mediaList.length > 1 ? `
@@ -942,19 +943,19 @@ function createPostElement(post) {
 
     <div class="post-action-bar">
       <div class="action-buttons-left">
-        <button class="action-icon-btn ${post.isLiked ? 'liked' : ''}" id="like-btn-${post.id}" data-postid="${post.id}" title="Like">
-          ${post.isLiked ? '♥' : '♡'}
+        <button class="action-icon-btn ${post.isLiked ? 'liked' : ''}" aria-pressed="${!!post.isLiked}" id="like-btn-${post.id}" data-postid="${post.id}" title="Like">
+          <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12z"/></svg>
         </button>
         <button class="action-icon-btn" data-postid="${post.id}" id="comment-bubble-${post.id}" title="View & add comments">
-          &#x25E6;
+          <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 16a9 9 0 1 0-13 3l-4 3 8-1a9 9 0 0 0 9-5"/></svg>
         </button>
         <button class="action-icon-btn" data-postid="${post.id}" id="share-btn-${post.id}" title="Share spot">
-          &#x2197;
+          <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10 22 2 14 22 10 14zM10 14 22 2"/></svg>
         </button>
       </div>
 
-      <button class="action-icon-btn ${post.isSaved ? 'saved' : ''}" id="save-btn-${post.id}" data-postid="${post.id}" title="Bookmark spot">
-        ${post.isSaved ? '◇' : '◇'}
+      <button class="action-icon-btn ${post.isSaved ? 'saved' : ''}" aria-pressed="${!!post.isSaved}" id="save-btn-${post.id}" data-postid="${post.id}" title="Bookmark spot">
+        <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
       </button>
     </div>
 
@@ -967,10 +968,11 @@ function createPostElement(post) {
       <span id="caption-text-${post.id}">${formatCaption(escapeHtml(post.description || ''))}</span>
     </div>
 
+    ${post.tags||post.category?'<p class="post-tags">'+escapeHtml([post.category,post.tags].filter(Boolean).join(' · '))+'</p>':''}
     ${hasSpotGuide(post) ? `
       <div class="spot-guide-wrap">
         <button class="spot-guide-toggle" data-postid="${post.id}">
-          <span>⌖ Spot Intelligence Guide (Stay, Ride, Food)</span>
+          <span>Stay, transport and food</span>
           <span id="guide-arrow-${post.id}">▾</span>
         </button>
         <div class="spot-guide-body hidden" id="guide-body-${post.id}">
@@ -978,7 +980,8 @@ function createPostElement(post) {
             <div class="spot-info-item">
               <span>⌂</span>
               <div>
-                <strong>Hotel / Stay:</strong> ${escapeHtml(post.hotel_name || 'Recommended Stay')}
+                <strong>Hotel / Stay:</strong> ${escapeHtml(post.hotel_name || 'Stay')}
+                ${post.hotel_price?escapeHtml(' · '+post.hotel_price):''}
                 ${post.hotel_feedback ? `<div class="text-[11px] text-white/75 mt-0.5">${escapeHtml(post.hotel_feedback)}</div>` : ''}
                 ${post.hotel_contact ? `<div class="text-[10px] text-[#d2a35c] font-mono mt-0.5">Booking / Contact: ${escapeHtml(post.hotel_contact)}</div>` : ''}
               </div>
@@ -1208,7 +1211,7 @@ async function handleLikeToggle(postId, btnEl) {
   const count = parseInt(countEl ? countEl.innerText : '0') || 0;
 
   btnEl.classList.toggle('liked', !wasLiked);
-  btnEl.textContent = wasLiked ? '♥' : '♡';
+  btnEl.setAttribute('aria-pressed',String(btnEl.classList.contains('liked')||btnEl.classList.contains('saved')));
   if (countEl) countEl.innerText = Math.max(0, count + (wasLiked ? -1 : 1));
 
   const post = allPosts.find(item => String(item.id) === String(postId));
@@ -1228,7 +1231,7 @@ async function handleLikeToggle(postId, btnEl) {
   } catch (err) {
     // Roll the optimistic update back if the platform rejected it.
     btnEl.classList.toggle('liked', wasLiked);
-    btnEl.textContent = wasLiked ? '♥' : '♡';
+    btnEl.setAttribute('aria-pressed',String(btnEl.classList.contains('liked')||btnEl.classList.contains('saved')));
     if (countEl) countEl.innerText = count;
     if (post) { post.isLiked = wasLiked; post.likes = count; }
     showToast('Could not save that like. Please try again.');
@@ -1240,7 +1243,7 @@ async function handleSaveToggle(postId, btnEl) {
 
   const wasSaved = btnEl.classList.contains('saved');
   btnEl.classList.toggle('saved', !wasSaved);
-  btnEl.textContent = wasSaved ? '◆' : '◇';
+  btnEl.setAttribute('aria-pressed',String(btnEl.classList.contains('liked')||btnEl.classList.contains('saved')));
 
   const post = allPosts.find(item => String(item.id) === String(postId));
   if (post) post.isSaved = !wasSaved;
@@ -1254,7 +1257,7 @@ async function handleSaveToggle(postId, btnEl) {
     if (currentFilter === 'saved' && wasSaved) renderFeed(searchQuery);
   } catch (err) {
     btnEl.classList.toggle('saved', wasSaved);
-    btnEl.textContent = wasSaved ? '◆' : '◇';
+    btnEl.setAttribute('aria-pressed',String(btnEl.classList.contains('liked')||btnEl.classList.contains('saved')));
     if (post) post.isSaved = wasSaved;
     showToast('Could not update your saved spots.');
   }
@@ -3018,7 +3021,7 @@ function renderCommentsModalContent(post) {
       const commentId = btn.getAttribute('data-comment-like');
       const wasLiked = btn.classList.contains('liked');
       btn.classList.toggle('liked', !wasLiked);
-      btn.textContent = wasLiked ? '♥' : '♡';
+      btn.textContent = wasLiked ? '♡' : '♥';
       try {
         const res = await api(`/comments/${commentId}/like`, {
           method: 'POST',
