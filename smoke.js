@@ -73,7 +73,8 @@ async function fixture(options={}) {
   }
   const { app, connectMongoStore, attachLive } = load('server.js');
   await connectMongoStore();
-  const server = app.listen(0, '127.0.0.1');
+  const host = options.wrapApp ? options.wrapApp(app) : app;
+  const server = host.listen(options.port ?? 0, '127.0.0.1');
   attachLive(server);
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
