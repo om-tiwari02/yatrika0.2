@@ -53,7 +53,7 @@ async function fixture(options={}) {
     provider.calls++;
     provider.last=optionsForFetch?.body;
     assert(url.startsWith('https://api.groq.com/'));
-    if (url.endsWith('/models')) return Response.json({ data: [{ id: 'openai/gpt-oss-20b' }] });
+    if (url.endsWith('/models')) return Response.json({ data: [{ id: 'qwen/qwen3.8-27b' }] });
     return Response.json({ choices: [{ message: { content: JSON.stringify(provider.plan) } }] }, { status: provider.status });
   }
   function load(file) {
@@ -162,6 +162,8 @@ async function smoke() {
     assert.equal((await api('dashboard/analyze-place',{location:'Jaipur'})).userPostsCount,1);
     await api('ai-planner', {destination:'Jaipur',days:1});
     assert(!f.provider.last.includes('FLAGGED-HOTEL'));
+    assert.equal(JSON.parse(f.provider.last).model,'qwen/qwen3.8-27b');
+    assert.equal(JSON.parse(f.provider.last).reasoning_effort,'none');
     console.log('PASS altered photo excluded from planner prompt and dashboard');
     await api('ai-planner',{destination:'Unknown',days:1},null,404);
     f.provider.plan={itinerary:[]};
