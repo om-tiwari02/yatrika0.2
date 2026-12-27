@@ -1627,15 +1627,25 @@ app.post('/api/config/groq-key', requireAdmin, (req, res) => {
   res.json({ status: 'saved', ...travelPlanner.getGroqKeyStatus() });
 });
 
+// Public directory records stay separate from owner submissions and admin verification.
+const directory = require('./businessDirectory.json').map(entry => ({
+  ...entry, id: 'directory-' + entry.id, source: 'directory', owner_id: null, verified: false,
+  image: '/assets/businesses/' + entry.id + '.jpg'
+}));
+const businessKey = b => [b.name, b.location].map(v => String(v || '').trim().toLowerCase()).join('|');
+
 // Business Portal Routes
 app.get('/api/businesses', (req, res) => {
   try {
     const db = readDB();
-    let list = db.businesses || [];
+    const submitted = db.businesses || [];
+    const listed = new Set(submitted.map(businessKey));
+    let list = submitted.concat(directory.filter(entry => !listed.has(businessKey(entry))));
     const { category, location, search } = req.query;
 
     if (category && category !== 'all') {
-      list = list.filter(b => (b.category || '').toLowerCase() === category.toLowerCase());
+      list = list.filter(b => (b.category || '').toLowerCase() === category.toLowerCase() ||
+        (category.toLowerCase() === 'travel' && b.category === 'hotel'));
     }
 
     if (location) {

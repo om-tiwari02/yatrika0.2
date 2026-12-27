@@ -17,6 +17,15 @@
       -webkit-backdrop-filter: blur(28px);
       border: 1px solid rgba(253, 241, 225, 0.12);
     }
+    #businessesGrid .business-links {display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 20px}
+    #businessesGrid .business-links>* {flex:1 1 auto;display:flex;justify-content:center;align-items:center;padding:8px 10px;border:1px solid #ffffff29;background:#ffffff08;border-radius:12px;font-size:13px}
+    #businessesGrid .business-links>*:hover {border-color:#dcb373;color:#f3cf91}
+    #businessesGrid .business-links .view-menu-btn {flex-basis:100%;background:#dcb373;color:#152019;font-weight:700}
+    #businessesGrid .listing-title {display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+    #photoCredit {font-size:12px;color:#d3e1dc;overflow-wrap:anywhere}
+    #photoCredit a {text-decoration:underline;color:#efcb8e}
+    #modalBizName {padding-right:26px}
+    #modalBizMenuText {overflow-wrap:anywhere}
     .glass-card-hover:hover {
       border-color: rgba(127, 180, 212, 0.4);
       transform: translateY(-3px);
@@ -53,7 +62,7 @@
     <div class="glass-card p-6 rounded-3xl">
       <div class="tools">
         <section class="intro"><span>Local directory</span><h1>Find a local business</h1>
-        <p>Compare stays, meals and rides. A Verified badge means an admin checked the listing and its owner.</p></section>
+        <p>Browse local stays, food and tours. Check official sites for current prices. Only owner listings checked by an admin carry a Verified badge.</p></section>
         <button id="openRegisterModalBtn2" class="bg-[#7fb4d4] text-[#111411] px-6 py-3.5 rounded-full font-bold text-sm hover:bg-[#a5d3f0] transition-all transform hover:scale-105 shadow-lg flex items-center gap-2 whitespace-nowrap">
           <span>List your business</span>
           <span>→</span>
@@ -72,10 +81,6 @@
         <div>
           <select id="bizLocationSelect" class="glass-input w-full p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7fb4d4] bg-[#0b1110]">
             <option value="" class="bg-[#0b1110]">All Locations</option>
-            <option value="jaipur" class="bg-[#0b1110]">Jaipur, Rajasthan</option>
-            <option value="indore" class="bg-[#0b1110]">Indore, Madhya Pradesh</option>
-            <option value="manali" class="bg-[#0b1110]">Manali, Himachal Pradesh</option>
-            <option value="goa" class="bg-[#0b1110]">Goa</option>
           </select>
         </div>
 
@@ -92,6 +97,7 @@
         <input id="maxPrice" aria-label="Maximum price" type="number" min="0" placeholder="Max ₹">
         <select id="sortBiz" class="tool" aria-label="Sort businesses"><option value="new">Newest</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="name">Name</option></select>
       </div>
+      <p id="priceNotice" class="text-xs" hidden>Price filters only include listings with published prices.</p>
       <!-- Category Tabs -->
       <div class="flex items-center gap-2 mt-4 overflow-x-auto custom-scrollbar pb-1" id="categoryTabs">
         <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all tab-active whitespace-nowrap" data-cat="all">All Categories</button>
@@ -200,7 +206,6 @@
       <button id="closeMenuModalBtn" class="absolute top-4 right-4 text-[#fdf1e1]/60 hover:text-white text-2xl leading-none">&times;</button>
       
       <div class="flex items-center gap-3 mb-4 pb-3 border-b border-white/10">
-        <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl font-bold"></div>
         <div>
           <h3 class="font-ogg text-xl text-[#7fb4d4]" id="modalBizName">Business Menu & Rates</h3>
           <p class="text-xs text-[#fdf1e1]/70" id="modalBizCategoryLoc">Category • Location</p>
@@ -209,7 +214,7 @@
 
       <div class="overflow-y-auto custom-scrollbar flex-1 pr-2 space-y-4">
         <div>
-          <h4 class="text-xs uppercase tracking-widest text-[#7fb4d4] font-bold mb-2">Detailed Menu / Price List / Inclusions</h4>
+          <h4 id="detailsHeading" class="text-xs uppercase tracking-widest text-[#7fb4d4] font-bold mb-2">Detailed Menu / Price List / Inclusions</h4>
           <pre class="bg-black/50 p-4 rounded-2xl text-xs text-[#fdf1e1]/90 leading-relaxed font-sans whitespace-pre-wrap border border-white/5" id="modalBizMenuText"></pre>
         </div>
 
@@ -223,6 +228,7 @@
             <a href="#" id="modalBizWebsite" target="_blank" class="text-blue-400 hover:underline font-medium truncate max-w-[200px]">-</a>
           </div>
         </div>
+        <p id="photoCredit"></p>
       </div>
 
       <div class="pt-4 mt-2 border-t border-white/10 flex justify-end">
@@ -252,6 +258,7 @@
     }
 
     function safeImageUrl(value) {
+      if(/^\/assets\/businesses\/[a-z0-9-]+\.jpg$/.test(value))return value.slice(1);
       if(/^\/api\/media\/[a-f0-9]{64}\.(jpeg|webp|png)$/.test(value))return value;
       const url = safeHttpUrl(value);
       if (url) return url;
@@ -342,6 +349,7 @@
       for(const id of ['bizSearchInput','minPrice','maxPrice','sortBiz'])url.searchParams.set(id,document.getElementById(id).value);
       url.searchParams.set('category',activeCategory);url.searchParams.set('location',document.getElementById('bizLocationSelect').value);
       history.replaceState(null,'',url);
+      document.getElementById('priceNotice').hidden=!(min||max);
       if(!allBusinesses.length){
         grid.innerHTML='<p class="col-span-full py-16 text-center">No businesses have been listed yet.</p>';
         return;
@@ -374,7 +382,7 @@
 
       filtered.sort((a,b)=>{
         if(sort==='name')return a.name.localeCompare(b.name);
-        if(sort==='new')return Date.parse(b.created_at)-Date.parse(a.created_at);
+        if(sort==='new')return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
         if(!Number.isFinite(price(a))||!Number.isFinite(price(b)))return Number.isFinite(price(b))-Number.isFinite(price(a));
         return (price(a)-price(b))*(sort==='low'?1:-1);
       });
@@ -390,7 +398,8 @@
         card.dataset.listingId=b.id;
         const imageUrl = safeImageUrl(b.image);
         const websiteUrl = safeHttpUrl(b.website);
-        const whatsappNumber = phoneDigits(b.phone);
+        const directory = b.source === 'directory';
+        const phone = phoneDigits(b.phone);
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name || ''} ${b.location || ''}`)}`;
 
         const categoryIcons = {
@@ -407,7 +416,7 @@
           <div>
             <div class="h-48 bg-black/40 relative overflow-hidden">
               ${imageUrl
-                ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(b.name)}" class="w-full h-full object-cover">`
+                ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(b.photo?.alt || b.name)}" loading="lazy" class="w-full h-full object-cover">`
                 : `<div class="w-full h-full flex items-center justify-center text-xs text-white/40">No banner image</div>`}
               <span class="absolute top-3 left-3 bg-black/70 backdrop-blur-md text-[#7fb4d4] text-[10px] font-bold px-2.5 py-1 rounded-full border border-[#7fb4d4]/30">
                 ${catLabel}
@@ -415,11 +424,9 @@
             </div>
             
             <div class="p-5 space-y-3">
-              <div class="flex justify-between items-start gap-2">
+              <div class="listing-title">
                 <h3 class="font-ogg text-xl text-[#fdf1e1] leading-tight">${escapeHtml(b.name || 'Business')}</h3>
-                <span class="text-xs font-bold text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded-md border border-amber-400/20 shrink-0">
-                  ${escapeHtml(b.price_range || 'Contact')}
-                </span>
+                ${b.price_range ? `<span class="text-xs font-bold text-amber-300">${escapeHtml(b.price_range)}</span>` : ''}
               </div>
 
               <div class="text-xs text-[#7fb4d4] flex items-center gap-2">
@@ -431,51 +438,15 @@
             </div>
           </div>
 
-          <div class="p-5 pt-0 space-y-2.5">
-            <!-- Menu & Price List Button -->
-            <button type="button" class="view-menu-btn w-full bg-[#7fb4d4]/10 hover:bg-[#7fb4d4]/20 text-[#7fb4d4] border border-[#7fb4d4]/30 text-xs font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5">
-              <span>View Menu & Rate List</span>
-            </button>
-
-            <!-- Direct Contact & Website Links Grid -->
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              ${websiteUrl ? `
-                <a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer" class="bg-white/5 hover:bg-white/10 text-[#fdf1e1] border border-white/15 py-2 rounded-xl text-center font-medium transition-colors flex items-center justify-center gap-1">
-                  <span>Website</span>
-                </a>
-              ` : `
-                <span class="bg-white/5 text-[#fdf1e1]/30 border border-white/5 py-2 rounded-xl text-center text-[11px] flex items-center justify-center">No Website</span>
-              `}
-
-              ${phoneDigits(b.phone) ? `
-                <a href="tel:+${phoneDigits(b.phone)}" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 py-2 rounded-xl text-center font-medium transition-colors flex items-center justify-center gap-1">
-                  <span>Call / Chat</span>
-                </a>
-              ` : `
-                <span class="bg-white/5 text-[#fdf1e1]/30 border border-white/5 py-2 rounded-xl text-center text-[11px] flex items-center justify-center">No Contact</span>
-              `}
-            </div>
+          <div class="business-links">
+            <button class="view-menu-btn" type="button">${directory?'View details':'View menu & rates'}</button>
+            ${websiteUrl ? `<a href="${escapeHtml(websiteUrl)}" target="_blank" rel="noopener noreferrer">${directory?'Official site ↗':'Website ↗'}</a>` : ''}
+            ${phone ? `<a href="tel:+${phone}">Call</a>` : ''}
+            <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer">Maps ↗</a>
+            ${phone&&!directory ? `<a href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}
           </div>
         `;
-        const linkRow = document.createElement('div');
-        linkRow.className = 'grid grid-cols-2 gap-2 px-5 pb-5 text-xs';
-        const mapLink = document.createElement('a');
-        mapLink.href = mapUrl;
-        mapLink.target = '_blank';
-        mapLink.rel = 'noopener noreferrer';
-        mapLink.className = 'bg-white/5 hover:bg-white/10 text-[#fdf1e1] border border-white/15 py-2 rounded-xl text-center font-medium transition-colors';
-        mapLink.textContent = 'Google Maps';
-        linkRow.appendChild(mapLink);
-        if (whatsappNumber) {
-          const whatsappLink = document.createElement('a');
-          whatsappLink.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Hi, I found your listing on Yatrika.')}`;
-          whatsappLink.target = '_blank';
-          whatsappLink.rel = 'noopener noreferrer';
-          whatsappLink.className = 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 py-2 rounded-xl text-center font-medium transition-colors';
-          whatsappLink.textContent = 'WhatsApp';
-          linkRow.appendChild(whatsappLink);
-        }
-        card.appendChild(linkRow);
+        const linkRow=card.querySelector('.business-links');
         card.querySelector('.view-menu-btn').addEventListener('click', () => openMenuModal(b));
         if(b.verified===true&&b.owner_id!=null)card.querySelector('h3').append(' · Verified');
         if(b.owner_id!=null&&String(b.owner_id)===String(JSON.parse(sessionStorage.currentUser||'{}').id)){
@@ -598,6 +569,20 @@
     function openMenuModal(biz) {
       document.getElementById('modalBizName').textContent = biz.name || 'Business Details';
       document.getElementById('modalBizCategoryLoc').textContent = `${(biz.category || '').toUpperCase()} • ${biz.location || ''}`;
+      const directory=biz.source==='directory';
+      document.getElementById('detailsHeading').textContent=directory?'Visit information':'Menu, rates and inclusions';
+      const credit=document.getElementById('photoCredit');
+      credit.replaceChildren();
+      if(directory&&biz.photo){
+        const photo=biz.photo;
+        const file=document.createElement('a'),license=document.createElement('a');
+        file.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(photo.file.replaceAll(' ','_'));
+        file.textContent=photo.file;
+        license.href=safeHttpUrl(photo.licenseUrl);
+        license.textContent=photo.license;
+        for(const link of [file,license]){link.target='_blank';link.rel='noopener noreferrer';}
+        credit.append('Photo by '+photo.author+' · ',file,' · ',license,' · Wikimedia Commons');
+      }
       document.getElementById('modalBizMenuText').textContent = biz.menu_items || 'No menu or price list items provided.';
       
       const phoneElem = document.getElementById('modalBizPhone');
@@ -611,7 +596,7 @@
       const webElem = document.getElementById('modalBizWebsite');
       const safeWebsite = safeHttpUrl(biz.website);
       if (safeWebsite) {
-        webElem.textContent = biz.website;
+        webElem.textContent = directory ? 'Official site ↗' : biz.website;
         webElem.href = safeWebsite;
         webElem.rel = 'noopener noreferrer';
         document.getElementById('modalBizWebsiteRow').classList.remove('hidden');

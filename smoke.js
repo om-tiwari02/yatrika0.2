@@ -73,8 +73,7 @@ async function fixture(options={}) {
   }
   const { app, connectMongoStore, attachLive } = load('server.js');
   await connectMongoStore();
-  const host = options.wrapApp ? options.wrapApp(app) : app;
-  const server = host.listen(options.port ?? 0, '127.0.0.1');
+  const server = app.listen(0, '127.0.0.1');
   attachLive(server);
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -132,11 +131,11 @@ async function smoke() {
     const story = await api('stories', { media }, a.token);
     await api('stories/' + story.id + '/view', {}, b.token);
     assert.equal((await api('stories')).length, 1);
-    const path='stories/'+story.id;
-    assert.equal((await api(path+'/viewers',undefined,a.token))[0].username,b.username);
-    await api(path+'/viewers',undefined,b.token,403);
-    await api(path,{},b.token,403,'DELETE');
-    await api(path,{},a.token,200,'DELETE');
+    const storyPath='stories/'+story.id;
+    assert.equal((await api(storyPath+'/viewers',undefined,a.token))[0].username,b.username);
+    await api(storyPath+'/viewers',undefined,b.token,403);
+    await api(storyPath,{},b.token,403,'DELETE');
+    await api(storyPath,{},a.token,200,'DELETE');
     assert.equal(db().story_views.length,0);
     await Promise.all([1,2].map(()=>api('messages', { to_username:'second', text:'hello',client_id:'test-one' }, a.token)));
     assert.equal(db().messages.length,1);
@@ -193,6 +192,17 @@ async function smoke() {
     assert.equal(fallback.total,null);
     assert.equal((await api('destinations?planner=1'))[0].name,'jaipur');
     console.log('PASS invalid output retry and rate-limited community fallback');
+    const directory=await api('businesses');
+    assert.equal(directory.length,6);
+    assert.equal(new Set(directory.map(row=>row.image)).size,6);
+    for(const row of directory){
+      assert(row.source==='directory'&&!row.verified&&row.owner_id===null);
+      assert(row.website.startsWith('https://')&&row.photo.author);
+      assert.match(row.image,/^\/assets\/businesses\/[a-z-]+\.jpg$/);
+      assert(fs.existsSync(path.join(__dirname,row.image)));
+    }
+    await api('businesses/'+directory[0].id,{},a.token,404,'DELETE');
+    assert.equal((await api('businesses?category=food&location=Bengaluru'))[0].name,'Mavalli Tiffin Rooms');
     const listing = await api('businesses', {name:'Stay',location:'Jaipur',category:'hotel'}, a.token);
     const biz='businesses/'+listing.id;
     assert.equal(listing.owner_id,a.id);

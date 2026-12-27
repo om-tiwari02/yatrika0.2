@@ -6,7 +6,6 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "demo:businesses": "node business-demo.cjs",
     "test": "node smoke.js"
   },
   "repository": {

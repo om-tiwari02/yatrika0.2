@@ -1,0 +1,107 @@
+[
+  {
+    "id": "rambagh-palace",
+    "name": "Rambagh Palace",
+    "category": "travel",
+    "location": "Jaipur",
+    "description": "Stay in a former royal residence on Bhawani Singh Road, with garden courtyards and palace dining.",
+    "menu_items": "Rooms and suites are available through Taj. Choose your dates there to compare room types, meal plans and cancellation terms.",
+    "phone": "+91 14164 80442",
+    "website": "https://www.tajhotels.com/en-in/hotels/rambagh-palace-jaipur",
+    "photo": {
+      "alt": "Courtyard garden and fountains at Rambagh Palace",
+      "author": "Chainwit.",
+      "file": "Rambagh Palace hotel Jaipur lobby courtyard.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "mtr-lalbagh",
+    "name": "Mavalli Tiffin Rooms",
+    "category": "food",
+    "location": "Bengaluru",
+    "description": "The Lalbagh Road branch serves South Indian breakfast, tiffin and meals.",
+    "menu_items": "14 Lalbagh Road, Bengaluru. Closed on Mondays. Breakfast and lunch have separate service times. Check the branch page before visiting.",
+    "phone": "+91 98868 94128",
+    "website": "https://mavallitiffinrooms.com/locations/lalbagh-road",
+    "photo": {
+      "alt": "A crisp dosa served with ghee at Mavalli Tiffin Rooms",
+      "author": "Charles Haynes",
+      "file": "Dosa and ghee.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+    }
+  },
+  {
+    "id": "city-palace-jaipur",
+    "name": "City Palace Museum",
+    "category": "tours",
+    "location": "Jaipur",
+    "description": "Explore courtyards and galleries in Jaipur’s City Palace. Guides are available for an additional fee.",
+    "menu_items": "Standard museum entry for Indian nationals and residents is ₹400 per adult. Concessions, international admission and Royal Tour prices differ. Check the museum’s visitor page for current access and tickets.",
+    "phone": "",
+    "website": "https://citypalace.org/visit",
+    "price_range": "₹400 · Indian adult",
+    "price_min": 400,
+    "price_max": 400,
+    "photo": {
+      "alt": "Mubarak Mahal in Jaipur’s City Palace complex",
+      "author": "Vssun",
+      "file": "City Palace Jaipur - Mubarak Mahal.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "taj-lake-palace",
+    "name": "Taj Lake Palace",
+    "category": "travel",
+    "location": "Udaipur",
+    "description": "A palace hotel on Lake Pichola with restored rooms, suites and lakeside views.",
+    "menu_items": "Check the hotel’s page for room availability, dining options and arrival arrangements on the lake.",
+    "phone": "+91 29424 28800",
+    "website": "https://www.tajhotels.com/en-in/hotels/taj-lake-palace-udaipur",
+    "photo": {
+      "alt": "Taj Lake Palace seen across Lake Pichola",
+      "author": "Vishsd",
+      "file": "The TAJ Lake Palace, Udaipur.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "kochi-water-metro",
+    "name": "Kochi Water Metro",
+    "category": "transport",
+    "location": "Kochi",
+    "description": "Electric passenger boats connect waterfront terminals across Kochi and its islands.",
+    "menu_items": "Use the operator’s interactive route map to pick your terminals. Check the latest service updates before heading to the jetty.",
+    "phone": "+91 7511165656",
+    "website": "https://watermetro.co.in/",
+    "photo": {
+      "alt": "A Kochi Water Metro passenger boat underway",
+      "author": "Shyamal",
+      "file": "Kochi water metro.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  },
+  {
+    "id": "maharajas-express",
+    "name": "Maharajas’ Express",
+    "category": "packages",
+    "location": "Delhi",
+    "description": "IRCTC offers multi-day rail journeys from Delhi, including the Treasures of India and Indian Panorama tours.",
+    "menu_items": "Treasures of India runs for three nights and Indian Panorama for six. Both depart from Delhi Safdarjung station. Confirm dates, cabin options and fares with IRCTC.",
+    "phone": "",
+    "website": "https://www.the-maharajas.com/Hpages/Embarkation",
+    "photo": {
+      "alt": "The red and gold Maharajas’ Express at a station platform",
+      "author": "Aswin Krishna Poyil",
+      "file": "Maharajas' Express Train.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  }
+]
