@@ -1549,10 +1549,14 @@ app.post('/api/ai-planner', plannerRateLimit, async (req, res) => {
     const { destination, days = 3 } = req.body;
     if (!boundedField(req.body,'destination',120) || !Number.isInteger(+days) || +days < 1 || +days > 14 ||
         ['budgetTier','groupSize','travelStyle','interests'].some(k => boundedField(req.body,k,500) === null) ||
-        (req.body.budget != null && String(req.body.budget).length > 100)) return res.status(400).json({error:'Enter a destination and a trip length of 1 to 14 days.'});
+        (req.body.regenerateDay!=null&&(!Number.isInteger(req.body.regenerateDay)||req.body.regenerateDay<1||req.body.regenerateDay>14))||
+        (req.body.budget && !/^\d{1,9}(?:\.\d{1,2})?$/.test(String(req.body.budget)))) return res.status(400).json({error:'Enter a destination and a trip length of 1 to 14 days.'});
     const plan = await travelPlanner.generateTravelPlan({ ...req.body, destination: destination.trim(), days:+days, budget:String(req.body.budget || ''), groqApiKey:'' }, db);
     res.json(plan);
   } catch (err) {
+    if(err.code==='NO_POSTS')return res.status(404).json({error:'No eligible community posts for this destination yet.'});
+    if(err.code==='BUSY')return res.status(503).json({error:'The planner is busy. Try again in a minute.'});
+    if(err.code==='BAD_PLAN'||err.name==='TimeoutError')return res.status(503).json({error:'Could not build a reliable plan in time. Please retry.'});
     console.warn('Planner request failed', err.name);
     res.status(503).json({ error: 'The planner is temporarily unavailable. Please try again shortly.' });
   }

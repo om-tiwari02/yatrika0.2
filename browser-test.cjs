@@ -89,6 +89,13 @@ async function run(){
  });
  assert.deepEqual(stopped,{before:[1,1,2],after:[0,0,0,0,0]});
  console.log('PASS SOS mocked motion, recognition, watches, tracks and recording',stopped);
+ const planner=await page(alice,'planner');
+ await planner.fill('#destInput','Khajuraho');await planner.fill('#daysInput','1');await planner.fill('#budgetAmount','1200');
+ await planner.click('#generateBtn');await planner.waitForSelector('#planRows tbody tr');
+ assert.equal(await planner.evaluate(()=>currentPlan.total),800);await planner.click('#regen');
+ await planner.waitForFunction(()=>planStatus.textContent.includes('updated'));
+ await planner.locator('#resultsArea').evaluate(el=>el.scrollIntoView());await shot(planner,'itinerary');
+ console.log('PASS planner tabs + source table, 800 INR total, single-day regeneration');
  // Additional flows
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}

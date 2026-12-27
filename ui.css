@@ -60,3 +60,18 @@ body>.fixed.inset-0,#storyViewerModal,#chatSidebar{z-index:1250}
 #sosCountdownOverlay,#sosWorkflowDrawer{z-index:15000;overflow:auto}
 #cancelSOSBtn{min-height:76px;background:#81efbf;color:#091810}
 #sosCountdownOverlay>.glass-modal{margin:auto}
+
+.intro{margin:32px 0 24px;text-align:left}
+.intro span{color:#e8c080;letter-spacing:.1em;font-size:12px;text-transform:uppercase}
+.intro h1{font:normal clamp(36px,5vw,64px)/1.15 Georgia,serif;letter-spacing:-.04em;margin:8px 0;color:#fff4df}
+.intro p{color:#c2d0c9;font-size:16px;max-width:60ch}
+#budgetAmount{margin:8px 0 16px;width:100%}
+#budgetBar{width:100%;accent-color:#d2a35c;margin:12px 0}
+#plannerError{color:#ffb4a7;padding:8px 0}
+#itineraryContainer b{flex:1 1 160px}
+#itineraryContainer input{width:24px;height:24px;accent-color:#dbb574}
+@media print{
+ #sosWidgetContainer,nav,button,.intro,#quickDestTags,#itineraryContainer{display:none!important}
+ #resultsArea *{color:#111!important;background:white!important}
+ .scroll-table{overflow:visible}.scroll-table :is(td,th){padding:4px;min-width:auto;font-size:11px}
+}

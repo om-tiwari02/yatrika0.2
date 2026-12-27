@@ -44,9 +44,10 @@ async function fixture() {
     }
     async delete(id){this.data.delete(id)}
   }
-  const provider = { status: 200, plan: { destination: 'Jaipur', itinerary: [{ day: 1, title: 'Markets',
-    activities: [{ title: 'A walk', source: 'community_post', influencer: 'stranger' }] }] } };
-  async function mockFetch(url) {
+  const provider = {status:200,calls:0,plan:{itinerary:[{day:1,activities:[{ref:0,time:'09:00'}]}]}};
+  async function mockFetch(url,options) {
+    provider.calls++;
+    provider.last=options?.body;
     assert(url.startsWith('https://api.groq.com/'));
     if (url.endsWith('/models')) return Response.json({ data: [{ id: 'openai/gpt-oss-20b' }] });
     return Response.json({ choices: [{ message: { content: JSON.stringify(provider.plan) } }] }, { status: provider.status });
@@ -143,6 +144,11 @@ async function smoke() {
     assert.equal(unmatched.notifications[0].status,'Community-reported only');
     console.log('PASS 3 trust exclusions, matched headline and unmatched advisory');
     await api('ai-planner', {destination:'Jaipur',days:1});
+    await api('ai-planner',{destination:'Unknown',days:1},null,404);
+    f.provider.plan={itinerary:[]};
+    const start=f.provider.calls;
+    await api('ai-planner',{destination:'Jaipur',days:1},null,503);
+    assert.equal(f.provider.calls-start,2);
     f.provider.status = 429;
     await api('ai-planner', {destination:'Jaipur'}, null, 503);
     const listing = await api('businesses', {name:'Stay',location:'Jaipur',category:'hotel'}, a.token);

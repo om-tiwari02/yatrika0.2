@@ -284,7 +284,7 @@
       #resultsArea .break-inside-avoid { break-inside: avoid; }
     }
   </style>
-</head>
+<link rel="stylesheet" href="ui.css"></head>
 <body class="text-white antialiased min-h-screen flex flex-col overflow-x-hidden">
   
   <!-- Navigation -->
@@ -301,40 +301,10 @@
   </nav>
 
   <main class="max-w-6xl mx-auto my-8 sm:my-12 px-4 sm:px-6 pb-24 flex-1 w-full">
-    <!-- Hero Banner -->
-    <div class="text-center mb-8 sm:mb-10">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-sky-400/10 text-sky-200 border border-sky-400/30 mb-5 flex-wrap justify-center">
-        <span>Pro Creator posts prioritised</span>
-        <span class="opacity-40">•</span>
-        <span>AI recommendations are marked unverified</span>
-        <span class="opacity-40">•</span>
-        <span>📍 Nearest Locations in Word Form (No Map Links)</span>
-      </div>
-      <h1 class="font-ogg text-4xl md:text-5xl mb-3 heading-gradient">AI Itinerary & Spot Planner</h1>
-      <p class="text-base md:text-lg text-white/85 max-w-2xl mx-auto leading-relaxed">Your perfect itinerary generates in seconds.</p>
-    </div>
-
-    <!-- Quick Suggestions Tags -->
-    <div class="flex flex-wrap items-center justify-center gap-2 mb-8 sm:mb-10" id="quickDestTags">
-      <span class="text-xs text-white/60 mr-1 font-medium">Popular Spots:</span>
-      <button type="button" class="quick-dest-btn px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5" data-dest="Indore, Madhya Pradesh">
-        Indore
-      </button>
-      <button type="button" class="quick-dest-btn px-3 py-1.5 rounded-full text-xs font-medium" data-dest="Jaipur, Rajasthan">
-        Jaipur
-      </button>
-      <button type="button" class="quick-dest-btn px-3 py-1.5 rounded-full text-xs font-medium" data-dest="Manali, Himachal Pradesh">
-        Manali
-      </button>
-      <button type="button" class="quick-dest-btn px-3 py-1.5 rounded-full text-xs font-medium" data-dest="Goa">
-        Goa
-      </button>
-      <button type="button" class="quick-dest-btn px-3 py-1.5 rounded-full text-xs font-medium" data-dest="Kyoto, Japan">
-        Kyoto
-      </button>
-    </div>
-
-    <!-- Generator Form Card -->
+    <section class="intro"><span>Community travel planner</span><h1>Plan your trip</h1>
+    <p>Pick a destination to build a day-by-day route from traveler posts.</p></section>
+    <div class="tools" id="quickDestTags"></div>
+    <p id="plannerError" role="alert"></p>
     <div class="glass-card p-5 sm:p-6 md:p-8 rounded-3xl shadow-2xl mb-16 sm:mb-20 border border-white/10" id="plannerForm">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-6">
         <!-- Destination -->
@@ -374,6 +344,7 @@
         </div>
       </div>
 
+      <label class="field-label">Trip budget in ₹ (optional)<input type="number" min="0" max="999999999" id="budgetAmount" class="glass-input" placeholder="Total to compare"></label>
       <!-- Advanced Preferences Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-6 border-t border-white/10 mb-7">
         <div>
@@ -445,26 +416,15 @@
     <!-- Complete Actionable Itinerary Results Area -->
     <div id="resultsArea" class="hidden space-y-8 animate-fade-in pb-16">
       
-      <!-- Prominent Location Format Notice Banner (Word Form, Not Map Link) -->
-      <div class="glass-card notice-amber p-4 sm:p-5 rounded-2xl border border-amber-400/30 flex items-start gap-3.5">
-        <span class="text-xl">📍</span>
-        <div class="text-xs leading-relaxed">
-          <strong class="text-amber-300 font-semibold uppercase tracking-wider block mb-0.5">Location Format Notice:</strong>
-          <span class="text-white/90" id="resLocationNotice">
-            All nearest locations, proximity indicators, and transit routes are provided strictly in <strong>descriptive word form</strong> (text descriptions) and <strong>not as map links</strong>.
-          </span>
-        </div>
-      </div>
-
       <!-- Top Actions & Source Banner -->
       <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-sky-400/35">
         <div>
           <div class="flex items-center gap-3 flex-wrap mb-2">
             <span id="sourceBadge" class="badge-verified px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
-              ☑️ Verified Professional Creator Backed
+              Community posts
             </span>
             <span id="sourcesUsedBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-white/75">
-              Sources: Platform posts + unverified AI recommendations
+              
             </span>
           </div>
           <h2 class="font-ogg text-3xl md:text-4xl text-sky-300" id="resDestinationTitle">Trip to Destination</h2>
@@ -484,148 +444,14 @@
         </div>
       </div>
 
-      <!-- 1. Destination Snapshot Card -->
-      <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl">
-        <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-3 flex items-center gap-2">
-          <span>🌟</span> 1. Destination Snapshot
-        </h3>
-        <p class="text-base md:text-lg text-white/90 leading-relaxed" id="resSnapshot">
-          Snapshot text will load here.
-        </p>
-      </div>
-
-      <!-- 2. Getting There Card -->
-      <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl">
-        <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-3 flex items-center gap-2">
-          <span>✈️</span> 2. Getting There (Transit Inbound & Outbound)
-        </h3>
-        <p class="text-sm md:text-base text-white/85 leading-relaxed" id="resGettingThere">
-          Getting there instructions will load here.
-        </p>
-      </div>
-
-      <!-- 3. Where to Stay (Residency) Options -->
-      <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl">
-        <div class="flex justify-between items-center mb-6">
-          <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold flex items-center gap-2">
-            <span>🏨</span> 3. Where to Stay (Residency by Tier)
-          </h3>
-          <span class="text-xs text-white/70">Matched to vibe & budget</span>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="resStayGrid">
-          <!-- Stays populated dynamically -->
-        </div>
-      </div>
-
-      <!-- 4. Day-by-Day Itinerary -->
-      <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-white/10 pb-4">
-          <div>
-            <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold flex items-center gap-2 mb-1">
-              <span>🗺️</span> 4. Day-by-Day Actionable Itinerary
-            </h3>
-            <p class="text-xs text-white/70">Sequenced logically by opening hours & geographical proximity</p>
-          </div>
-          <!-- Day Filter Pills -->
-          <div class="flex gap-2 flex-wrap" id="dayTabsContainer">
-            <!-- Tabs added dynamically -->
-          </div>
-        </div>
-
-        <div id="itineraryContainer" class="space-y-6">
-          <!-- Itinerary days will render here -->
-        </div>
-      </div>
-
-      <!-- 5. Must-See Spots & Experiences -->
-      <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl">
-        <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-4 flex items-center gap-2">
-          <span>📍</span> 5. Must-See Spots & Experiences
-        </h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <!-- Influencer Spots Column -->
-          <div class="bg-[#0a1f3d]/55 p-5 rounded-2xl border border-sky-400/20">
-            <h4 class="text-sm font-semibold text-sky-300 mb-3 flex items-center gap-1.5">
-              <span>☑️</span> Matched Platform Recommendations
-            </h4>
-            <div id="resInfluencerSpotsList" class="space-y-3">
-              <!-- Dynamically added -->
-            </div>
-          </div>
-          <!-- Additional Recommendations Column -->
-          <div class="bg-[#0a1f3d]/55 p-5 rounded-2xl border border-emerald-500/25">
-            <h4 class="text-sm font-semibold text-emerald-400 mb-3 flex items-center gap-1.5">
-              <span>✨</span> AI Suggestions · Unverified
-            </h4>
-            <div id="resWebSpotsList" class="space-y-3">
-              <!-- Dynamically added -->
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 6. Food & Local Specialties -->
-      <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl">
-        <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-4 flex items-center gap-2">
-          <span>🍲</span> 6. Food & Local Specialties
-        </h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="resFoodGrid">
-          <!-- Food cards populated dynamically -->
-        </div>
-      </div>
-
-      <!-- 7. Local Transport & 8. Budget Estimate (2-Col Grid) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
-        <!-- 7. Local Transport -->
-        <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl flex flex-col justify-between">
-          <div>
-            <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-3 flex items-center gap-2">
-              <span>🚕</span> 7. Local Transport Guide
-            </h3>
-            <p class="text-sm text-white/85 leading-relaxed whitespace-pre-line" id="resLocalTransport">
-              Transit info here.
-            </p>
-          </div>
-        </div>
-
-        <!-- 8. Budget Estimate -->
-        <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl flex flex-col justify-between">
-          <div>
-            <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-3 flex items-center gap-2">
-              <span>💰</span> 8. Budget Estimate
-            </h3>
-            <div class="space-y-3 my-4">
-              <div class="flex justify-between items-center text-sm p-2.5 rounded-xl bg-white/[0.06] border border-white/10">
-                <span class="text-white/75">Budget Tier (Backpacker):</span>
-                <strong class="text-green-300" id="resBudgetTierCost">-</strong>
-              </div>
-              <div class="flex justify-between items-center text-sm p-2.5 rounded-xl bg-white/[0.06] border border-white/10">
-                <span class="text-white/75">Mid-Range (Comfort):</span>
-                <strong class="text-sky-200" id="resMidTierCost">-</strong>
-              </div>
-              <div class="flex justify-between items-center text-sm p-2.5 rounded-xl bg-white/[0.06] border border-white/10">
-                <span class="text-white/75">Luxury (Resorts & Palaces):</span>
-                <strong class="text-amber-300" id="resLuxuryTierCost">-</strong>
-              </div>
-            </div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center justify-between">
-            <span>Estimated Total for Selected Plan:</span>
-            <span class="text-sm" id="resTotalBudgetEst">Calculated</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 9. Practical Tips -->
-      <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl">
-        <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-3 flex items-center gap-2">
-          <span>💡</span> 9. Practical Tips & Safety Notes
-        </h3>
-        <ul class="space-y-2.5 text-sm text-white/85" id="resTipsList">
-          <!-- Tips added dynamically -->
-        </ul>
-      </div>
-
+      <section class="panel">
+        <div class="tools" id="dayTabsContainer"></div>
+        <div id="itineraryContainer"></div>
+        <div class="tools"><button class="tool" id="regen">Regenerate this day</button><button class="tool" id="sharePlan">Share itinerary</button></div>
+        <p id="planStatus" role="status"></p>
+        <h3 id="budgetLabel"></h3><progress id="budgetBar" hidden></progress>
+        <div class="scroll-table"><table id="planRows"><thead><tr><th>Day</th><th>Time</th><th>Place</th><th>Stay / Food / Transport</th><th>Est. cost</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+      </section>
     </div>
   </main>
 
@@ -711,6 +537,11 @@
         if (res.ok) {
           const locations = await res.json();
           verifiedDestinations = Array.isArray(locations) ? locations.filter(d => d && typeof d.name === 'string' && d.name.trim()) : [];
+          for(const d of verifiedDestinations.slice(0,6)){
+            const button=document.createElement('button');button.className='tool';button.textContent=d.name;
+            button.onclick=()=>{document.getElementById('destInput').value=d.name;checkDestinationHint(d.name);};
+            document.getElementById('quickDestTags').append(button);
+          }
           checkDestinationHint(document.getElementById('destInput').value);
         }
       } catch (e) {
@@ -727,13 +558,10 @@
       }
       const match = verifiedDestinations.find(d => d.name.toLowerCase().includes(val) || val.includes(d.name.toLowerCase().split(',')[0]));
       if (match) {
-        hint.innerHTML = '✨ <strong class="text-sky-300">Platform posts detected!</strong> Posts from verified Professional accounts are prioritised. Nearest locations provided in word form.';
-      } else {
-        hint.textContent = 'Suggestions without a matching community post are marked unverified.';
-      }
+        hint.textContent='Community posts found. Trust checks apply before planning.';
+      }else hint.textContent='No matching destination yet. Try the town or city name.';
     }
-
-
+    let lastRequest;
     async function handleGeneratePlan() {
       const destination = document.getElementById('destInput').value.trim();
       if (!destination) {
@@ -742,6 +570,8 @@
         return;
       }
 
+      document.getElementById('plannerError').textContent='';
+      if(!document.getElementById('budgetAmount').reportValidity()||!document.getElementById('daysInput').reportValidity())return;
       setDays(document.getElementById('daysInput').value);
       const stepElements = ['step1', 'step2', 'step3', 'step4'].map(id => document.getElementById(id));
       const resetProgress = () => stepElements.forEach((step, index) => {
@@ -767,8 +597,8 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(50000),
-          body: JSON.stringify({
-            destination,
+          body: JSON.stringify(lastRequest={
+            destination,budget:document.getElementById('budgetAmount').value,
             days: parseInt(document.getElementById('daysInput').value, 10) || 3,
             budgetTier: document.getElementById('budgetTierSelect').value,
             groupSize: document.getElementById('groupSizeSelect').value,
@@ -788,283 +618,70 @@
         completeProgress();
         document.getElementById('loadingState').classList.add('hidden');
         document.getElementById('resultsArea').classList.remove('hidden');
-        window.scrollTo({ top: 100, behavior: 'smooth' });
+        document.getElementById('resultsArea').scrollIntoView();
       } catch (err) {
         console.error('Plan generation error:', err);
-        alert('Could not generate plan: ' + (err?.name === 'TimeoutError' ? 'The request timed out. Please try again.' : (err.message || 'Unknown error.')));
+        document.getElementById('plannerError').textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.message;
         document.getElementById('loadingState').classList.add('hidden');
         document.getElementById('plannerForm').classList.remove('hidden');
       }
     }
-    function renderItinerary(plan) {
-      // Title & Badges
-      document.getElementById('resDestinationTitle').textContent = `Your ${plan.itinerary ? plan.itinerary.length : ''}-Day ${plan.destination} Itinerary`;
-
-      // Location Format Notice
-      const locationNoticeEl = document.getElementById('resLocationNotice');
-      if (locationNoticeEl) {
-        locationNoticeEl.innerHTML = plan.location_format_notice 
-          ? `<strong>Location Notice:</strong> ${escapeHtml(plan.location_format_notice)}`
-          : 'All nearest locations, proximity indicators, and transit routes are provided strictly in <strong>descriptive word form</strong> (text descriptions) and <strong>not as map links</strong>.';
+    function renderItinerary(plan,index=0){
+      const el=id=>document.getElementById(id),day=plan.itinerary[index],money=v=>v==null?'Unknown':'₹'+v.toLocaleString('en-IN');
+      const all=plan.itinerary.flatMap(d=>d.activities),priced=all.filter(a=>a.cost!=null);
+      plan.total=priced.length?priced.reduce((n,a)=>n+Math.round(a.cost*100),0)/100:null;
+      plan.unknown_costs=all.length-priced.length;
+      plan.influencer_names=[...new Set(all.map(a=>a.influencer))];
+      plan.pro_influencer_names=[...new Set(all.filter(a=>a.verified).map(a=>a.influencer))];
+      plan.has_verified_pro_post=!!plan.pro_influencer_names.length;
+      plan.sources_used=[...new Set(all.map(a=>a.source))];
+      plan.budget_estimate={total:plan.total};
+      for(const [key,kind] of Object.entries({food:'Food',spots:'Visit',stay_options:'Stay'}))
+        plan[key]=all.filter(a=>a.kind===kind).map(a=>({...a,name:a.title,...(kind==='Stay'?{price_per_night:a.cost}:{})}));
+      el('resDestinationTitle').textContent=plan.destination+' · '+plan.itinerary.length+' days';
+      el('sourcesUsedBadge').textContent=new Set(all.map(a=>a.post_id)).size+' source posts';
+      el('resSourcesSummaryHeader').textContent=plan.sources_summary;
+      el('dayTabsContainer').replaceChildren(...plan.itinerary.map((d,i)=>{
+        const btn=document.createElement('button');btn.className='tool';btn.textContent='Day '+d.day;
+        btn.setAttribute('aria-pressed',String(i===index));btn.onclick=()=>renderItinerary(plan,i);return btn;
+      }));
+      el('itineraryContainer').replaceChildren(...day.activities.map(a=>{
+        const card=document.createElement('article');card.className='tools';
+        const key='saved-trip-'+[plan.destination,day.day,a.post_id,a.kind].join('-');
+        const check=document.createElement('input');check.type='checkbox';check.checked=!!localStorage.getItem(key);check.setAttribute('aria-label','Save '+a.title);
+        check.onchange=()=>check.checked?localStorage.setItem(key,JSON.stringify(a)):localStorage.removeItem(key);
+        const title=document.createElement('b');title.textContent=a.time+' · '+a.title;
+        const link=document.createElement('a');link.className='tool';link.target='_blank';link.rel='noopener';link.textContent='Map';
+        link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.title+' '+a.nearest_location);
+        card.append(check,title,a.kind+' · '+money(a.cost),link);return card;
+      }));
+      const body=el('planRows').tBodies[0];body.replaceChildren();
+      for(const d of plan.itinerary)for(const a of d.activities){
+        const row=body.insertRow();
+        for(const text of [d.day,a.time,a.nearest_location,a.kind+' · '+a.title,money(a.cost)])row.insertCell().textContent=text;
+        const link=document.createElement('a');link.href='feed.html#post-'+encodeURIComponent(a.post_id);link.textContent='@'+a.influencer;row.insertCell().append(link);
       }
-
-      const sourceBadge = document.getElementById('sourceBadge');
-      const sourcesUsedBadge = document.getElementById('sourcesUsedBadge');
-      const sourcesSummaryHeader = document.getElementById('resSourcesSummaryHeader');
-
-      if (plan.has_verified_pro_post) {
-        const proStr = plan.pro_influencer_names && plan.pro_influencer_names.length > 0 
-          ? `@${plan.pro_influencer_names.join(', @')}` 
-          : 'Verified Pro Creator';
-        sourceBadge.className = 'badge-verified px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-sky-400/20 text-sky-200 border border-sky-400/45';
-        sourceBadge.innerHTML = `<span>☑️</span> Verified Professional Creator Backed (${escapeHtml(proStr)})`;
-      } else if (plan.has_platform_post) {
-        const infStr = plan.influencer_names && plan.influencer_names.length > 0 ? `@${plan.influencer_names.join(', @')}` : 'Community Traveler';
-        sourceBadge.className = 'badge-verified px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5';
-        sourceBadge.innerHTML = `<span>👥</span> Community Post Backed (${escapeHtml(infStr)})`;
-      } else {
-        sourceBadge.className = 'badge-web px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-        sourceBadge.innerHTML = `<span>✨</span> AI-generated recommendations (unverified)`;
-      }
-
-      if (sourcesSummaryHeader) {
-        sourcesSummaryHeader.textContent = plan.sources_summary || 'Recommendations are AI-generated and unverified unless linked to a named platform post.';
-      }
-
-      const sourcesUsedFormatted = (plan.sources_used || ['ai_generated_unverified']).map(s => {
-        if (s === 'verified_professional_post') return 'VERIFIED PRO CREATOR';
-        if (s === 'community_post') return 'COMMUNITY MEMBER';
-        if (s === 'government_and_public_sources' || s === 'ai_generated_unverified') return 'AI GENERATED — UNVERIFIED';
-        return s.replace(/_/g, ' ').toUpperCase();
-      }).join(' + ');
-
-      sourcesUsedBadge.textContent = `Sources: ${sourcesUsedFormatted}`;
-
-      // 1. Snapshot
-      document.getElementById('resSnapshot').textContent = plan.snapshot || 'No snapshot available.';
-
-      // 2. Getting There
-      document.getElementById('resGettingThere').textContent = plan.getting_there || 'Transit information not provided.';
-
-      // 3. Stays Grid
-      const stayGrid = document.getElementById('resStayGrid');
-      stayGrid.innerHTML = '';
-      (plan.stay_options || []).forEach(stay => {
-        const isPro = stay.source === 'verified_professional_post';
-        const isUnverified = stay.source === 'ai_generated_unverified';
-        const card = document.createElement('div');
-        card.className = 'glass-card p-5 rounded-2xl flex flex-col justify-between glass-card-hover border ' + (isPro ? 'border-sky-400/55' : 'border-white/10');
-        
-        const tierLabel = String(stay.tier || 'option').toUpperCase();
-        const tierColor = stay.tier === 'luxury' ? 'text-amber-300' : stay.tier === 'budget' ? 'text-green-300' : 'text-sky-300';
-
-        let badgeHtml = '';
-        if (isPro) {
-          badgeHtml = '<span class="text-xs text-sky-300 font-semibold" title="Verified Professional Creator Recommendation">☑️ Verified Pro</span>';
-        } else if (isUnverified) {
-          badgeHtml = '<span class="text-xs text-emerald-300 font-semibold" title="AI-generated recommendation; details have not been verified">✨ AI suggestion · unverified</span>';
-        } else {
-          badgeHtml = '<span class="text-xs text-sky-300" title="Community Traveler">👥 Community</span>';
-        }
-
-        const nearestLoc = stay.nearest_location || `Located in ${escapeHtml(stay.area || "Central Area")} (word form)`;
-
-        card.innerHTML = `
-          <div>
-            <div class="flex justify-between items-start mb-2">
-              <span class="text-[10px] font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-white/[0.06] ${tierColor}">${escapeHtml(tierLabel)}</span>
-              ${badgeHtml}
-            </div>
-            <h4 class="font-ogg text-xl text-white mb-1">${escapeHtml(stay.name || 'Stay option')}</h4>
-            <div class="text-xs text-sky-300 mb-1 font-medium">📍 Area: ${escapeHtml(stay.area || "Central Area")}</div>
-            <div class="text-[11px] text-amber-200/90 mb-2 p-2 rounded-lg bg-amber-500/10 border border-amber-400/20">
-              <strong class="text-amber-300">Nearest Location (Word Form):</strong> ${escapeHtml(nearestLoc)}
-            </div>
-            <p class="text-xs text-white/85 leading-relaxed mb-4">${escapeHtml(stay.note || '')}</p>
-          </div>
-          <div class="pt-3 border-t border-white/10 flex justify-between items-center text-xs">
-            <span class="text-white/70">Est. Price:</span>
-            <strong class="text-white">${escapeHtml(stay.price_per_night || 'Varies')}</strong>
-          </div>
-        `;
-        stayGrid.appendChild(card);
-      });
-
-      // 4. Day-by-Day Itinerary
-      const tabsContainer = document.getElementById('dayTabsContainer');
-      const itContainer = document.getElementById('itineraryContainer');
-      tabsContainer.innerHTML = '';
-      itContainer.innerHTML = '';
-
-      (plan.itinerary || []).forEach((dayPlan, idx) => {
-        // Tab button
-        const tabBtn = document.createElement('button');
-        tabBtn.className = `px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${idx === 0 ? 'bg-sky-400 text-[#04162e]' : 'bg-white/[0.06] text-white/75 hover:bg-white/10'}`;
-        tabBtn.textContent = `Day ${escapeHtml(dayPlan.day)}`;
-        tabBtn.onclick = () => {
-          document.querySelectorAll('.day-block').forEach(el => el.classList.add('hidden'));
-          document.getElementById(`day-block-${escapeHtml(dayPlan.day)}`).classList.remove('hidden');
-          tabsContainer.querySelectorAll('button').forEach(b => {
-            b.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.06] text-white/75 hover:bg-white/10';
-          });
-          tabBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sky-400 text-[#04162e]';
-        };
-        tabsContainer.appendChild(tabBtn);
-
-        // Day Content Block
-        const dayBlock = document.createElement('div');
-        dayBlock.id = `day-block-${escapeHtml(dayPlan.day)}`;
-        dayBlock.className = `day-block ${idx === 0 ? '' : 'hidden'} space-y-4`;
-
-        let activitiesHtml = '';
-        (dayPlan.activities || []).forEach(act => {
-          const isPro = act.source === 'verified_professional_post';
-          const isUnverified = act.source === 'ai_generated_unverified';
-
-          let actBadge = '';
-          if (isPro) {
-            actBadge = '<span class="text-[10px] px-2 py-0.5 rounded-full badge-verified font-semibold bg-sky-400/20 text-sky-200">☑️ Verified Pro Spot</span>';
-          } else if (isUnverified) {
-            actBadge = '<span class="text-[10px] px-2 py-0.5 rounded-full badge-web font-semibold bg-emerald-500/20 text-emerald-300" title="AI-generated recommendation; details have not been verified">✨ AI suggestion · unverified</span>';
-          } else {
-            actBadge = '<span class="text-[10px] px-2 py-0.5 rounded-full badge-verified font-semibold">👥 Community Spot</span>';
-          }
-
-          const nearestLoc = act.nearest_location || 'Positioned in central landmark quadrant (word form)';
-
-          activitiesHtml += `
-            <div class="p-4 rounded-2xl bg-white/[0.03] border ${isPro ? 'border-sky-400/45' : 'border-white/10'} flex flex-col md:flex-row justify-between gap-3">
-              <div class="flex-1">
-                <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-                  <span class="text-xs font-medium text-sky-300">${escapeHtml(act.time || '')}</span>
-                  ${actBadge}
-                </div>
-                <h5 class="text-base font-semibold text-white mb-1">${escapeHtml(act.title || 'Activity')}</h5>
-                <div class="text-[11px] text-amber-200/90 mb-2 p-1.5 rounded-lg bg-amber-500/10 border border-amber-400/20">
-                  <strong class="text-amber-300">Nearest Location (Word Form):</strong> ${escapeHtml(nearestLoc)}
-                </div>
-                <p class="text-xs text-white/85 leading-relaxed">${escapeHtml(act.note || '')}</p>
-              </div>
-              <div class="text-xs md:text-right flex md:flex-col justify-between md:justify-center border-t md:border-t-0 pt-2 md:pt-0 border-white/10 text-white/75 min-w-[140px]">
-                <div>🚕 ${escapeHtml(act.transport || "Local transit")}</div>
-                <div class="font-semibold text-green-300 mt-1">${escapeHtml(act.cost || "")}</div>
-              </div>
-            </div>
-          `;
-        });
-
-        dayBlock.innerHTML = `
-          <div class="flex items-center gap-3 mb-2">
-            <span class="w-8 h-8 rounded-full bg-sky-400 text-[#04162e] font-bold flex items-center justify-center text-sm">${escapeHtml(dayPlan.day)}</span>
-            <h4 class="font-ogg text-2xl text-sky-300">${escapeHtml(dayPlan.title || `Day ${escapeHtml(dayPlan.day)}`)}</h4>
-          </div>
-          <div class="space-y-3 pl-2 md:pl-4 border-l-2 border-sky-400/35 ml-4">
-            ${activitiesHtml}
-          </div>
-        `;
-        itContainer.appendChild(dayBlock);
-      });
-
-      // 5. Must-See Spots
-      const infSpotsList = document.getElementById('resInfluencerSpotsList');
-      const webSpotsList = document.getElementById('resWebSpotsList');
-      infSpotsList.innerHTML = '';
-      webSpotsList.innerHTML = '';
-
-      let infSpotsCount = 0;
-      let webSpotsCount = 0;
-
-      (plan.spots || []).forEach(spot => {
-        const isPro = spot.source === 'verified_professional_post';
-        const isInf = isPro || spot.source === 'community_post' || spot.source === 'influencer_post';
-        const item = document.createElement('div');
-        item.className = 'p-3 rounded-xl bg-white/[0.06] border border-white/10';
-        const nearestLoc = spot.nearest_location || 'Positioned in central landmark quadrant (word form)';
-
-        item.innerHTML = `
-          <div class="flex justify-between items-start mb-1">
-            <span class="font-semibold text-sm text-white">📍 ${escapeHtml(spot.name || "Spot")}</span>
-            ${isPro ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-200 font-semibold">☑️ Verified Pro</span>' : ''}
-          </div>
-          <div class="text-[11px] text-amber-200/90 mb-1.5 p-1 rounded bg-amber-500/10 border border-amber-400/20">
-            <strong class="text-amber-300">Nearest Location:</strong> ${escapeHtml(nearestLoc)}
-          </div>
-          <div class="text-xs text-white/75">${escapeHtml(spot.note || '')}</div>
-        `;
-        if (isInf) {
-          infSpotsList.appendChild(item);
-          infSpotsCount++;
-        } else {
-          webSpotsList.appendChild(item);
-          webSpotsCount++;
-        }
-      });
-
-      if (infSpotsCount === 0) {
-        infSpotsList.innerHTML = '<p class="text-xs text-white/65 italic">No recommendations could be matched to a named platform post.</p>';
-      }
-      if (webSpotsCount === 0) {
-        webSpotsList.innerHTML = '<p class="text-xs text-white/65 italic">No AI-generated suggestions are available for this destination.</p>';
-      }
-
-      // 6. Food Grid
-      const foodGrid = document.getElementById('resFoodGrid');
-      foodGrid.innerHTML = '';
-      (plan.food || []).forEach(f => {
-        const card = document.createElement('div');
-        const isPro = f.source === 'verified_professional_post';
-        const isInf = isPro || f.source === 'community_post' || f.source === 'influencer_post';
-        card.className = 'p-4 rounded-2xl bg-white/[0.04] border ' + (isPro ? 'border-sky-400/45' : 'border-white/10');
-        const nearestLoc = f.nearest_location || 'Situated in central culinary corridor (word form)';
-
-        let foodBadge = '';
-        if (isPro) {
-          foodBadge = '<span class="text-[10px] px-2 py-0.5 rounded-full badge-verified bg-sky-400/20 text-sky-200 font-semibold">☑️ Pro Creator Pick</span>';
-        } else if (isInf) {
-          foodBadge = '<span class="text-[10px] px-2 py-0.5 rounded-full badge-verified">👥 Community Pick</span>';
-        } else {
-          foodBadge = '<span class="text-[10px] px-2 py-0.5 rounded-full badge-web bg-emerald-500/20 text-emerald-300 font-semibold" title="AI-generated recommendation; details have not been verified">✨ AI suggestion · unverified</span>';
-        }
-
-        card.innerHTML = `
-          <div class="flex justify-between items-start mb-1.5">
-            <h5 class="font-semibold text-sm text-white">🍲 ${escapeHtml(f.name || "Food option")}</h5>
-            ${foodBadge}
-          </div>
-          <div class="text-[11px] text-amber-200/90 mb-1.5 p-1 rounded bg-amber-500/10 border border-amber-400/20">
-            <strong class="text-amber-300">Nearest Location (Word Form):</strong> ${escapeHtml(nearestLoc)}
-          </div>
-          <p class="text-xs text-white/80 leading-relaxed">${escapeHtml(f.note || '')}</p>
-        `;
-        foodGrid.appendChild(card);
-      });
-
-      // 7. Local Transport
-      document.getElementById('resLocalTransport').textContent = plan.local_transport || 'Local transport details unavailable.';
-
-      // 8. Budget
-      const b = plan.budget_estimate || {};
-      document.getElementById('resBudgetTierCost').textContent = b.budget || 'Estimate unavailable';
-      document.getElementById('resMidTierCost').textContent = b.mid || 'Estimate unavailable';
-      document.getElementById('resLuxuryTierCost').textContent = b.luxury || 'Estimate unavailable';
-      document.getElementById('resTotalBudgetEst').textContent = b.total_estimated || 'Estimate unavailable';
-
-      // 9. Practical Tips
-      const tipsList = document.getElementById('resTipsList');
-      tipsList.innerHTML = '';
-      (plan.tips || []).forEach(tip => {
-        const li = document.createElement('li');
-        li.className = 'flex items-start gap-2';
-        li.innerHTML = `<span class="text-sky-300 font-bold">•</span> <span>${escapeHtml(tip)}</span>`;
-        tipsList.appendChild(li);
-      });
-
+      const budget=Number(lastRequest.budget);
+      el('budgetLabel').textContent='Reported costs · '+money(plan.total)+(budget?' of '+money(budget):'')+' · '+plan.unknown_costs+' unpriced items';
+      el('budgetBar').hidden=!budget||plan.total==null;el('budgetBar').max=budget||1;el('budgetBar').value=plan.total||0;
+      el('regen').onclick=async()=>{
+        el('regen').disabled=true;el('planStatus').textContent='Updating day '+day.day+'…';
+        try{
+          const res=await fetch(API_BASE+'/ai-planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...lastRequest,days:1,regenerateDay:day.day}),signal:AbortSignal.timeout(42000)});
+          const data=await res.json();if(!res.ok)throw Error(data.error);
+          if(currentPlan!==plan)return;
+          day.activities=data.itinerary[0].activities;renderItinerary(plan,index);el('planStatus').textContent='Day '+day.day+' updated';
+        }catch(e){el('planStatus').textContent=e.message;}finally{el('regen').disabled=false;}
+      };
+      el('sharePlan').onclick=async()=>{
+        const text=plan.destination+'\n'+plan.itinerary.map(d=>'Day '+d.day+'\n'+d.activities.map(a=>a.time+' '+a.title+' '+money(a.cost)+' '+new URL('feed.html#post-'+a.post_id,location.href)).join('\n')).join('\n');
+        try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);el('planStatus').textContent='Itinerary copied';}}
+        catch(e){if(e.name!=='AbortError')el('planStatus').textContent='Sharing unavailable. Use Print to save.';}
+      };
     }
-
-    function copyPlanJson() {
-      if (!currentPlan) return;
-      navigator.clipboard.writeText(JSON.stringify(currentPlan, null, 2));
-      alert('✓ Complete Travel Plan JSON schema copied to clipboard!');
+    async function copyPlanJson(){
+      try{await navigator.clipboard.writeText(JSON.stringify(currentPlan,null,2));document.getElementById('planStatus').textContent='Plan copied';}
+      catch{document.getElementById('planStatus').textContent='Clipboard unavailable';}
     }
   </script>
 </body>
