@@ -449,7 +449,7 @@
         <div id="itineraryContainer"></div>
         <div class="tools"><button class="tool" id="regen">Regenerate this day</button><button class="tool" id="sharePlan">Share itinerary</button></div>
         <p id="planStatus" role="status"></p>
-        <h3 id="budgetLabel"></h3><progress id="budgetBar" hidden></progress>
+        <h3 class="trip-summary">All days</h3><p id="budgetLabel"></p><progress id="budgetBar" hidden></progress>
         <div class="scroll-table"><table id="planRows"><thead><tr><th>Day</th><th>Time</th><th>Place</th><th>Stay / Food / Transport</th><th>Est. cost</th><th>Source</th></tr></thead><tbody></tbody></table></div>
       </section>
     </div>
@@ -622,7 +622,7 @@
         document.getElementById('resultsArea').scrollIntoView();
       } catch (err) {
         const errorBox=document.getElementById('plannerError');
-        document.getElementById('plannerError').textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.message;
+        errorBox.textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.name==='TypeError'?'Cannot reach the planner. Open this page from your running Yatrika server.':err.message;
         document.getElementById('loadingState').classList.add('hidden');
         document.getElementById('plannerForm').classList.remove('hidden');
         errorBox.scrollIntoView({block:'center'});
@@ -656,7 +656,11 @@
         const title=document.createElement('b');title.textContent=a.time+' · '+a.title;
         const link=document.createElement('a');link.className='tool';link.target='_blank';link.rel='noopener';link.textContent='Map';
         link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.title+' '+a.nearest_location);
-        card.append(check,title,a.kind+' · '+money(a.cost),link);return card;
+        const saved=document.createElement('label');saved.className='save-activity';saved.append(check,'Save');
+        card.append(title,saved);
+        const details=document.createElement('div');details.className='activity-details';
+        details.append(a.kind+' · '+(a.cost==null?'Price unavailable':money(a.cost)),link);
+        card.append(details);return card;
       }));
       if(!day.activities.length)el('itineraryContainer').textContent='Open day. No additional community stops available.';
       const body=el('planRows').tBodies[0];body.replaceChildren();
@@ -667,7 +671,7 @@
         [...row.cells].forEach((cell,i)=>cell.dataset.label=['Day','Time','Place','Item','Est. cost','Source'][i]);
       }
       const budget=Number(lastRequest.budget);
-      el('budgetLabel').textContent='Reported costs · '+money(plan.total)+(budget?' of '+money(budget):'')+' · '+plan.unknown_costs+' unpriced items';
+      el('budgetLabel').textContent=(plan.total==null?'No reported costs':'Reported costs · '+money(plan.total))+(budget?' / '+money(budget)+' budget':'')+(plan.unknown_costs?' · '+plan.unknown_costs+' unpriced':'');
       el('budgetBar').hidden=!budget||plan.total==null;el('budgetBar').max=budget||1;el('budgetBar').value=plan.total||0;
       el('regen').onclick=async()=>{
         el('regen').disabled=true;el('planStatus').textContent='Updating day '+day.day+'…';

@@ -173,3 +173,9 @@ body .mobile-bottom-nav{padding-bottom:max(env(safe-area-inset-bottom),8px)}
 
 #safetyModeCapsule[aria-pressed=true]{color:#c2ffda;background:#0b5239;border-color:#62c995}
 #safetyModeCapsule[aria-pressed=false]{color:#e0e0e0;background:#262d2b;border-color:#616866}
+
+#itineraryContainer article{justify-content:space-between;gap:8px}
+#itineraryContainer .save-activity{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+#itineraryContainer .save-activity input{width:20px;height:20px;min-width:0;min-height:0;flex:none;margin:0;appearance:auto;cursor:pointer}
+#itineraryContainer .activity-details{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;color:#d0dad5}
+#resultsArea .trip-summary{font:24px Georgia,serif;color:#efd09e;margin:24px 0 8px}
