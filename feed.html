@@ -189,9 +189,15 @@
     <section class="w-full max-w-sm rounded-2xl border border-red-400/30 bg-[#101714] p-5 text-white shadow-2xl">
       <div class="mb-3 flex items-center gap-3">
         <span class="flex h-10 w-10 items-center justify-center rounded-full border border-red-400/30 bg-red-500/15 text-red-300" aria-hidden="true">!</span>
-        <h2 id="sosModalTitle" class="text-lg font-bold">Send an SOS alert?</h2>
+        <h2 id="sosModalTitle" class="text-lg font-bold">SOS &amp; Safety Mode</h2>
       </div>
-      <p class="mb-4 text-sm leading-relaxed text-white/70">Spot will record an emergency alert. It does not contact emergency services or guarantee a live response. Call your local emergency number for immediate help.</p>
+      <p class="mb-4 text-sm leading-relaxed text-white/70">AI-assisted alerts are best effort. Yatrika logs the alert and can record a 3-second clip on your device. It cannot contact emergency services. Call 112 in India.</p>
+      <button id="safetyModeCapsule" type="button" class="tool"><span id="safetyModeStatusText">Safety Mode off</span></button>
+      <label class="sos-option"><input type="checkbox" id="nearbyConsent"> While Safety Mode is on, share my approximate area for up to 90 seconds at a time to receive nearby alerts and allow anonymous alerts when I share my SOS location.</label>
+      <label class="sos-option" id="voiceConsentRow" hidden><input type="checkbox" id="voiceConsent"> Send 3-second audio clips to Groq while listening for distress words. Otherwise use browser speech.</label>
+      <label>Emergency contact numbers with country code, saved on this device
+        <input type="tel" id="sosContacts" class="glass-input" maxlength="100" placeholder="Separate numbers with commas">
+      </label>
       <label class="mb-4 flex cursor-pointer items-start gap-2 text-sm text-white/80">
         <input id="sosShareLocation" type="checkbox" class="mt-1 accent-red-500">
         <span>Include my current location if available</span>
@@ -199,7 +205,7 @@
       <p id="sosModalStatus" class="mb-3 hidden text-xs text-white/65" role="status" aria-live="polite"></p>
       <div class="flex justify-end gap-2">
         <button id="sosCancelBtn" type="button" class="rounded-xl border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Cancel</button>
-        <button id="sosSendBtn" type="button" class="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500">Send alert</button>
+        <button id="sosSendBtn" type="button" class="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500">Start 10s countdown</button>
       </div>
     </section>
   </div>

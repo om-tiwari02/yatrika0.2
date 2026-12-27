@@ -51,3 +51,12 @@ body>.fixed.inset-0,#storyViewerModal,#chatSidebar{z-index:1250}
 .geo-grid span{position:absolute;right:12px;bottom:12px}
 .map-dot{width:44px;height:44px;border-radius:50%;background:radial-gradient(#ffc675 20%,#ffc67544 24%,transparent 70%)}
 #notificationsList{font-size:13px;overflow-wrap:anywhere}
+
+#sosConfirmModal>section{max-height:94dvh;overflow:auto;font-size:14px}
+.sos-option{display:flex;align-items:baseline;gap:12px;font-size:14px;padding:12px 0}
+#sosContacts{width:100%;padding:12px;margin:8px 0 16px}
+#safetyModeCapsule{background:#27302b;color:#dde4df;min-height:44px}
+#safetyModeCapsule:has(.bg-emerald-400),#safetyModeCapsule.border-emerald-500\/50{color:#bbf7d6;background:#105f41}
+#sosCountdownOverlay,#sosWorkflowDrawer{z-index:15000;overflow:auto}
+#cancelSOSBtn{min-height:76px;background:#81efbf;color:#091810}
+#sosCountdownOverlay>.glass-modal{margin:auto}

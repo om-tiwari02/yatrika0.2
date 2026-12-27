@@ -60,6 +60,35 @@ async function run(){
  await dash.evaluate(()=>loadPlaceAnalytics('Khajuraho'));
  await dash.waitForSelector('#placeGroups article');await shot(dash,'dashboard-result');
  console.log('PASS dashboard community grouping');
+ const safety=await page(alice);
+ await safety.evaluate(()=>{
+   window.alert=()=>{};
+   window.sensors={motion:0,mic:0,watches:new Set(),aborted:0};
+   const on=window.addEventListener,off=window.removeEventListener;
+   window.addEventListener=function(t,...a){if(t==='devicemotion')sensors.motion++;return on.call(this,t,...a)};
+   window.removeEventListener=function(t,...a){if(t==='devicemotion')sensors.motion--;return off.call(this,t,...a)};
+   window.SpeechRecognition=class{start(){sensors.mic++}abort(){sensors.mic--;sensors.aborted++}};
+   let i=0;
+   navigator.geolocation.watchPosition=()=>{sensors.watches.add(++i);return i};
+   navigator.geolocation.clearWatch=id=>sensors.watches.delete(id);
+   const engine=globalSOSEngineInstance;
+   nearbyConsent.checked=sosShareLocation.checked=true;
+   engine.toggleSafetyMode();engine.addDangerConfidence(45,'Voice');
+   if(engine.countdownTimer)throw Error('weak signal triggered');
+   engine.addDangerConfidence(35,'Shake');
+ });
+ await safety.waitForSelector('#cancelSOSBtn:visible');await shot(safety,'countdown');
+ const stopped=await safety.evaluate(async()=>{
+   const e=globalSOSEngineInstance;
+   e.cancelEmergency();await e.startEmergencyWorkflow();
+   let tracks=1,recordings=1;
+   e.mediaStream={getTracks:()=>[{stop:()=>tracks--}]};
+   e.mediaRecorder={state:'recording',stop:()=>recordings--};
+   const before=[sensors.motion,sensors.mic,sensors.watches.size];
+   e.toggleSafetyMode();return {before,after:[sensors.motion,sensors.mic,sensors.watches.size,tracks,recordings]};
+ });
+ assert.deepEqual(stopped,{before:[1,1,2],after:[0,0,0,0,0]});
+ console.log('PASS SOS mocked motion, recognition, watches, tracks and recording',stopped);
  // Additional flows
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}

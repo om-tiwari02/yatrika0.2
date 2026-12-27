@@ -172,7 +172,7 @@ const loginRateLimit = createRateLimiter('login', 10, 15 * 60 * 1000);
 const signupRateLimit = createRateLimiter('signup', 8, 60 * 60 * 1000);
 const verifyOtpRateLimit = createRateLimiter('verify-otp', 20, 15 * 60 * 1000);
 const plannerRateLimit = createRateLimiter('planner', 5, 15 * 60 * 1000);
-const sosRateLimit = createRateLimiter('sos', 10, 60 * 1000);
+const sosRateLimit = createRateLimiter('sos', 10, 60 * 1000,req=>req.authUser?.id||req.ip);
 
 function requireAdmin(req, res, next) {
   const adminIds = new Set(String(process.env.ADMIN_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean));
@@ -1691,7 +1691,11 @@ app.post('/api/sos/trigger', sosRateLimit, (req, res) => {
       ? { lat, lng: lon }
       : null;
     const dangerScore = Number(alertData.dangerScore);
+    const client_id=typeof alertData.client_id==='string'&&/^[\w-]{8,80}$/.test(alertData.client_id)?alertData.client_id:null;
+    if(client_id&&db.sos_alerts.some(a=>a.client_id===client_id&&a.username===(req.authUser?.username||'Unknown')))
+      return res.json({status:'success',message:'Alert already saved.'});
     const newAlert = {
+      client_id,
       id: Date.now(),
       username: req.authUser?.username || 'Unknown',
       location: coordinates ? `${coordinates.lat}, ${coordinates.lng}` : String(alertData.location || 'Unknown Location').slice(0, 200),
@@ -1701,10 +1705,9 @@ app.post('/api/sos/trigger', sosRateLimit, (req, res) => {
     };
     
     db.sos_alerts.push(newAlert);
-    writeDB(db);
-    
-    // The alert is recorded with the reported location. There is no live
-    // broadcast channel wired up yet, so the response does not claim one.
+    writeDB(db).then(()=>{
+      if(req.authUser&&coordinates&&alertData.nearby===true)live.nearby(req.authUser.username,Math.round(lat*100)/100,Math.round(lon*100)/100);
+    },()=>{});
     res.json({ 
       status: 'success', 
       message: 'SOS alert received and recorded with the reported location.' 

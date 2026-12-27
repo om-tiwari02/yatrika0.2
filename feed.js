@@ -3206,99 +3206,26 @@ async function loadSuggestions(limit = 5) {
 // ============================================================
 // 19. SOS
 // ============================================================
-function initSosDistress() {
-  const sosButtons = ['quickSosBtn', 'mobileSosBtn']
-    .map(id => document.getElementById(id))
-    .filter(Boolean);
-  const modal = document.getElementById('sosConfirmModal');
-  const cancelBtn = document.getElementById('sosCancelBtn');
-  const sendBtn = document.getElementById('sosSendBtn');
-  const locationCheckbox = document.getElementById('sosShareLocation');
-  const status = document.getElementById('sosModalStatus');
-  if (!sosButtons.length || !modal || !sendBtn) return;
-  let sending = false;
-
-  const closeModal = () => {
-    if (sending) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    status?.classList.add('hidden');
-  };
-  const openModal = () => {
-    if (!requireAuth('send an emergency SOS alert') || sending) return;
-    status?.classList.add('hidden');
-    if (locationCheckbox) locationCheckbox.checked = false;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  };
-  const sendSos = async () => {
-    if (!requireAuth('send an emergency SOS alert') || sending) return;
-    const requestedLocation = !!locationCheckbox?.checked;
-    sending = true;
-    sosButtons.forEach(button => { button.disabled = true; });
-    sendBtn.disabled = true;
-    sendBtn.textContent = 'Sending...';
-    if (status) {
-      status.textContent = locationCheckbox?.checked ? 'Checking location permission...' : 'Recording your alert...';
-      status.classList.remove('hidden');
-    }
-    let coordinates = null;
-    let locationLabel = 'Unknown Location';
-    if (locationCheckbox?.checked && navigator.geolocation) {
-      coordinates = await new Promise(resolve => {
-        const timeout = window.setTimeout(() => resolve(null), 7000);
-        navigator.geolocation.getCurrentPosition(
-          pos => {
-            window.clearTimeout(timeout);
-            resolve({
-              lat: Number(pos.coords.latitude.toFixed(5)),
-              lng: Number(pos.coords.longitude.toFixed(5)),
-              accuracy: Math.round(pos.coords.accuracy)
-            });
-          },
-          () => { window.clearTimeout(timeout); resolve(null); },
-          { enableHighAccuracy: true, timeout: 6500, maximumAge: 30000 }
-        );
-      });
-    }
-    if (coordinates) locationLabel = `${coordinates.lat}, ${coordinates.lng}`;
-
-    try {
-      const res = await api('/sos/trigger', {
-        method: 'POST',
-        body: JSON.stringify({
-          username: currentUser.username,
-          location: locationLabel,
-          coordinates,
-          dangerScore: 92
-        })
-      });
-      if (!res || res.status !== 'success') throw new Error('SOS endpoint rejected the alert');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      showToast(coordinates
-        ? 'SOS alert recorded with your current location.'
-        : requestedLocation
-          ? 'SOS alert recorded. Location was unavailable.'
-          : 'SOS alert recorded.');
-    } catch (e) {
-      console.warn('SOS alert could not be sent:', e);
-      if (status) {
-        status.textContent = e.message || 'Could not record the SOS alert. Check your connection and retry.';
-        status.classList.remove('hidden');
-      }
-    } finally {
-      sending = false;
-      sosButtons.forEach(button => { button.disabled = false; });
-      sendBtn.disabled = false;
-      sendBtn.textContent = 'Send alert';
-    }
-  };
-
-  sosButtons.forEach(button => button.addEventListener('click', openModal));
-  cancelBtn?.addEventListener('click', closeModal);
-  modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
-  sendBtn.addEventListener('click', sendSos);
+function initSosDistress(){
+  const el=id=>document.getElementById(id),modal=el('sosConfirmModal');
+  const engine=globalSOSEngineInstance;
+  const close=()=>{modal.classList.add('hidden');modal.classList.remove('flex');};
+  const key='sos-contacts-'+currentUser.id;
+  el('sosContacts').value=localStorage.getItem(key)||'';
+  el('sosContacts').oninput=e=>localStorage.setItem(key,e.target.value);
+  el('safetyModeStatusText').textContent=engine.safetyMode?'Safety mode active':'Safety mode off';
+  el('safetyModeCapsule').onclick=()=>engine.toggleSafetyMode();
+  el('nearbyConsent').onchange=()=>engine.updateArea();
+  api('/capabilities').then(c=>el('voiceConsentRow').hidden=!c.voice||isGuest).catch(()=>{});
+  el('voiceConsent').onchange=()=>{if(engine.safetyMode){engine.deactivateSafetySensors();engine.activateSafetySensors();}};
+  for(const id of ['quickSosBtn','mobileSosBtn'])el(id)?.addEventListener('click',()=>{
+    modal.classList.remove('hidden');modal.classList.add('flex');
+  });
+  el('sosCancelBtn').onclick=close;
+  el('sosSendBtn').onclick=()=>{close();engine.triggerManualSOS();};
+  window.addEventListener('nearby-alert',()=>{
+    if(engine.safetyMode&&el('nearbyConsent').checked)showToast('A nearby traveler requested help. Contact 112 for emergencies.');
+  });
 }
 
 // ============================================================

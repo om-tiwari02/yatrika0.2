@@ -1,7 +1,7 @@
 /**
  * SOS & Emergency Safety Suite Engine
  * Features:
- * - Safety Mode ON 🟢 / OFF ⚪ Toggle
+ * - Safety Mode ON / OFF Toggle
  * - Web Speech API Voice Panic Keyword Listening ("help", "save me", "emergency", "sos", "danger")
  * - Accelerometer / DeviceMotion Violent Shake Detection
  * - Multi-Signal AI Danger Confidence Scoring
@@ -27,8 +27,16 @@ class SOSEngine {
     this.lastShakeTime = 0;
     this.emergencyActive = false;
     this.workflowId = 0;
+    this.sensorId=0;
+    this.weights={voice:45,shake:35,repeat:15,threshold:70,...window.safetyWeights};
+    window.addEventListener('storage',e=>{
+      if(e.key==='safetyModeActive'&&e.newValue==='false'&&this.safetyMode){
+        this.safetyMode=false;this.deactivateSafetySensors();this.deactivateEmergencyWorkflow();
+        const status=document.getElementById('safetyModeStatusText');if(status)status.textContent='Safety Mode off';
+      }
+    });
     window.addEventListener('pagehide', () => {
-      this.workflowId++;
+      this.deactivateEmergencyWorkflow();
       this.emergencyActive = false;
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
@@ -43,7 +51,7 @@ class SOSEngine {
     });
 
     this.initUI();
-    if (this.safetyMode) {
+    if (this.safetyMode && !location.pathname.endsWith('auth.html')) {
       this.activateSafetySensors();
     }
   }
@@ -58,7 +66,7 @@ class SOSEngine {
       widget.innerHTML = `
         <button type="button" id="safetyModeCapsule" class="glass-modal px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-2 cursor-pointer shadow-xl transition-all hover:scale-105 ${this.safetyMode ? 'border-emerald-500/50 text-emerald-300 bg-emerald-950/80' : 'border-white/20 text-white/70 bg-black/80'}">
           <span class="w-2.5 h-2.5 rounded-full ${this.safetyMode ? 'bg-emerald-400 animate-pulse' : 'bg-gray-400'} inline-block"></span>
-          <span id="safetyModeStatusText">${this.safetyMode ? '🟢 SAFETY MODE ACTIVE' : '⚪ SAFETY MODE OFF'}</span>
+          <span id="safetyModeStatusText">${this.safetyMode ? 'SAFETY MODE ACTIVE' : 'SAFETY MODE OFF'}</span>
           <span class="text-[10px] opacity-60 ml-1 font-normal">(Click to Toggle)</span>
         </button>
 
@@ -77,11 +85,12 @@ class SOSEngine {
     if (!document.getElementById('sosCountdownOverlay')) {
       const overlay = document.createElement('div');
       overlay.id = 'sosCountdownOverlay';
+      overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Are you safe?');
       overlay.className = 'hidden fixed inset-0 z-[10000] flex items-center justify-center bg-red-950/90 backdrop-blur-md p-4 text-[white] animate-fade-in';
       overlay.innerHTML = `
         <div class="glass-modal max-w-md w-full p-8 rounded-3xl text-center border-2 border-red-500 shadow-2xl space-y-6">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40 animate-pulse">
-            <span>🚨 DANGER SIGNAL DETECTED</span>
+            <span>DANGER SIGNAL DETECTED</span>
           </div>
 
           <h2 class="font-ogg text-4xl text-red-400 font-bold">Are You Safe?</h2>
@@ -93,14 +102,14 @@ class SOSEngine {
           <div class="relative w-32 h-32 mx-auto flex items-center justify-center">
             <div class="absolute inset-0 rounded-full border-8 border-red-500/30"></div>
             <div id="sosCountdownRing" class="absolute inset-0 rounded-full border-8 border-red-500 border-t-transparent animate-spin"></div>
-            <span id="sosCountdownNum" class="text-5xl font-black text-white">10</span>
+            <span id="sosCountdownNum" aria-live="assertive" class="text-5xl font-black text-white">10</span>
           </div>
 
           <div class="space-y-3 pt-2">
             <button id="cancelSOSBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-black py-4 rounded-2xl text-lg shadow-xl transition-all transform hover:scale-105">
               I'M SAFE — CANCEL
             </button>
-            <p class="text-[10px] text-[white]/50">AI-assisted detection. Not a substitute for official 112/911 emergency services.</p>
+            <p class="text-[10px] text-[white]/50">AI-assisted alerts are not guaranteed. Call 112 in India. No emergency service is contacted.</p>
           </div>
         </div>
       `;
@@ -124,13 +133,15 @@ class SOSEngine {
             <span class="text-xs bg-red-500/20 text-red-300 border border-red-500/40 px-2.5 py-0.5 rounded-full font-bold">Alert Recording</span>
           </div>
 
+          <p>AI-assisted · No guaranteed response. Call 112 for emergencies.</p>
+          <div id="sosShares" class="tools"></div>
           <!-- GPS Location Box -->
           <div class="bg-black/60 p-4 rounded-2xl border border-white/10 space-y-1.5 text-xs">
             <div class="text-[#7fb4d4] font-bold flex items-center gap-1.5">
-              <span>📍 Live GPS Coordinates:</span>
+              <span>GPS location</span>
             </div>
             <div class="text-[white]/90 font-mono text-xs" id="sosGpsText">Acquiring GPS location...</div>
-            <a href="#" id="sosGpsLink" target="_blank" class="text-blue-400 hover:underline block text-[11px] font-medium hidden">Open Google Maps Route →</a>
+            <a href="#" id="sosGpsLink" target="_blank" class="text-blue-400 hover:underline block text-[11px] font-medium hidden">Open in Google Maps →</a>
           </div>
 
           <!-- 3-Second Audio/Video Recording Box -->
@@ -185,27 +196,88 @@ class SOSEngine {
 
     if (this.safetyMode) {
       capsule.className = 'glass-modal px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-2 cursor-pointer shadow-xl transition-all hover:scale-105 border-emerald-500/50 text-emerald-300 bg-emerald-950/80';
-      text.textContent = '🟢 SAFETY MODE ACTIVE';
+      text.textContent = 'SAFETY MODE ACTIVE';
       this.activateSafetySensors();
       alert('Safety mode uses available voice and motion sensors while this page is open. Alerts are logged on the platform only.');
     } else {
       capsule.className = 'glass-modal px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-2 cursor-pointer shadow-xl transition-all hover:scale-105 border-white/20 text-[white]/60 bg-black/80';
-      text.textContent = '⚪ SAFETY MODE OFF';
+      text.textContent = 'SAFETY MODE OFF';
       this.deactivateSafetySensors();
-      alert('⚪ SAFETY MODE OFF: Sensors, voice listening, and location tracking stopped.');
+      this.deactivateEmergencyWorkflow();
+      alert('SAFETY MODE OFF: Sensors, voice listening, and location tracking stopped.');
     }
   }
 
   activateSafetySensors() {
-    this.initVoiceListening();
-    this.initShakeDetection();
+    this.sensorId++;
+    if(document.getElementById('voiceConsent')?.checked)this.cloudListen(this.sensorId);
+    else this.initVoiceListening();
+    if(typeof window.DeviceMotionEvent?.requestPermission==='function'){
+      const id=this.sensorId;
+      window.DeviceMotionEvent.requestPermission().then(result=>{
+        if(result==='granted'&&id===this.sensorId)this.initShakeDetection();
+      }).catch(()=>{});
+    }else this.initShakeDetection();
+    this.updateArea();
+  }
+
+  async cloudListen(id){
+    let stream;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(id!==this.sensorId)return;
+      this.voiceStream=stream;
+      while(id===this.sensorId&&this.safetyMode){
+        const rec=this.voiceRecorder=new MediaRecorder(stream);
+        const blob=await new Promise((resolve,reject)=>{
+          rec.ondataavailable=e=>resolve(e.data);rec.onerror=reject;
+          rec.start();this.clipTimer=setTimeout(()=>{if(rec.state==='recording')rec.stop();},3000);
+        });
+        if(id!==this.sensorId)return;
+        const audio=await readFileAsDataUrl(blob);
+        if(id!==this.sensorId)return;
+        const ctrl=this.voiceRequest=new AbortController();
+        const timeout=setTimeout(()=>ctrl.abort(),9000);
+        try{
+          const res=await api('/voice',{method:'POST',body:JSON.stringify({audio}),signal:ctrl.signal});
+          if(id===this.sensorId&&/\b(help|save me|sos|bachao|emergency|madad)\b|बचाओ|मदद/i.test(res.text))
+            this.addDangerConfidence(this.weights.voice,'Voice distress keyword');
+        }finally{clearTimeout(timeout);}
+      }
+    }catch{
+      if(id===this.sensorId&&this.safetyMode)this.initVoiceListening();
+    }finally{stream?.getTracks().forEach(t=>t.stop());}
+  }
+
+  updateArea(){
+    if(typeof inbox==='undefined')return;
+    if(this.areaWatch!=null)navigator.geolocation?.clearWatch(this.areaWatch);
+    this.areaWatch=null;clearInterval(this.areaTimer);this.areaId=(this.areaId||0)+1;
+    const id=this.areaId;
+    inbox.emit({type:'area'});
+    if(!this.safetyMode||!document.getElementById('nearbyConsent')?.checked||!navigator.geolocation)return;
+    this.areaWatch=navigator.geolocation.watchPosition(pos=>{
+      if(id!==this.areaId||!this.safetyMode)return;
+      const area={type:'area',lat:Math.round(pos.coords.latitude*100)/100,lon:Math.round(pos.coords.longitude*100)/100};
+      const renew=()=>{if(Date.now()-pos.timestamp<90000)inbox.emit(area);};
+      renew();clearInterval(this.areaTimer);this.areaTimer=setInterval(renew,30000);
+    },()=>{inbox.emit({type:'area'});clearInterval(this.areaTimer);},{maximumAge:30000,timeout:15000});
   }
 
   deactivateSafetySensors() {
+    this.sensorId++;this.areaId=(this.areaId||0)+1;
+    clearTimeout(this.clipTimer);this.voiceRequest?.abort();
+    if(this.voiceRecorder?.state==='recording')this.voiceRecorder.stop();
+    this.voiceStream?.getTracks().forEach(t=>t.stop());this.voiceStream=null;
+    clearInterval(this.areaTimer);
+    if(this.areaWatch!=null)navigator.geolocation?.clearWatch(this.areaWatch);
+    this.areaWatch=null;if(typeof inbox!=='undefined')inbox.emit({type:'area'});
+    this.lastShakeTime=0;
     clearTimeout(this.restartTimer);
     clearTimeout(this.scoreTimer);
     if (this.recognition) {
-      try { this.recognition.stop(); } catch (e) {}
+      try { this.recognition.onend=this.recognition.onresult=this.recognition.onerror=null;
+        if(this.recognition.abort)this.recognition.abort();else this.recognition.stop(); } catch (e) {}
       this.recognition = null;
     }
     this.isListening = false;
@@ -225,16 +297,16 @@ class SOSEngine {
       this.recognition = new SpeechRecognition();
       this.recognition.continuous = true;
       this.recognition.interimResults = false;
-      this.recognition.lang = 'en-US';
+      this.recognition.lang = navigator.language.startsWith('hi')?'hi-IN':'en-IN';
 
-      const panicKeywords = ['help', 'help me', 'save me', 'emergency', 'sos', 'danger', 'police', 'stop', 'bachao', 'madad'];
+      const panicKeywords = ['help', 'help me', 'save me', 'emergency', 'sos', 'danger', 'police', 'बचाओ','मदद','bachao', 'madad'];
 
       this.recognition.onresult = (event) => {
         if (!this.safetyMode) return;
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript.toLowerCase().trim();
           if (panicKeywords.some(kw => transcript.includes(kw))) {
-            this.addDangerConfidence(45, 'Voice panic keyword detected');
+            this.addDangerConfidence(this.weights.voice, 'Voice panic keyword detected');
             break;
           }
         }
@@ -281,8 +353,9 @@ class SOSEngine {
 
       // Violent shake threshold (> 26 m/s2) with 1.5s cooldown
       if (delta > 26 && (now - this.lastShakeTime > 1500)) {
+        const repeat=now-this.lastShakeTime<10000;
         this.lastShakeTime = now;
-        this.addDangerConfidence(45, 'Sudden Violent Device Shaking Detected');
+        this.addDangerConfidence(repeat?this.weights.repeat:this.weights.shake, 'Sudden Violent Device Shaking Detected');
       }
     };
 
@@ -293,9 +366,9 @@ class SOSEngine {
     if (this.emergencyActive || this.countdownTimer) return;
     clearTimeout(this.scoreTimer);
     this.dangerScore = Math.min(100, this.dangerScore + amount);
-    if (this.dangerScore < 70) this.scoreTimer = setTimeout(() => { this.dangerScore = 0; }, 10000);
+    if (this.dangerScore < this.weights.threshold) this.scoreTimer = setTimeout(() => { this.dangerScore = 0; }, 10000);
 
-    if (this.dangerScore >= 70) {
+    if (this.dangerScore >= this.weights.threshold) {
       this.triggerCountdown(reason);
     }
   }
@@ -315,7 +388,7 @@ class SOSEngine {
     reasonText.textContent = reason || 'Possible danger signal detected. An alert will be logged on the platform.';
     this.countdownSeconds = 10;
     countNum.textContent = this.countdownSeconds;
-    overlay.classList.remove('hidden');
+    overlay.classList.remove('hidden');document.getElementById('cancelSOSBtn').focus();
 
     this.countdownTimer = setInterval(() => {
       this.countdownSeconds--;
@@ -345,6 +418,7 @@ class SOSEngine {
   async startEmergencyWorkflow() {
     if (this.emergencyActive) return;
     this.emergencyActive = true;
+    this.alertId=crypto.randomUUID?.()||String(Date.now());
     this.workflowId++;
     this.currentLocation = null;
     this.recordedChunks = [];
@@ -356,7 +430,10 @@ class SOSEngine {
     drawer.classList.remove('hidden');
 
     // Acquire GPS
-    this.acquireLocation();
+    document.getElementById('sosShares').replaceChildren();
+    if(document.getElementById('sosShareLocation')?.checked===false){
+      document.getElementById('sosGpsText').textContent='Location sharing off';this.sendSOSAlertToBackend();
+    }else this.acquireLocation();
 
     // Start 3-Second Audio/Video Recording
     this.startRecording();
@@ -368,21 +445,32 @@ class SOSEngine {
 
     const id = this.workflowId;
     if (window.isSecureContext && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
+      this.gpsWatch=navigator.geolocation.watchPosition(
         (pos) => {
           if (id !== this.workflowId) return;
+          if(this.gpsWatch==null)return;
+          navigator.geolocation.clearWatch(this.gpsWatch);this.gpsWatch=null;
           const lat = pos.coords.latitude.toFixed(5);
           const lng = pos.coords.longitude.toFixed(5);
           this.currentLocation = { lat, lng };
           gpsText.textContent = `Lat: ${lat}, Lng: ${lng} (Accuracy: ${Math.round(pos.coords.accuracy)}m)`;
           gpsLink.href = `https://www.google.com/maps?q=${lat},${lng}`;
           gpsLink.classList.remove('hidden');
+          const user=JSON.parse(sessionStorage.currentUser||'{}');
+          const contacts=document.getElementById('sosContacts')?.value||localStorage.getItem('sos-contacts-'+user.id)||'';
+          for(const phone of contacts.split(',').map(v=>v.replace(/[^0-9]/g,'')).filter(v=>/^\d{8,15}$/.test(v))){
+            const link=document.createElement('a');link.className='tool';link.target='_blank';link.rel='noopener noreferrer';
+            link.href='https://wa.me/'+phone+'?text='+encodeURIComponent('I need help. My location at '+new Date().toLocaleTimeString()+' '+gpsLink.href);
+            link.textContent='WhatsApp · '+phone.slice(-4);document.getElementById('sosShares').append(link);
+          }
 
           // Send SOS alert to backend
           this.sendSOSAlertToBackend();
         },
         (err) => {
           if (id !== this.workflowId) return;
+          if(this.gpsWatch==null)return;
+          navigator.geolocation.clearWatch(this.gpsWatch);this.gpsWatch=null;
           gpsText.textContent = 'GPS location permission denied or unavailable.';
           this.sendSOSAlertToBackend();
         },
@@ -451,7 +539,8 @@ class SOSEngine {
     if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
       this.mediaRecorder.stop();
       document.getElementById('recordingStatusBadge').textContent = 'Stopped';
-    } else if (this.mediaStream) {
+    }
+    if (this.mediaStream) {
       this.mediaStream.getTracks().forEach(track => track.stop());
       this.mediaStream = null;
     }
@@ -471,19 +560,23 @@ class SOSEngine {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async sendSOSAlertToBackend() {
+  async sendSOSAlertToBackend(attempt=0) {
     let currentUser = { username: 'Anonymous User' };
     const id = this.workflowId;
     const broadcastStatus = document.getElementById('sosBroadcastStatus');
+    const controller=this.alertRequest=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),10000);
 
     try {
       try { currentUser = JSON.parse(sessionStorage.getItem('currentUser')) || currentUser; }
       catch (_) { currentUser = { username: 'Anonymous User' }; }
       const res = await fetch(`${API_BASE}/sos/trigger`, {
         method: 'POST',
-        signal: AbortSignal.timeout(15000),
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          client_id:this.alertId,
+          nearby:this.safetyMode&&!!document.getElementById('nearbyConsent')?.checked,
           username: currentUser.username,
           location: this.currentLocation ? `${this.currentLocation.lat}, ${this.currentLocation.lng}` : 'Unknown Location',
           coordinates: this.currentLocation,
@@ -493,16 +586,25 @@ class SOSEngine {
       });
 
       if (id !== this.workflowId) return;
+      if(res.status===429){broadcastStatus.textContent='Alert limit reached. Call 112 if needed.';return;}
       if (!res.ok) throw Error('Alert was not accepted');
       if (res.ok) {
-        if (broadcastStatus) broadcastStatus.textContent = 'SOS alert recorded by the platform. It is not forwarded to emergency services; contact local emergency services if you are in immediate danger.';
+        if (broadcastStatus) broadcastStatus.textContent = 'SOS alert recorded by the platform. It is not forwarded to emergency services. Contact local emergency services if you are in immediate danger.';
       }
     } catch (e) {
+      if(id===this.workflowId&&attempt<3){
+        this.retryTimer=setTimeout(()=>{if(id===this.workflowId)this.sendSOSAlertToBackend(attempt+1);},3000*2**attempt);
+      }
       if (id === this.workflowId && broadcastStatus) broadcastStatus.textContent = 'Alert not confirmed. Check your connection. No emergency services were contacted.';
-    }
+    } finally{clearTimeout(timeout);}
   }
 
   deactivateEmergencyWorkflow() {
+    clearInterval(this.countdownTimer);this.countdownTimer=null;
+    clearTimeout(this.retryTimer);this.alertRequest?.abort();
+    if(this.gpsWatch!=null)navigator.geolocation?.clearWatch(this.gpsWatch);
+    this.gpsWatch=null;
+    document.getElementById('sosCountdownOverlay')?.classList.add('hidden');
     this.workflowId++;
     this.stopRecording();
     this.dangerScore = 0;
