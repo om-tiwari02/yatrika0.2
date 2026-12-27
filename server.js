@@ -276,7 +276,11 @@ async function protectOriginal(snapshot) {
   const backups = new GridFSBucket(mongoDb, {bucketName:'yatrika_backups'});
   const filename = 'before-yatrika-upgrade.json.gz';
   const prior = await backups.find({filename}).limit(1).toArray();
-  if (prior.length) return;
+  if(prior.length){
+    const baseline=JSON.parse(gunzipSync(await streamToBuffer(backups.openDownloadStream(prior[0]._id))));
+    if(!Array.isArray(baseline.users)||!Array.isArray(baseline.posts))throw Error('Backup verification failed');
+    return;
+  }
   const data = gzipSync(JSON.stringify(snapshot));
   const stream = backups.openUploadStream(filename);
   await pipeline(Readable.from([data]),stream);
@@ -888,6 +892,9 @@ app.post('/api/posts', async (req, res) => {
   if (typeof p.location !== 'string' || !p.location.trim() || p.location.length > 200) {
     return res.status(400).json({ error: 'Spot location is required' });
   }
+  const clientId=typeof p.client_id==='string'&&/^[\w-]{8,80}$/.test(p.client_id)?p.client_id:null;
+  const prior=clientId&&dbCache.posts.find(row=>row.client_id===clientId&&String(row.user_id)===String(req.authUser.id));
+  if(prior)return res.json({id:prior.id,ai_audit:{trustScore:prior.ai_trust_score,isAiAltered:prior.is_ai_altered,alterationNote:prior.ai_alteration_note,promotionStatus:prior.promotion_status,promotionReason:prior.promotion_reason,badge:prior.ai_badge}});
   const suppliedCarousel = p.carousel_media === undefined ? [] : p.carousel_media;
   if (!Array.isArray(suppliedCarousel)) {
     return res.status(400).json({ error: 'Carousel media must be a list of image URLs.' });
@@ -929,11 +936,16 @@ app.post('/api/posts', async (req, res) => {
 
   // Run AI Integrity Analysis
   const aiAudit = aiIntegrity.analyzePostIntegrity(p, userPastPosts, author);
+  if(!aiAudit.isAiAltered&&inspectedMedia.slice(1).some(m=>aiIntegrity.detectAIAlteration(m.value).isAltered)){
+    aiAudit.isAiAltered=true;aiAudit.badge='Synthetic marker flagged';aiAudit.badgeColor='red';
+    aiAudit.alterationNote='A carousel item contains a synthetic media marker.';
+    aiAudit.trustScore=null;
+  }
 
   const links = [];
   for (const item of inspectedMedia) links.push(await storeMedia(item.value));
   const newPost = {
-    id: Date.now(),
+    id: Date.now(),client_id:clientId,
     user_id: p.user_id,
     username: p.username,
     author_avatar: (author && author.avatar) || avatarFor(p.username),
@@ -2018,6 +2030,7 @@ app.get('/api/destinations', (req, res) => {
     const seen = new Set();
 
     (db.posts || []).forEach(post => {
+      if(req.query.planner==='1'&&require('./trust').reason(post))return;
       const dest = cleanLocationName(post.location);
       if (!dest) return;
       const key = dest.toLowerCase();

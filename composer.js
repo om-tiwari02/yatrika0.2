@@ -6,7 +6,8 @@ const composer = (() => {
     b.type='button'; b.className='tool'; b.textContent=label; b.onclick=fn; return b;
   };
   const limits='8 items · 20 MB per photo · 15 MB per video and combined upload';
-  let items=[], index=0, revision=0, draftKey, form, timer, model={}, gps, busy=false;
+  let items=[], index=0, revision=0, draftKey, form, timer, model={}, gps, busy=false, submissionId;
+  function newId(){return crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');}
   const dismissed=new Set();
   function fail(message) {
     el('mediaErrorMsg').textContent=message;
@@ -248,14 +249,17 @@ const composer = (() => {
   }
   function publish(payload){
     return new Promise((resolve,reject)=>{
+      payload.client_id=submissionId ||= newId();
       const xhr=new XMLHttpRequest(),bar=el('uploadProgress'),cancel=el('abortPost'),note=el('uploadResult');
       xhr.open('POST',window.yatrikaApi+'/posts');xhr.timeout=90000;
       xhr.setRequestHeader('Authorization','Bearer '+getAuthToken());xhr.setRequestHeader('Content-Type','application/json');
       xhr.responseType='json';bar.hidden=cancel.hidden=false;bar.value=0;note.textContent='Uploading…';
       el('wizardPrevBtn').disabled=true;
+      el('wizardCancelBtn').disabled=el('closeCreateModal').disabled=true;
       cancel.onclick=()=>xhr.abort();
       xhr.upload.onprogress=e=>{if(e.lengthComputable)bar.value=Math.round(e.loaded/e.total*100);};
       xhr.onloadend=()=>{
+        el('wizardCancelBtn').disabled=el('closeCreateModal').disabled=false;
         bar.hidden=cancel.hidden=true;el('wizardPrevBtn').disabled=false;
         if(xhr.status>=200&&xhr.status<300&&xhr.response?.id){note.textContent='';resolve(xhr.response);}
         else{note.textContent=xhr.response?.error||'Upload stopped. Your draft is here. Press Share Spot to retry.';reject(Error(note.textContent));}
@@ -280,9 +284,9 @@ const composer = (() => {
     }));
   }
   function clear(){
-    unlink();++suggestionId;dismissed.clear();el('postReview').replaceChildren();
+    submissionId=null;unlink();++suggestionId;dismissed.clear();el('postReview').replaceChildren();
     el('pinMap').replaceChildren();el('places').replaceChildren();
     try{localStorage.removeItem(draftKey);}catch{}
   }
-  return {init,step,pick,publish,clear,unlink,pin,story,fields:()=>({hotel_price:value('HotelPrice'),tags:value('Tags'),category:value('Category')})};
+  return {init,step,pick,publish,clear,unlink,pin,story,storyPhoto:file=>encode({file,ratio:9/16,angle:0}),fields:()=>({hotel_price:value('HotelPrice'),tags:value('Tags'),category:value('Category')})};
 })();

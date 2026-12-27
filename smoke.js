@@ -95,7 +95,8 @@ async function fixture() {
     assert.equal(user.id, loggedIn.id);
     return loggedIn;
   }
-  return { origin, server, signup, api, mail, provider, count: () => count,
+  return { origin, server, signup, api, mail, provider,reconnect:connectMongoStore,
+    backup:()=>JSON.parse(gunzipSync([...buckets.get('yatrika_backups').values()][0].bytes)),count: () => count,
     failNext: () => { failWrite = true; }, db: () => JSON.parse(gunzipSync(files.get(current.fileId).bytes)) };
 }
 module.exports = fixture;
@@ -110,6 +111,8 @@ async function smoke() {
     await api('posts/saved', undefined, null, 401);
     const media = 'https://example.invalid/photo.jpg';
     const post = await api('posts', { location: 'Jaipur — 26.9, 75.8', media, carousel_media: [media, media + '?2'] }, a.token);
+    await f.reconnect();assert.deepEqual(f.backup(),db());await f.reconnect();
+    console.log('PASS snapshot backup, reread + restart with isolated GridFS');
     const url = 'posts/' + post.id;
     const feed = await api('posts');
     assert.equal(feed[0].carousel_media.length, 2);
@@ -176,6 +179,9 @@ async function smoke() {
     console.log('PASS business owner checks, verification, prices and phone validation');
     await api('sos/trigger', {coordinates:{lat:26,lng:75},dangerScore:80,username:'wrong'}, b.token);
     assert.equal(db().sos_alerts[0].username, 'second');
+    const repeated={client_id:'offline-retry',dangerScore:90};
+    await api('sos/trigger',repeated,a.token);await api('sos/trigger',repeated,a.token);
+    assert.equal(db().sos_alerts.length,2);
     f.failNext();
     await api(url + '/like', {}, b.token, 503);
     assert.equal((await api('posts')).find(p=>p.id===post.id).likes, 1);
