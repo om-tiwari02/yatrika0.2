@@ -9,9 +9,11 @@ const { Writable, Readable } = require('node:stream');
 const { randomUUID } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
 
-async function fixture() {
+async function fixture(options={}) {
   const env = { SESSION_SECRET: randomUUID(), MONGODB_URI: 'memory', GMAIL_USER: 'test@example.invalid',
     GMAIL_APP_PASSWORD: randomUUID(), GROQ_API_KEY: randomUUID() };
+  if(options.testWorker)env.MODEL_SERVICE_URL=options.testWorker;
+  if(options.groqKey){env.GROQ_API_KEY=options.groqKey;env.ENABLE_WHISPER='true';}
   const mail = new Map(), files = new Map();
   let current, failWrite = false;
   const state = {
@@ -45,9 +47,11 @@ async function fixture() {
     async delete(id){this.data.delete(id)}
   }
   const provider = {status:200,calls:0,plan:{itinerary:[{day:1,activities:[{ref:0,time:'09:00'}]}]}};
-  async function mockFetch(url,options) {
+  async function mockFetch(url,optionsForFetch) {
+    if(options.testWorker&&url.startsWith(options.testWorker+'/'))return fetch(url,optionsForFetch);
+    if(env.ENABLE_WHISPER==='true'&&url.startsWith('https://api.groq.com/'))return fetch(url,optionsForFetch);
     provider.calls++;
-    provider.last=options?.body;
+    provider.last=optionsForFetch?.body;
     assert(url.startsWith('https://api.groq.com/'));
     if (url.endsWith('/models')) return Response.json({ data: [{ id: 'openai/gpt-oss-20b' }] });
     return Response.json({ choices: [{ message: { content: JSON.stringify(provider.plan) } }] }, { status: provider.status });
@@ -77,7 +81,7 @@ async function fixture() {
   async function api(route, body, token, status = 200, method = body ? 'POST' : 'GET') {
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
-    const result = await fetch(origin + '/api/' + route, { method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
+    const result = await fetch(origin + '/api/' + route, { method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(options.testWorker?100000:5000) });
     assert.equal(result.status, status, method + ' ' + route + ' returned ' + result.status);
     count++;
     return result.json();

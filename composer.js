@@ -123,7 +123,7 @@ const composer = (() => {
       box.append(row);
     }
   }
-  let suggestionId=0;
+  let suggestionId=0,warmed=false;
   function suggest(){
     const id=++suggestionId;
     const file=items[0]?.file;
@@ -136,13 +136,14 @@ const composer = (() => {
     clearTimeout(timer);
     timer=setTimeout(async()=>{
       if(!window.modelEnabled)return;
+      el('suggestStatus').textContent='Looking for tags and places. You can continue now.';
       const photo=items[0]?.src;
       try{
-        const result=await api('/suggest',{method:'POST',signal:AbortSignal.timeout(6500),body:JSON.stringify({
+        const result=await api('/suggest',{method:'POST',signal:AbortSignal.timeout(80000),body:JSON.stringify({
           caption:value('Description'),photo:photo?.startsWith('data:image')?photo:null
         })});
-        if(id===suggestionId){model=result;chips();}
-      }catch{/* Local suggestions remain available. */}
+        if(id===suggestionId){model=result;chips();el('suggestStatus').textContent='';}
+      }catch{if(id===suggestionId)el('suggestStatus').textContent='Using text suggestions only.';}
     },650);
   }
   function pin(lat,lon,name=''){
@@ -176,6 +177,15 @@ const composer = (() => {
     }catch{box.textContent='No map result. You can still use a typed place.';}
     finally{setTimeout(()=>el('searchPin').disabled=false,1100);}
   }
+  async function warm(){
+    if(warmed||!getAuthToken())return;
+    try{
+      const info=await api('/capabilities');
+      if(!info.models)return;
+      window.modelEnabled=true;warmed=true;
+      await api('/models/warm',{method:'POST',body:'{}'});
+    }catch{warmed=false;}
+  }
   function init(){
     form=el('createPostForm');draftKey='spot-draft-'+currentUser.id;
     api('/capabilities').then(c=>{window.modelEnabled=c.models;window.whisperEnabled=c.voice;}).catch(()=>{});
@@ -190,7 +200,7 @@ const composer = (() => {
     el('mediaSize').after(button('Use camera',()=>el('cameraFile').click()));
     el('photoTools').append(...['Original','4∶5','1∶1','Rotate'].map((name,i)=>button(name,()=>adjust([0,0.8,1,-1][i]))));
     show();
-    caption.insertAdjacentHTML('beforeend','<output id="chars"></output><p id="draftNote">Text saved on this device. Reselect files after refreshing.</p><div id="ideas"></div><label>Tags<input id="postTags" maxlength="300" class="glass-input"></label><label>Category<input id="postCategory" maxlength="80" class="glass-input"></label>');
+    caption.insertAdjacentHTML('beforeend','<output id="chars"></output><p id="draftNote">Text saved on this device. Reselect files after refreshing.</p><p id="suggestStatus" role="status"></p><div id="ideas"></div><label>Tags<input id="postTags" maxlength="300" class="glass-input"></label><label>Category<input id="postCategory" maxlength="80" class="glass-input"></label>');
     el('postHotelName').insertAdjacentHTML('afterend','<input id="postHotelPrice" maxlength="120" class="glass-input" placeholder="Stay price (₹)" aria-label="Stay price in rupees">');
     loc.insertAdjacentHTML('beforeend','<button class="tool" type="button" id="searchPin">Search or pin coordinates</button><div id="places"></div><div id="pinMap"></div><small>Enter a place or latitude, longitude. Tap the map to move the pin. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></small>');
     el('searchPin').onclick=search;
@@ -284,9 +294,9 @@ const composer = (() => {
     }));
   }
   function clear(){
-    submissionId=null;unlink();++suggestionId;dismissed.clear();el('postReview').replaceChildren();
+    submissionId=null;unlink();++suggestionId;clearTimeout(timer);el('suggestStatus').textContent='';dismissed.clear();el('postReview').replaceChildren();
     el('pinMap').replaceChildren();el('places').replaceChildren();
     try{localStorage.removeItem(draftKey);}catch{}
   }
-  return {init,step,pick,publish,clear,unlink,pin,story,storyPhoto:file=>encode({file,ratio:9/16,angle:0}),fields:()=>({hotel_price:value('HotelPrice'),tags:value('Tags'),category:value('Category')})};
+  return {init,warm,step,pick,publish,clear,unlink,pin,story,storyPhoto:file=>encode({file,ratio:9/16,angle:0}),fields:()=>({hotel_price:value('HotelPrice'),tags:value('Tags'),category:value('Category')})};
 })();

@@ -28,7 +28,7 @@ function coordinatesToHeatmapPoint(post, lat, lon) {
 
 const trust=require('./trust');
 const {topics,confirm}=require('./advisories');
-async function generatePlaceAnalytics(location,db,request=fetch,env=process.env){
+async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,advisory=()=>null){
   const query=location.trim(), excluded={},flags=[],heatmapPoints=[],groups=new Map();
   const halfLife=+env.RECENCY_HALF_LIFE_DAYS>0?+env.RECENCY_HALF_LIFE_DAYS:7;
   let count=0,unknown=0;
@@ -51,7 +51,8 @@ async function generatePlaceAnalytics(location,db,request=fetch,env=process.env)
     if(point)heatmapPoints.push({...point,intensity:weight});
     const text=[p.description,p.hotel_feedback,p.route_desc,p.food_feedback].filter(Boolean).join(' ');
     for(const [category,re] of Object.entries(topics)){
-      const sentence=text.split(/[.!?\n।]+/).find(s=>re.test(s)&&!/\b(no|without|not|cleared|resolved|avoided)\b/i.test(s));
+      const phrase=advisory(p,category);
+      const sentence=[...(phrase&&text.includes(phrase)?[phrase]:[]),...text.split(/[.!?\n।]+/)].find(s=>re.test(s)&&!/\b(no|without|not|cleared|resolved|avoided)\b/i.test(s));
       if(!sentence)continue;
       const flag={id:'post-'+p.id+'-'+category,postId:p.id,category,title:category+' · @'+p.username,
         message:sentence.trim().slice(0,500),urgency:category==='safety'?'high':'warning',

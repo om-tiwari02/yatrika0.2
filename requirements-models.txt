@@ -1,0 +1,8 @@
+# Python 3.12. Install the CPU wheels for torch and torchvision first.
+torch==2.8.0
+torchvision==0.23.0
+pillow==13.0.0
+transformers==4.57.6
+ultralytics==8.4.262
+spacy==3.8.21
+https://github.com/explosion/spacy-models/releases/download/xx_ent_wiki_sm-3.8.0/xx_ent_wiki_sm-3.8.0-py3-none-any.whl

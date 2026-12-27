@@ -217,7 +217,7 @@ app.use('/api', (req, res, next) => {
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/auth/login','/auth/signup','/messages','/messages/delivered','/suggest','/voice','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/auth/login','/auth/signup','/messages','/messages/delivered','/models/warm','/suggest','/voice','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -499,17 +499,31 @@ function publicUser(user, db) {
 // AI Content Integrity Engine
 const aiIntegrity = require('./aiIntegrityService');
 const inference=require('./inference')(process.env,fetch);
-const voiceEnabled=process.env.ENABLE_WHISPER==='true'&&!!process.env.GROQ_API_KEY;
+const localModels=require('./localModels');
+const useLocal=!!require.main&&require.main===module&&!process.env.MODEL_SERVICE_URL&&process.env.LOCAL_MODELS!=='false'&&localModels.installed();
+let worker;
+function startModels(){
+  if(!useLocal)return;
+  worker=localModels.start();
+  worker.ready.then(origin=>inference.configure(origin)).catch(()=>console.warn('Local models unavailable. Using text rules.'));
+  worker.child.once('exit',()=>inference.configure(null));
+}
+const voiceEnabled=(process.env.ENABLE_WHISPER==='true'||(useLocal&&!process.env.ENABLE_WHISPER))&&!!process.env.GROQ_API_KEY;
 app.get('/api/capabilities',(req,res)=>res.json({models:inference.enabled,voice:voiceEnabled}));
+app.get('/api/models/health',async(req,res)=>res.json({...await inference.health(),voice:voiceEnabled}));
+app.post('/api/models/warm',createRateLimiter('warm',6,60000,r=>r.authUser.id),async(req,res)=>{
+  await inference.warm();
+  res.json({enabled:inference.enabled});
+});
 app.post('/api/suggest',createRateLimiter('suggest',30,60000,r=>r.authUser.id),async(req,res)=>{
   const {caption,photo}=req.body;
   if(typeof caption!=='string'||caption.length>5000||
     (photo&&(!String(photo).startsWith('data:image/')||!inspectMediaSource(photo))))return res.status(400).json({error:'Invalid suggestion input.'});
-  res.json(inference.suggestions(await inference.analyze({caption,photo},5500),caption));
+  res.json(inference.suggestions(await inference.analyze({caption,photo},75000),caption));
 });
 app.post('/api/voice',createRateLimiter('voice',20,60000,r=>r.authUser.id),async(req,res)=>{
   const match=voiceEnabled&&typeof req.body.audio==='string'&&req.body.audio.length<1500000&&
-    /^data:audio\/(webm|mp4|ogg)(?:;codecs=[\w.-]+)?;base64,([\w+/]+=*)$/i.exec(req.body.audio);
+    /^data:audio\/(webm|mp4|ogg|wav)(?:;codecs=[\w.-]+)?;base64,([\w+/]+=*)$/i.exec(req.body.audio);
   if(!match)return res.status(400).json({error:'Voice transcription unavailable.'});
   const body=new FormData();
   body.append('file',new Blob([Buffer.from(match[2],'base64')],{type:'audio/'+match[1]}),'voice.'+match[1]);
@@ -524,8 +538,17 @@ app.post('/api/voice',createRateLimiter('voice',20,60000,r=>r.authUser.id),async
 function enrich(saved,post,media){
   if(!inference.enabled)return;
   saved.then(async()=>{
+    // Caption edits keep their GridFS link. Read only this app's stored image.
+    const local=/^\/api\/media\/([0-9a-f]{64}\.(?:jpeg|png|webp))$/.exec(media);
+    if(local){
+      const [file]=await mediaBucket.find({filename:local[1]}).limit(1).toArray();
+      if(file&&file.length<=16*1024*1024){
+        const bytes=await streamToBuffer(mediaBucket.openDownloadStream(file._id));
+        media='data:'+file.metadata.mime+';base64,'+bytes.toString('base64');
+      }
+    }
     const signals=await inference.analyze({caption:post.description,place:post.location,
-      photo:media?.startsWith('data:image/')?media:null},20000);
+      photo:media?.startsWith('data:image/')?media:null},90000);
     if(!Object.keys(signals).length)return;
     await queuedMutation(async()=>{
       const db=readDB(),row=db.posts.find(p=>p.id===post.id);
@@ -1425,6 +1448,15 @@ app.post('/api/posts/:id/like', (req, res) => {
   }
 });
 
+function flagPromotion(db,matched,userId){
+  for(const c of matched)c.promotion_signal=true;
+  for(const p of db.posts){
+    if(p.user_id===userId&&matched.some(c=>c.post_id===p.id)){
+      p.promotion_status='Repeated promotional comments';p.promotion_reason='Repeated offers in author comments';
+    }
+  }
+}
+
 app.post('/api/posts/:id/comment', (req, res) => {
   const id = parseInt(req.params.id);
   const { username, text, user_id, avatar } = req.body;
@@ -1450,15 +1482,20 @@ app.post('/api/posts/:id/comment', (req, res) => {
   };
   db.comments.push(comment);
   const repeated=db.comments.filter(c=>c.user_id===user_id&&c.text.toLowerCase()===comment.text.toLowerCase());
-  if(new Set(repeated.map(c=>c.post_id)).size>=3&&/book now|discount|promo code|buy now|छूट/i.test(comment.text)){
-    for(const c of repeated)c.promotion_signal=true;
-    for(const p of db.posts){
-      if(p.user_id===user_id&&repeated.some(c=>c.post_id===p.id)){
-        p.promotion_status='Repeated promotional comments';p.promotion_reason='Repeated offers in author comments';
-      }
-    }
-  }
-  writeDB(db);
+  const promo=/book now|discount|promo code|buy now|छूट/i.test(comment.text);
+  if(promo&&new Set(repeated.map(c=>c.post_id)).size>=3)flagPromotion(db,repeated,user_id);
+  const saved=writeDB(db);
+  if(promo&&inference.enabled)saved.then(async()=>{
+    const result=await inference.analyze({caption:comment.text},75000);
+    await queuedMutation(async()=>{
+      const current=readDB();
+      if(!current.comments.some(c=>c.id===comment.id))return;
+      const matched=inference.commentSignal(comment,result,current);
+      if(!matched.length)return;
+      flagPromotion(current,matched,user_id);
+      await writeDB(current);
+    });
+  }).catch(()=>{});
 
   res.json(comment);
 });
@@ -1547,7 +1584,7 @@ app.post('/api/dashboard/analyze-place', async (req, res) => {
     const { location } = req.body;
     if (!boundedField(req.body,'location',200)) return res.status(400).json({error:'Invalid location.'});
     const db = readDB();
-    const analytics = await dashboardService.generatePlaceAnalytics(location, db,fetch,process.env);
+    const analytics = await dashboardService.generatePlaceAnalytics(location, db,fetch,process.env,inference.advisory);
     res.json(analytics);
   } catch (err) {
     console.error('Error in /api/dashboard/analyze-place:', err);
@@ -2075,7 +2112,9 @@ async function startServer() {
       console.log(`Persistent storage: MongoDB (${mongoDb.databaseName})`);
     });
     live.attach(server);
+    startModels();
     const shutdown = async () => {
+      worker?.stop();
       server.close();
       if (mongoClient) await mongoClient.close();
     };

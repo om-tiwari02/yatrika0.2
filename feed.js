@@ -2046,6 +2046,7 @@ function initCreatePostWizard() {
 }
 
 function openCreateModal() {
+  composer.warm();
   currentWizardStep = 1;
   updateWizardSteps();
   const modal = document.getElementById('createPostModal');
