@@ -145,6 +145,13 @@ async function smoke() {
     const analytics = await api('dashboard/analyze-place', {location:'Jaipur'});
     assert.equal(analytics.trafficIndex, null);
     assert.equal(analytics.heatmapPoints.length, 1);
+    const overview=await api('dashboard/analyze-place',{scope:'all',days:1});
+    assert.deepEqual(overview.destinations,[{name:'Jaipur',count:1}]);
+    assert.equal(overview.uploads[0].id,post.id);
+    assert.equal(overview.uploads[0].photo,null);
+    assert.equal(overview.crowdIndex,null);
+    await api('dashboard/analyze-place',{scope:'all',days:-1},null,400);
+    await api('dashboard/analyze-place',{},null,400);
     const dashboard=require('./dashboardService');
     const now=new Date().toISOString();
     const report={id:100,location:'Pune',description:'Road closed',created_at:now};
@@ -152,6 +159,14 @@ async function smoke() {
     const headlines=async()=>({ok:true,json:async()=>({articles:[{title:'Road closed in Pune',url:'https://example.invalid/news',seendate:now}]})});
     const checked=await dashboard.generatePlaceAnalytics('Pune',{posts},headlines);
     assert.equal(checked.userPostsCount,1);
+    assert.deepEqual(checked.uploads.map(u=>u.id),[100]);
+    const history=[report,{...report,id:104,description:'Museum',location:'Mumbai',created_at:new Date(Date.now()-8*86400000).toISOString()}];
+    const recent=await dashboard.generatePlaceAnalytics('',{posts:history},headlines,{},()=>null,{overview:true,days:7});
+    assert.equal(recent.destinations.length,2);
+    assert.equal(recent.places.length,1);
+    assert.equal(recent.uploads.length,1);
+    assert.equal(recent.heatmapPoints.length,0);
+    console.log('PASS dashboard overview, date range and source filtering');
     assert.equal(checked.notifications[0].status,'Confirmed by news');
     assert.equal(checked.notifications[0].news.time,now);
     const unmatched=await dashboard.generatePlaceAnalytics('Surat',{posts:[{...report,location:'Surat'}]},headlines);

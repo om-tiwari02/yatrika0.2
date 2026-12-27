@@ -6,7 +6,7 @@ const INDIA_BOUNDS = { minLon: 68, maxLon: 97, minLat: 8, maxLat: 37 };
 
 // Map a post's stored coordinates onto the India heatmap canvas.
 function coordinatesToHeatmapPoint(post, lat, lon) {
-  if (lat < INDIA_BOUNDS.minLat || lat > INDIA_BOUNDS.maxLat ||
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < INDIA_BOUNDS.minLat || lat > INDIA_BOUNDS.maxLat ||
       lon < INDIA_BOUNDS.minLon || lon > INDIA_BOUNDS.maxLon) return null;
   const x = ((lon - INDIA_BOUNDS.minLon) / (INDIA_BOUNDS.maxLon - INDIA_BOUNDS.minLon)) * 100;
   const y = ((INDIA_BOUNDS.maxLat - lat) / (INDIA_BOUNDS.maxLat - INDIA_BOUNDS.minLat)) * 100;
@@ -19,7 +19,7 @@ function coordinatesToHeatmapPoint(post, lat, lon) {
     intensity: 0.5,
     type: 'community',
     title: `Community upload by @${post.username}`,
-    detail: post.description || 'Traveler upload from the community.',
+    detail: String(post.description || post.location).slice(0,140),
     username: post.username,
     created_at: post.created_at || null
   };
@@ -28,21 +28,33 @@ function coordinatesToHeatmapPoint(post, lat, lon) {
 
 const trust=require('./trust');
 const {topics,confirm}=require('./advisories');
-async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,advisory=()=>null){
+async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,advisory=()=>null,{overview=false,days=0}={}){
   const query=location.trim(), excluded={},flags=[],heatmapPoints=[],groups=new Map();
   const halfLife=+env.RECENCY_HALF_LIFE_DAYS>0?+env.RECENCY_HALF_LIFE_DAYS:7;
-  let count=0,unknown=0;
-  const lookups=new Set();
+  const now=Date.now(), threshold=Number(env.TRUST_MIN_SCORE||60);
+  const destinations=new Map(), uploads=[], lookups=new Set();
+  let unknown=0;
   for(const p of db.posts){
-    if(!trust.matches(p,query))continue;
-    const reason=trust.reason(p,Number(env.TRUST_MIN_SCORE||60));
-    if(reason){excluded[reason]=(excluded[reason]||0)+1;continue;}
-    count++;
-    if(p.ai_trust_score==null)unknown++;
-    const age=(Date.now()-Date.parse(p.created_at))/86400000;
-    const weight=Number.isFinite(age)&&age>=0?2**(-age/halfLife):null;
-    const place=String(p.location||'').split(/[,—]/)[0].trim()||query;
+    const place=trust.placeName(p.location);
+    if(!place)continue;
     const key=place.toLowerCase();
+    const reason=trust.reason(p,threshold);
+    if(!reason&&!/^https?:\/\//i.test(place)){
+      const option=destinations.get(key)||{name:place,count:0};
+      option.count++;
+      destinations.set(key,option);
+    }
+    if(!overview&&!trust.matches(p,query))continue;
+    const age=(now-Date.parse(p.created_at))/86400000;
+    if(days&&!(age>=0&&age<=days))continue;
+    if(reason){excluded[reason]=(excluded[reason]||0)+1;continue;}
+    if(p.ai_trust_score==null)unknown++;
+    const photo=[p.media,...(Array.isArray(p.carousel_media)?p.carousel_media:[])].find(
+      url=>typeof url==='string'&&/^\/api\/media\/[a-f0-9]{64}\.(?:jpe?g|png|webp)$/i.test(url));
+    uploads.push({id:p.id, place, username:p.username, created_at:p.created_at||null,
+      excerpt:String(p.description||p.must_visit_name||p.route_desc||p.hotel_feedback||'').slice(0,240),
+      photo:photo||null});
+    const weight=Number.isFinite(age)&&age>=0?2**(-age/halfLife):null;
     const group=groups.get(key)||{place,count:0,weight:null};
     group.count++;if(weight!=null)group.weight=(group.weight||0)+weight;groups.set(key,group);
     const match=String(p.location).match(/(?:^|[^\d.])(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)(?=$|[^\d.])/);
@@ -60,14 +72,18 @@ async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,
         timestamp:Number.isFinite(age)?new Date(p.created_at).toLocaleDateString():'Date unknown'};
       if(lookups.size<8||lookups.has(key)){
         lookups.add(key);
-        flags.push(confirm(flag,place,point?coords:null,request).then(check=>({...flag,...check})));
+        flags.push(confirm(flag,place.split(',')[0],point?coords:null,request).then(check=>({...flag,...check})));
       }else flags.push({...flag,status:'Unverified'});
     }
   }
   const notifications=await Promise.all(flags);
   notifications.sort((a,b)=>(b.weight||0)-(a.weight||0));
-  return {locationName:query,safetyIndex:null,trafficIndex:null,crowdIndex:null,infraRating:null,bestHours:null,
-    avoidHours:null,heatmapPoints,notifications,userPostsCount:count,dataSource:'community_posts',
-    excluded,unknown,places:[...groups.values()],halfLife};
+  const byCount=(a,b)=>b.count-a.count;
+  uploads.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+  return {locationName:overview?'All destinations':query,overview,days,
+    destinations:[...destinations.values()].sort(byCount),uploads:uploads.slice(0,60),
+    safetyIndex:null,trafficIndex:null,crowdIndex:null,infraRating:null,bestHours:null,
+    avoidHours:null,heatmapPoints,notifications,userPostsCount:uploads.length,dataSource:'community_posts',
+    excluded,unknown,places:[...groups.values()].sort(byCount),halfLife};
 }
 module.exports={generatePlaceAnalytics};

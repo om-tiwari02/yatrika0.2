@@ -1581,10 +1581,13 @@ const dashboardService = require('./dashboardService');
 
 app.post('/api/dashboard/analyze-place', async (req, res) => {
   try {
-    const { location } = req.body;
-    if (!boundedField(req.body,'location',200)) return res.status(400).json({error:'Invalid location.'});
-    const db = readDB();
-    const analytics = await dashboardService.generatePlaceAnalytics(location, db,fetch,process.env,inference.advisory);
+    const { location, scope, days = 0 } = req.body || {};
+    const overview = scope === 'all';
+    if (!overview && !boundedField(req.body,'location',200)) return res.status(400).json({error:'Invalid location.'});
+    if (![0,1,7,30].includes(days)) return res.status(400).json({error:'Invalid report period.'});
+    const analytics = await dashboardService.generatePlaceAnalytics(
+      overview ? '' : location, readDB(), fetch, process.env, inference.advisory, {overview, days}
+    );
     res.json(analytics);
   } catch (err) {
     console.error('Error in /api/dashboard/analyze-place:', err);

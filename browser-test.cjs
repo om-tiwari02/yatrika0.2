@@ -75,8 +75,21 @@ async function run(){
  assert.equal(f.db().messages.length,2);await shot(other,'chat');
  console.log('PASS 2 WebSocket clients, read receipt, offline queue + reconnect, 2 unique messages');
  const dash=await page(alice,'dashboard');
- await dash.evaluate(()=>loadPlaceAnalytics('Khajuraho'));
- await dash.waitForSelector('#placeGroups article');await shot(dash,'dashboard-result');
+ await dash.waitForSelector('#placeGroups article');
+ assert.equal(await dash.innerText('#dashboardPlaceTitle'),'All destinations');
+ assert(await dash.locator('#uploadList a').count()>0);
+ await dash.fill('#placeSearchInput','NoMatchingDestination');
+ await dash.press('#placeSearchInput','Enter');
+ await dash.waitForFunction(()=>document.querySelector('#dashStatus').textContent.includes('No posts'));
+ assert.equal(await dash.locator('#uploadList a').count(),0);
+ await dash.fill('#placeSearchInput','Khajuraho');
+ await dash.click('#searchPlaceBtn');
+ await dash.waitForSelector('#placeGroups article');
+ await dash.selectOption('#range','7');
+ await dash.waitForSelector('#uploadList a');
+ assert.equal(await dash.innerText('#dashboardPlaceTitle'),'Khajuraho');
+ assert((await dash.locator('#uploadList a').first().getAttribute('href')).startsWith('feed.html#post-'));
+ await shot(dash,'dashboard-result');
  console.log('PASS dashboard community grouping');
  const safety=await page(alice);
  await safety.evaluate(()=>{
@@ -166,7 +179,24 @@ async function run(){
  });
  assert.deepEqual(result,[true,206,16,320]);
  console.log('PASS WebM preview, upload retry de-duplication, byte range + playable video');
- // Additional flows
+ const report=await f.api('posts',{location:'Jaipur — 26.9, 75.8',description:'Road closed. Heavy rain.',media:'https://example.invalid/test.jpg'},alice.token);
+ await dash.route('**/api/dashboard/analyze-place',route=>route.fulfill({status:503,body:''}),{times:1});
+ await dash.evaluate(()=>loadPlaceAnalytics('Jaipur'));
+ assert(await dash.isVisible('#retry'));
+ assert(!await dash.isVisible('#dashResults'));
+ await dash.click('#retry');
+ await dash.waitForSelector('#heatmapOverlay a');
+ assert.equal(await dash.getAttribute('#heatmapOverlay a','href'),'feed.html#post-'+report.id);
+ assert.equal(await dash.locator('#reports tr').count(),2);
+ await dash.click('button[data-cat="traffic"]');
+ assert.equal(await dash.locator('#reports tr').count(),1);
+ assert((await dash.innerText('#notificationsList')).includes('Road closed'));
+ await dash.click('button[data-cat="all"]');
+ await dash.click('#sortReports th:nth-child(2) button');
+ assert.equal(await dash.getAttribute('#sortReports th:nth-child(2)','aria-sort'),'ascending');
+ await dash.click('#uploadList a');
+ await dash.waitForSelector('#post-'+report.id+'.highlight-pulse');
+ console.log('PASS dashboard retry, map pin, filters, sort and linked post');
  assert.deepEqual(errors,[]);
  }finally{await browser.close();f.server.close();}
 }
