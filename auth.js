@@ -1,4 +1,6 @@
 const authApiUrl = window.yatrikaApi;
+const afterSignIn = new URLSearchParams(location.search).get('next') === 'businesses'
+  ? 'businesses.html?register=1' : 'feed.html';
 
 let pendingUserSession = null;
 let pendingSignupPayload = null;
@@ -279,7 +281,7 @@ function initFormSubmissions() {
         const data = await res.json();
         if (res.ok) {
           persistClientSession(data);
-          window.location.href = 'feed.html';
+          window.location.href = afterSignIn;
         } else {
           const errText = data.error || 'Invalid username or password.';
           if (loginErrorMsg) {
@@ -369,7 +371,7 @@ function initFormSubmissions() {
         pendingSignupPayload = null;
         persistClientSession(data);
         if (isPro) openProVerificationModal();
-        else window.location.href = 'feed.html';
+        else window.location.href = afterSignIn;
       } catch (err) {
         if (signUpErrorMsg) {
           signUpErrorMsg.textContent = err.message || 'Could not complete signup. Please try again.';
@@ -457,7 +459,7 @@ function setupProVerifyModal() {
   closeBtn.onclick = () => {
     number.value = '';
     modal.classList.add('hidden');
-    location.href = 'feed.html';
+    location.href = afterSignIn;
   };
   form.onsubmit = async event => {
     event.preventDefault();
@@ -493,5 +495,5 @@ function setupProVerifyModal() {
       button.textContent = 'Run demo scan and link profile';
     }
   };
-  if (finishBtn) finishBtn.onclick = () => { window.location.href = 'feed.html'; };
+  if (finishBtn) finishBtn.onclick = () => { window.location.href = afterSignIn; };
 }

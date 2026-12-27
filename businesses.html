@@ -314,6 +314,11 @@
       input.value=selected;
       if(input.selectedIndex<0)input.selectedIndex=0;
     }
+    function resetFilters(){
+      for(const id of ['bizSearchInput','minPrice','maxPrice','bizLocationSelect'])document.getElementById(id).value='';
+      document.getElementById('sortBiz').value='new';
+      document.querySelector('.cat-tab[data-cat="all"]').click();
+    }
     async function loadBusinesses() {
       try {
         const res = await fetch(`${API_BASE}/businesses`);
@@ -337,12 +342,16 @@
       for(const id of ['bizSearchInput','minPrice','maxPrice','sortBiz'])url.searchParams.set(id,document.getElementById(id).value);
       url.searchParams.set('category',activeCategory);url.searchParams.set('location',document.getElementById('bizLocationSelect').value);
       history.replaceState(null,'',url);
+      if(!allBusinesses.length){
+        grid.innerHTML='<p class="col-span-full py-16 text-center">No businesses have been listed yet.</p>';
+        return;
+      }
       if(min&&max&&+max<+min){grid.textContent='Maximum must be at least the minimum.';return;}
       const price=b=>b.price_min??Number(String(b.price_range).replaceAll(',','').match(/\d+(?:\.\d+)?/)?.[0]);
       const filtered = allBusinesses.filter(b => {
         if((min||max)&&(!Number.isFinite(price(b))||(min&&(b.price_max??price(b))<+min)||(max&&price(b)>+max)))return false;
         // Category match
-        if (activeCategory !== 'all' && String(b.category || '').toLowerCase() !== activeCategory) {
+        if (activeCategory !== 'all' && (b.category === 'hotel' ? 'travel' : String(b.category || '').toLowerCase()) !== activeCategory) {
           return false;
         }
 
@@ -370,19 +379,22 @@
         return (price(a)-price(b))*(sort==='low'?1:-1);
       });
       if (filtered.length === 0) {
-        grid.innerHTML = '<div class="col-span-full py-16 text-center text-[#fdf1e1]/60"><p class="text-base mb-2">No businesses match your filters.</p><p class="text-xs">Be the first to register a service for this category!</p></div>';
+        grid.innerHTML = '<div class="col-span-full py-16 text-center text-[#fdf1e1]/60"><p class="text-base mb-2">No businesses match your filters.</p><button class="tool">Clear filters</button></div>';
+        grid.querySelector('button').onclick=resetFilters;
         return;
       }
 
       filtered.forEach(b => {
         const card = document.createElement('div');
         card.className = 'glass-card rounded-2xl overflow-hidden glass-card-hover flex flex-col justify-between border border-white/10';
+        card.dataset.listingId=b.id;
         const imageUrl = safeImageUrl(b.image);
         const websiteUrl = safeHttpUrl(b.website);
         const whatsappNumber = phoneDigits(b.phone);
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name || ''} ${b.location || ''}`)}`;
 
         const categoryIcons = {
+          hotel: 'Travel & Stay',
           travel: 'Travel & Stay',
           transport: 'Transport & Rental',
           tours: 'Guided Tour',
@@ -493,6 +505,10 @@
       const form = document.getElementById('addBusinessForm');
 
       const openModal=()=>{
+        if(!window.getAuthToken()){
+          location.href='auth.html?mode=login&next=businesses';
+          return;
+        }
         editing=null;form.reset();modal.querySelector('h3').textContent='Register your business';
         document.getElementById('submitBusinessBtn').textContent='Publish listing';
         modal.classList.remove('hidden');
@@ -506,10 +522,20 @@
       };
       const closeModal = () => modal.classList.add('hidden');
 
+      if(!window.getAuthToken()){
+        if(openBtn1)openBtn1.textContent='Sign in to list';
+        if(openBtn2)openBtn2.textContent='Sign in to list your business';
+      }
       if (openBtn1) openBtn1.onclick = openModal;
       if (openBtn2) openBtn2.onclick = openModal;
       closeBtn.onclick = closeModal;
       cancelBtn.onclick = closeModal;
+      if(window.getAuthToken()&&new URLSearchParams(location.search).get('register')==='1'){
+        const url=new URL(location.href);
+        url.searchParams.delete('register');
+        history.replaceState(null,'',url);
+        openModal();
+      }
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -542,16 +568,19 @@
           if(!res.ok)throw Error(newBiz.error||'Could not save listing');
           allBusinesses=[newBiz,...allBusinesses.filter(b=>b.id!==newBiz.id)];locations();
           renderBusinessesGrid();
+          const shown=()=>[...document.querySelectorAll('#businessesGrid [data-listing-id]')].find(card=>card.dataset.listingId===String(newBiz.id));
+          if(!shown())resetFilters();
 
           form.reset();
           closeModal();
+          shown()?.scrollIntoView({block:'center'});
           alert('Listing saved.');
 
         } catch (err) {
           alert('Error registering business: ' + err.message);
         } finally {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Publish Listing';
+          submitBtn.textContent = editing ? 'Save changes' : 'Publish listing';
         }
       });
     }
