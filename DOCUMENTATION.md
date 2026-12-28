@@ -126,9 +126,9 @@ Safety Mode needs an active browser and sensor permissions. Detection can miss d
 - Cancel to discard the current trigger. Turning Safety Mode off stops the microphone, timers, motion listeners, recording and location watches.
 
 ### 3.2 Messaging and privacy
-The feed stores up to three emergency numbers and optional verification receipts on this device. The SOS log contains alert metadata and optionally GPS coordinates. It excludes phone numbers and transcripts. Users must send SMS and WhatsApp drafts themselves.
+The feed stores up to three emergency numbers and optional verification receipts on this device. The SOS log contains alert metadata and optionally GPS coordinates. It excludes phone numbers and transcripts. The app opens a [WhatsApp draft](https://faq.whatsapp.com/5913398998672934) for the first saved number. Only the user can press Send in WhatsApp. No WhatsApp API credentials are required.
 
-Automatic WhatsApp and SMS require an account and a configured provider. The server checks the channel, recipient, account and expiry of each verification receipt. The provider receives verified numbers and alert content including available text from the trigger and countdown. Duplicate alert IDs do not dispatch again. See [provider setup](UPGRADE.md).
+Optional automatic SMS requires an account and a configured provider. The server checks the channel, recipient, account and expiry of each verification receipt. The provider receives verified numbers and alert content including available text from the trigger and countdown. Duplicate alert IDs do not dispatch again. See [provider setup](UPGRADE.md).
 
 
 ---

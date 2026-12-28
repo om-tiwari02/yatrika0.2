@@ -4,10 +4,9 @@ const {chromium}=require('playwright-core');
 const phones=['+12025550101','+12025550102','+12025550103'];
 async function run(){
   const sent=[],challenges=[];
-  const whatsapp=process.argv.includes('--whatsapp');
-  const f=await require('./smoke')({whatsapp,smsMock:async(url,body)=>{
+  const f=await require('./smoke')({smsMock:async(url,body)=>{
     if(url.endsWith('/Verifications')){
-      assert.equal(body.get('Channel'),whatsapp?'whatsapp':'sms');
+      assert.equal(body.get('Channel'),'sms');
       const sid=String(challenges.push(body.get('To')));
       return Response.json({status:'pending',sid});
     }
@@ -26,7 +25,16 @@ async function run(){
     const errors=[];
     p.on('pageerror',err=>errors.push(err.message));
     p.on('dialog',dialog=>dialog.accept());
-    await p.route('**/*',route=>route.request().url().startsWith(f.origin+'/')?route.continue():route.abort());
+    const drafts=[];
+    await p.context().route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.origin===f.origin)return route.continue();
+      if(url.origin==='https://web.whatsapp.com'&&url.pathname==='/send'){
+        drafts.push(url);
+        return route.fulfill({status:200,contentType:'text/html',body:'Fake WhatsApp draft'});
+      }
+      return route.abort();
+    });
     await p.addInitScript(u=>{
       sessionStorage.currentUser=JSON.stringify(u);localStorage.knowASpotToken=u.token;
       window.SpeechRecognition=class{start(){this.onstart?.()}abort(){}};
@@ -79,7 +87,8 @@ async function run(){
     assert.equal(await toggle.getAttribute('aria-checked'),'true');
     assert((await p.innerText('#feedListening')).includes('Listening'));
     assert(await p.isChecked('#feedLocation'));
-    assert((await p.innerText('#feedDelivery')).includes(whatsapp?'Auto WhatsApp':'Auto SMS'));
+    assert((await p.innerText('#feedDelivery')).includes('WhatsApp draft'));
+    assert(!await p.evaluate(()=>globalSOSEngineInstance.canAutoSend({channel:'whatsapp',proof:'old',expires:Date.now()+5000})));
     const speak=text=>p.evaluate(text=>{
       const e=globalSOSEngineInstance;
       e.recognition.onresult({resultIndex:0,results:[[{transcript:text}]]});
@@ -91,26 +100,24 @@ async function run(){
       await p.click('#cancelSOSBtn');
     }
     assert.equal(sent.length,0);
+    assert.equal(drafts.length,0);
+    const popup=p.waitForEvent('popup',{timeout:16000});
     assert(await speak('Bachao'));
     await speak('I am near the gate');
-    await p.waitForFunction(()=>sosDelivery.textContent.includes('queued'),null,{timeout:16000});
+    const tab=await popup;
+    await tab.waitForURL('https://web.whatsapp.com/send?**');
+    await tab.close();
+    await p.waitForFunction(()=>sosSmsStatus.textContent.includes('queued'));
     assert.equal(sent.length,1);
-    if(whatsapp){
-      assert.equal(sent[0].To,'whatsapp:'+phones[0]);
-      assert.equal(sent[0].From,'whatsapp:+12025550104');
-      assert.equal(sent[0].ContentSid,'HX'+'a'.repeat(32));
-      assert(!sent[0].Body);
-      assert.deepEqual(JSON.parse(sent[0].ContentVariables),{
-        1:'@traveler',2:'https://www.google.com/maps?q=26.91,75.78',3:'Bachao I am near the gate'
-      });
-      assert((await p.innerText('#sosDelivery')).includes('WhatsApp queued'));
-    }else{
-      assert.equal(sent[0].To,phones[0]);
-      assert(sent[0].Body.includes('Bachao I am near the gate'));
-      assert(sent[0].Body.includes('maps?q=26.91,75.78'));
-    }
-    assert.equal(await p.locator('#sosShares a').count(),6);
-    assert(decodeURIComponent(await p.locator('#sosShares a').first().getAttribute('href')).includes('Bachao'));
+    assert.equal(sent[0].To,phones[0]);
+    assert(sent[0].Body.includes('Bachao I am near the gate'));
+    assert(sent[0].Body.includes('maps?q=26.91,75.78'));
+    assert.equal(drafts.length,1);
+    assert.equal(drafts[0].searchParams.get('phone'),phones[0].slice(1));
+    assert(drafts[0].searchParams.get('text').includes('Bachao I am near the gate'));
+    assert(drafts[0].searchParams.get('text').includes('maps?q=26.91000,75.78000'));
+    assert.equal(await p.locator('#sosShares a:visible').count(),0);
+    assert.equal(await p.locator('#sosShares details a').count(),5);
     const last=f.db().sos_alerts.at(-1);
     assert(!JSON.stringify(last).includes(phones[0])&&!last.transcript);
     await f.api('sos/trigger',{...fake,client_id:last.client_id},user.token);
@@ -122,7 +129,7 @@ async function run(){
       e.toggleSafetyMode();
       if(tracks.some(t=>t.readyState!=='ended'))throw Error('Sound sensor active');
     });
-    console.log('PASS feed switch, distress words, cancellation, countdown, GPS, transcript, drafts, retry and sensor shutdown with simulated',whatsapp?'WhatsApp':'SMS');
+    console.log('PASS direct WhatsApp Web draft with GPS and transcript, cancellation, retry and sensor shutdown');
     await p.evaluate(async()=>{
       // A synthetic audio stream exercises the analyser, without access to a physical mic.
       const ctx=window.testAudio=new AudioContext();
@@ -150,17 +157,24 @@ async function run(){
     await p.evaluate(()=>{
       const engine=globalSOSEngineInstance;
       sosShareLocation.checked=false;
-      engine.smsAvailable=engine.whatsappAvailable=false;
+      engine.smsAvailable=false;
+      window.open=()=>null;
+      engine.launchWhatsAppApp=url=>{window.appDraft=url;};
       engine.triggerText='Help me';
       engine.startEmergencyWorkflow();
     });
     await p.waitForFunction(()=>sosBroadcastStatus.textContent.includes('SOS recorded'));
-    const fallback=decodeURIComponent(await p.locator('#sosShares a').first().getAttribute('href'));
-    assert(fallback.includes('Help me')&&!fallback.includes('google.com/maps'));
-    assert((await p.innerText('#sosDelivery')).includes('manual send required'));
+    const appDraft=new URL(await p.evaluate(()=>window.appDraft));
+    assert.equal(appDraft.protocol,'whatsapp:');
+    assert.equal(appDraft.searchParams.get('phone'),phones[0].slice(1));
+    assert(appDraft.searchParams.get('text').includes('Help me'));
+    assert(!appDraft.searchParams.get('text').includes('google.com/maps'));
+    const fallback=await p.getByRole('link',{name:'Open WhatsApp draft'}).getAttribute('href');
+    assert.equal(new URL(fallback).searchParams.get('text'),appDraft.searchParams.get('text'));
+    assert.equal(drafts.length,1);
     assert.equal(sent.length,1);
     await p.click('#deactivateSOSBtn');
-    console.log('PASS provider unavailable, private location and manual send fallback');
+    console.log('PASS WhatsApp app handoff, private location and blocked launch fallback');
     assert.deepEqual(errors,[]);
   }finally{await browser.close();f.server.close();}
 }

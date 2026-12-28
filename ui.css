@@ -67,6 +67,9 @@ body>.fixed.inset-0,#storyViewerModal,#chatSidebar{z-index:1250}
 #sosConfirmModal section>div:last-child{position:sticky;bottom:-20px;padding:10px 0;background:#101714;border-top:1px solid var(--line)}
 #safetyOptions summary{cursor:pointer;padding:12px 0}
 #sosShares a{display:inline-flex;align-items:center}
+#sosShares summary{cursor:pointer;font-size:13px;padding-block:10px;color:#efc98a}
+#sosDelivery{color:#c5efd5}
+#sosSmsStatus:empty,#sosShares:empty{display:none}
 #sosDelivery,#sosTranscript{overflow-wrap:anywhere;font-size:14px}
 #sosTranscript:empty{display:none}
 #safetyModeCapsule{background:#27302b;color:#dde4df;min-height:44px}

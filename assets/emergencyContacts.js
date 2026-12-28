@@ -4,7 +4,6 @@ function initEmergencyContacts(engine,userId,guest) {
   const key='sos-contacts-'+userId;
   const form=el('sosContacts'),status=el('contactsStatus'),fields=el('contactFields');
   let channel='';
-  const channelName=value=>value==='whatsapp'?'WhatsApp':'SMS';
   let entries=engine.savedContacts();
   const normalize=value=>{
     const raw=value.replace(/[\s()-]/g,'');
@@ -13,19 +12,13 @@ function initEmergencyContacts(engine,userId,guest) {
     return /^\+?[1-9]\d{7,14}$/.test(raw)?'+'+raw.replace(/^\+/,''):null;
   };
   function describeDelivery(){
-    const active=entries.filter(c=>engine.canAutoSend(c));
-    const wa=active.filter(c=>c.channel==='whatsapp').length;
-    const sms=active.length-wa;
-    const manual=entries.length-active.length;
-    el('feedDelivery').textContent=entries.length?[
-      wa&&('Auto WhatsApp · '+wa),sms&&('Auto SMS · '+sms),
-      manual&&(channel?'Verify contacts for auto-send':'WhatsApp · tap Send')
-    ].filter(Boolean).join(' / '):'No contacts saved';
-    el('smsAvailability').textContent=channel
-      ? channelName(channel)+' verification enables automatic alerts for 90 days. Your contact receives your available GPS location and speech transcript after the countdown.'
-      : 'Automatic WhatsApp unavailable. Open a WhatsApp draft after an SOS and tap Send.';
+    const count=entries.filter(c=>engine.canAutoSend(c)).length;
+    el('feedDelivery').textContent=entries.length?'WhatsApp draft · ••'+entries[0].phone.slice(-4)
+      +(count?' / Auto SMS · '+count:''):'No contacts saved';
+    el('smsAvailability').textContent='After the countdown, WhatsApp opens a draft for your primary contact. Tap Send in WhatsApp. Turn on GPS above to include a map link.'
+      +(channel?' Optional verified SMS alerts are separate.':'');
   }
-  const inputs=['Primary number','Second number · optional','Third number · optional'].map((caption,i)=>{
+  const inputs=['Primary WhatsApp number','Second number · optional','Third number · optional'].map((caption,i)=>{
     const label=document.createElement('label'),input=document.createElement('input');
     input.type='tel';input.maxLength=24;input.id='emergencyPhone'+(i+1);input.required=!i;
     input.placeholder=i?'Optional':'+91 …';input.className='glass-input';
@@ -47,17 +40,17 @@ function initEmergencyContacts(engine,userId,guest) {
       input.value=entry?.phone||'';
       if(!entry||!channel)return;
       if(engine.canAutoSend(entry)){
-        box.textContent='Automatic '+channelName(entry.channel)+' enabled';
-        if((entry.channel||'sms')===channel)return;
+        box.textContent='Automatic SMS enabled';
+        return;
       }
       const btn=document.createElement('button');
-      btn.className='tool';btn.type='button';btn.textContent='Enable '+channelName(channel)+' · send code';
+      btn.className='tool';btn.type='button';btn.textContent='Enable SMS · send code';
       const code=document.createElement('input');
       code.placeholder='Code from your contact';code.inputMode='numeric';code.maxLength=10;
       code.setAttribute('aria-label','Verification code for contact '+(i+1));
       btn.onclick=async()=>{
         if(normalize(input.value)!==entry.phone){status.textContent='Save this number first.';return;}
-        if(!code.isConnected&&!confirm('Has this contact agreed to receive SOS alerts on '+channelName(channel)+'? Send a verification code to '+entry.phone+'?'))return;
+        if(!code.isConnected&&!confirm('Has this contact agreed to receive automatic SMS alerts? Send a verification code to '+entry.phone+'?'))return;
         btn.disabled=true;
         try{
           const result=await api('/sos/contacts',{method:'POST',signal:AbortSignal.timeout(10000),
@@ -108,12 +101,11 @@ function initEmergencyContacts(engine,userId,guest) {
     share.checked=quickLocation.checked=e.target.checked;
     localStorage.setItem(key+'-location',share.checked?'yes':'no');
   };
-  engine.smsAvailable=engine.whatsappAvailable=false;
+  engine.smsAvailable=false;
   render();
   return {setChannels(c){
     engine.smsAvailable=!!c.sms&&!guest;
-    engine.whatsappAvailable=!!c.whatsapp&&!guest;
-    channel=engine.whatsappAvailable?'whatsapp':engine.smsAvailable?'sms':'';
+    channel=engine.smsAvailable?'sms':'';
     if(inputs.some((input,i)=>input.value!==(entries[i]?.phone||'')))describeDelivery();
     else render();
   },

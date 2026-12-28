@@ -7,10 +7,7 @@ module.exports = function sosMessaging(env, request) {
   const valid = phone => typeof phone==='string' && /^\+[1-9]\d{7,14}$/.test(phone);
   const configured=!!(account && token && service && secret);
   const sms=configured&&valid(sender);
-  const waSender=env.TWILIO_WHATSAPP_FROM_NUMBER;
-  const template=env.TWILIO_WHATSAPP_CONTENT_SID;
-  const whatsapp=configured&&valid(waSender)&&/^HX[a-f0-9]{32}$/i.test(template||'');
-  const available=channel=>channel==='whatsapp'?whatsapp:channel==='sms'&&sms;
+  const available=channel=>channel==='sms'&&sms;
   const pending = new Map();
   const verifyUrl = 'https://verify.twilio.com/v2/Services/'+encodeURIComponent(service);
   const sendUrl = 'https://api.twilio.com/2010-04-01/Accounts/'+encodeURIComponent(account)+'/Messages.json';
@@ -21,15 +18,14 @@ module.exports = function sosMessaging(env, request) {
     if(!r.ok)throw Error('Provider unavailable');
     return r.json();
   }
-  function signature(uid,phone,expires,channel) {
-    const purpose=channel==='whatsapp'?'sos-whatsapp-v1':'sos-contact-v1';
-    return crypto.createHmac('sha256',secret).update(JSON.stringify([purpose,uid,phone,expires])).digest();
+  function signature(uid,phone,expires) {
+    return crypto.createHmac('sha256',secret).update(JSON.stringify(['sos-contact-v1',uid,phone,expires])).digest();
   }
   function consented(uid,entry) {
     if(!entry || !available(entry.channel??'sms') || !valid(entry.phone) || !Number.isSafeInteger(entry.expires) ||
       entry.expires<=Date.now() || typeof entry.proof!=='string' || entry.proof.length!==43)return false;
     const value=Buffer.from(entry.proof,'base64url');
-    return value.length===32 && crypto.timingSafeEqual(value,signature(uid,entry.phone,entry.expires,entry.channel));
+    return value.length===32 && crypto.timingSafeEqual(value,signature(uid,entry.phone,entry.expires));
   }
 
   async function verify(req,res) {
@@ -54,7 +50,7 @@ module.exports = function sosMessaging(env, request) {
         return res.status(400).json({error:'The contact code was not accepted.'});
       pending.delete(key);
       const expires=Date.now()+90*86400000;
-      res.json({phone,channel,expires,proof:signature(uid,phone,expires,channel).toString('base64url')});
+      res.json({phone,channel,expires,proof:signature(uid,phone,expires).toString('base64url')});
     } catch {
       res.status(503).json({error:'Could not verify the number. Check the code or try again later.'});
     }
@@ -72,10 +68,7 @@ module.exports = function sosMessaging(env, request) {
     const message=['Yatrika SOS from @'+user.username+'. I need help. Please contact me.',location,
       text?'Speech transcript: '+text:''].filter(Boolean).join('\n');
     return Promise.all([...recipients].map(async ([phone,{recipient,channel}])=>{
-      const payload=channel==='whatsapp'?{
-        To:'whatsapp:'+phone,From:'whatsapp:'+waSender,ContentSid:template,
-        ContentVariables:JSON.stringify({'1':'@'+user.username,'2':location,'3':text||'No speech transcribed'})
-      }:{To:phone,From:sender,Body:message};
+      const payload={To:phone,From:sender,Body:message};
       try{
         const result=await post(sendUrl,payload);
         if(result.sid && ['accepted','queued','sending','sent','delivered'].includes(result.status))
@@ -84,5 +77,5 @@ module.exports = function sosMessaging(env, request) {
       return {recipient,channel,status:'unconfirmed'};
     }));
   }
-  return {sms,whatsapp,verify,notify};
+  return {sms,verify,notify};
 };

@@ -146,7 +146,8 @@ class SOSEngine {
           <p>AI-assisted · No guaranteed response. Call 112 for emergencies.</p>
           <p id="sosTranscript"></p>
           <p id="sosDelivery" role="status"></p>
-          <div id="sosShares" class="tools"></div>
+          <div id="sosShares"></div>
+          <p id="sosSmsStatus" role="status"></p>
           <!-- GPS Location Box -->
           <div class="bg-black/60 p-4 rounded-2xl border border-white/10 space-y-1.5 text-xs">
             <div class="text-[#7fb4d4] font-bold flex items-center gap-1.5">
@@ -529,6 +530,7 @@ class SOSEngine {
     this.triggerText='';this.speechDraft='';
     document.getElementById('sosTranscript').textContent=this.transcript?'Heard “'+this.transcript+'”':'No speech transcribed.';
     document.getElementById('sosDelivery').textContent='';
+    document.getElementById('sosSmsStatus').textContent='';
     this.recordedChunks = [];
     document.getElementById('sosGpsLink').classList.add('hidden');
     document.getElementById('sosGpsText').textContent = 'Looking for your location…';
@@ -615,43 +617,95 @@ class SOSEngine {
   }
 
   canAutoSend(c){
-    const configured=c.channel==='whatsapp'?this.whatsappAvailable:this.smsAvailable;
-    return configured!==false&&!!c.proof&&c.expires>Date.now();
+    return (c.channel??'sms')==='sms'&&this.smsAvailable!==false&&!!c.proof&&c.expires>Date.now();
+  }
+
+  // Only WhatsApp can send the message. Never open a second chat on API retries.
+  openWhatsApp(phone,encoded){
+    const query='phone='+phone.slice(1)+'&text='+encoded;
+    const mobile=navigator.userAgentData?.mobile || /Android|iPhone|iPod|iPad/i.test(navigator.userAgent) ||
+      (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(!mobile){
+      // Keep recording and logging in the original tab while the draft is open.
+      const tab=window.open('about:blank','_blank');
+      if(tab){
+        tab.opener=null;
+        tab.location.replace('https://web.whatsapp.com/send?'+query);
+        return 'web';
+      }
+    }
+    this.launchWhatsAppApp('whatsapp://send?'+query);
+    return 'app';
+  }
+
+  launchWhatsAppApp(url){
+    window.location.assign(url);
   }
 
   prepareSharing(){
     const box=document.getElementById('sosShares');
+    const status=document.getElementById('sosDelivery');
     box.replaceChildren();
+    const [primary,...others]=this.alertContacts;
+    if(!primary){
+      status.textContent='No emergency contact saved. No draft opened.';
+      return;
+    }
     const coords=this.currentLocation;
     const message=['Yatrika SOS. I need help. Please contact me.',
-      coords?'https://www.google.com/maps?q='+coords.lat+','+coords.lng:'Location unavailable.',
+      coords?'My location: https://www.google.com/maps?q='+coords.lat+','+coords.lng:'Location unavailable.',
       this.transcript?'Speech transcript: '+this.transcript:''].filter(Boolean).join('\n');
     const encoded=encodeURIComponent(message);
-    for(const {phone} of this.alertContacts){
-      for(const [name,url] of [
-        ['WhatsApp','https://wa.me/'+phone.slice(1)+'?text='+encoded],
-        ['SMS','sms:'+phone+'?body='+encoded]
-      ]){
-        const link=document.createElement('a');
-        link.href=url;
-        if(name==='WhatsApp')link.target='_blank';
-        link.rel='noopener noreferrer';link.className='tool';
-        link.textContent=name+' · '+phone.slice(-4);box.append(link);
-      }
-    }
-    this.deliveryStatus([]);
+    const draftLink=(phone,whatsapp)=>{
+      const link=document.createElement('a');
+      link.className='tool';
+      link.rel='noopener noreferrer';
+      if(whatsapp){
+        link.href='https://wa.me/'+phone.slice(1)+'?text='+encoded;
+        link.target='_blank';
+      }else link.href='sms:'+phone+'?body='+encoded;
+      link.textContent=(whatsapp?'WhatsApp':'SMS')+' · '+phone.slice(-4);
+      return link;
+    };
+    const alternatives=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent=others.length?'Other contacts and SMS':'SMS fallback';
+    const links=document.createElement('div');
+    links.className='tools';
+    for(const {phone} of others)links.append(draftLink(phone,true));
+    for(const {phone} of this.alertContacts)links.append(draftLink(phone,false));
+    alternatives.append(heading,links);
+    box.append(alternatives);
+
+    const id=this.workflowId;
+    const retry=()=>{
+      this.clearDraftWatch();
+      if(id!==this.workflowId||!this.emergencyActive||document.hidden)return;
+      const link=draftLink(primary.phone,true);
+      link.textContent='Open WhatsApp draft';
+      box.prepend(link);
+      status.textContent='If WhatsApp did not open, use the link below. Tap Send in WhatsApp.';
+    };
+    status.textContent='Opening WhatsApp for ••'+primary.phone.slice(-4)+'. Tap Send in WhatsApp.';
+    this.draftVisibility=()=>{if(document.hidden)this.clearDraftWatch();};
+    document.addEventListener('visibilitychange',this.draftVisibility);
+    this.draftTimer=setTimeout(retry,2000);
+    try{
+      if(this.openWhatsApp(primary.phone,encoded)==='web')this.clearDraftWatch();
+    }catch{retry();}
+  }
+
+  clearDraftWatch(){
+    clearTimeout(this.draftTimer);
+    if(this.draftVisibility)document.removeEventListener('visibilitychange',this.draftVisibility);
+    this.draftVisibility=null;
   }
 
   deliveryStatus(results){
-    const delivery=document.getElementById('sosDelivery');
-    if(!this.alertContacts.length){delivery.textContent='No saved contacts. No contact message sent.';return;}
-    const status=this.alertContacts.map(c=>{
-      const i=this.autoRecipients.indexOf(c);
+    document.getElementById('sosSmsStatus').textContent=this.autoRecipients.map((c,i)=>{
       const response=results.find(r=>r.recipient===i);
-      const channel=c.channel==='whatsapp'?'WhatsApp':'SMS';
-      return '••'+c.phone.slice(-4)+' · '+(response?channel+' '+response.status:i>=0?channel+' unconfirmed':'manual send required');
-    });
-    delivery.textContent=status.join(' / ')+'. For manual sharing, open a draft below and tap Send.';
+      return '••'+c.phone.slice(-4)+' · SMS '+(response?.status||'unconfirmed');
+    }).join(' / ');
   }
 
   async startRecording() {
@@ -784,8 +838,9 @@ class SOSEngine {
     clearInterval(this.countdownTimer);this.countdownTimer=null;
     clearTimeout(this.retryTimer);clearTimeout(this.locationDeadline);this.alertRequest?.abort();
     this.triggerText='';this.speechDraft='';this.transcript='';
+    this.clearDraftWatch();
     this.autoRecipients=[];this.alertContacts=[];
-    for(const name of ['sosTranscript','sosDelivery','sosGpsText']){
+    for(const name of ['sosTranscript','sosDelivery','sosGpsText','sosSmsStatus']){
       const node=document.getElementById(name);if(node)node.textContent='';
     }
     document.getElementById('sosGpsLink')?.removeAttribute('href');
