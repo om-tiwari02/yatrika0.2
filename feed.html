@@ -22,20 +22,6 @@
           <a class="feed-brand" href="index.html">Yatrika</a>
           <nav><a href="planner.html">Plan a trip</a><a href="dashboard.html">Alerts</a><a href="businesses.html">Directory</a></nav>
         </header>
-        <section id="feedSafety" aria-label="Safety controls">
-          <div class="safety-row">
-            <button id="feedSafetySwitch" role="switch" aria-checked="false" aria-label="Safety Mode" aria-describedby="feedListening" type="button">
-              <span class="switch-track" aria-hidden="true"></span>
-              Safety Mode <span id="feedSafetyValue">Off</span>
-            </button>
-            <button id="feedContacts" type="button" aria-haspopup="dialog">SOS contacts</button>
-          </div>
-          <p id="feedListening" role="status">Turn on to listen for “help” or “bachao”.</p>
-          <div id="feedSafetyOptions" hidden>
-            <label><input id="feedLocation" type="checkbox"> Include GPS in SOS</label>
-            <span id="feedDelivery"></span>
-          </div>
-        </section>
         <nav class="sidebar-nav feed-tabs" aria-label="Browse posts">
           <button class="nav-item active" id="navHome">Latest</button>
           <button class="nav-item" id="navExplore">Explore</button>
@@ -150,19 +136,31 @@
           </div>
         </div>
 
-        <!-- Emergency Distress Button -->
-        <div class="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-xl"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 22V3m0 1c5-5 11 5 16 0v10c-5 5-11-5-16 0"/></svg></span>
-            <div>
-              <strong class="text-xs text-red-300 block font-semibold">Traveler SOS Network</strong>
-              <span class="text-[10px] text-white/70">Open alerts and Safety Mode</span>
+        <section id="safetyStack" aria-label="Safety controls">
+          <div id="feedSafety">
+            <button id="feedSafetySwitch" role="switch" aria-checked="false" aria-label="Safety Mode" aria-describedby="feedListening" type="button">
+              <span>Safety Mode</span>
+              <span id="feedSafetyValue">Off</span>
+              <span class="switch-track" aria-hidden="true"></span>
+            </button>
+            <p id="feedListening" role="status">Turn on to listen for “help” or “bachao”.</p>
+            <div id="feedSafetyOptions" hidden>
+              <label><input id="feedLocation" type="checkbox"> Include GPS in SOS</label>
+              <span id="feedDelivery"></span>
             </div>
           </div>
-          <button id="quickSosBtn" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg transition-colors">SOS</button>
-        </div>
-
-        <button type="button" id="manageSosContacts" class="tool" aria-haspopup="dialog">Save emergency contacts</button>
+          <div id="travelerSos">
+            <div>
+              <strong>Traveler SOS Network</strong>
+              <p>10-second countdown</p>
+            </div>
+            <button id="quickSosBtn" type="button" aria-label="Start SOS countdown">SOS</button>
+          </div>
+          <button type="button" id="manageSosContacts" aria-haspopup="dialog" aria-label="Manage emergency contacts">
+            <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c0-4 8-4 8 0M2 8h3m-3 8h3"/></svg>
+            <span id="contactLabel">Save emergency contacts</span><span class="short-label">Contacts</span>
+          </button>
+        </section>
         <!-- Footer Links -->
         <div class="text-[11px] text-white/40 space-y-2 leading-relaxed">
           <div class="flex flex-wrap gap-x-3 gap-y-1">
@@ -200,10 +198,9 @@
         <span class="nav-badge-pill hidden bottom-nav-badge" id="mobUnreadMsgBadge">0</span>
       </button>
     </nav>
-    <button id="mobileSosBtn" class="mobile-sos-button" type="button" aria-label="Send an SOS alert">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 21H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg>
-      <span>SOS</span>
-    </button>
+    <div id="mobileSafetyDock">
+      <button id="mobileSosBtn" class="mobile-sos-button" type="button" aria-label="Start SOS countdown">SOS</button>
+    </div>
 
   </div>
 
@@ -211,7 +208,7 @@
     <section class="w-full max-w-sm rounded-2xl border border-red-400/30 bg-[#101714] p-5 text-white shadow-2xl">
       <div class="mb-3 flex items-center gap-3">
         <span class="flex h-10 w-10 items-center justify-center rounded-full border border-red-400/30 bg-red-500/15 text-red-300" aria-hidden="true">!</span>
-        <h2 id="sosModalTitle" class="text-lg font-bold">SOS &amp; Safety Mode</h2>
+        <h2 id="sosModalTitle" class="text-lg font-bold">Emergency contacts</h2>
       </div>
       <p class="safety-note">Call 112 in India for emergencies. This app does not contact emergency services.</p>
       <button id="safetyModeCapsule" type="button" class="tool"><span id="safetyModeStatusText">Safety Mode off</span></button>
@@ -219,7 +216,7 @@
       <p class="safety-note">While this page is open, “help”, “bachao”, “मदद”, or a sustained loud cry can start a 10-second countdown. Speech and sound detection may miss alerts or trigger accidentally. Browser speech may process audio online.</p>
       <label class="sos-option"><input id="sosShareLocation" type="checkbox">Include my current location in SOS alerts when available</label>
       <form id="sosContacts" autocomplete="off">
-        <strong>Emergency contacts · WhatsApp or SMS</strong>
+        <strong>WhatsApp or SMS</strong>
         <p id="smsAvailability" class="safety-note"></p>
         <p class="safety-note">Save up to three WhatsApp numbers on this device. Use a country code or a 10-digit Indian mobile number. Ask before sharing your location and transcript.</p>
         <div id="contactFields"></div>
@@ -234,7 +231,6 @@
       <p id="sosModalStatus" class="mb-3 hidden text-xs text-white/65" role="status" aria-live="polite"></p>
       <div class="flex justify-end gap-2">
         <button id="sosCancelBtn" type="button" class="rounded-xl border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Close</button>
-        <button id="sosSendBtn" type="button" class="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500">Start 10s countdown</button>
       </div>
     </section>
   </div>

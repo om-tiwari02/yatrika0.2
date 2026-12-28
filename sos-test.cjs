@@ -40,7 +40,19 @@ async function run(){
     const toggle=p.getByRole('switch',{name:'Safety Mode'});
     assert(await toggle.isVisible());
     assert.equal(await toggle.getAttribute('aria-checked'),'false');
-    await p.click('#feedContacts');
+    for(const [width,button] of [[1366,'#quickSosBtn'],[390,'#mobileSosBtn'],[820,'#mobileSosBtn']]){
+      await p.setViewportSize({width,height:800});
+      await p.waitForSelector(width>=1140?'.feed-right-sidebar #feedSafetySwitch':'#mobileSafetyDock #feedSafetySwitch');
+      if(width>=1140)assert(await p.evaluate(()=>feedSafety.nextElementSibling===travelerSos&&travelerSos.nextElementSibling===manageSosContacts));
+      await p.click(button);
+      await p.waitForSelector('#cancelSOSBtn:visible');
+      assert(!await p.isVisible('#sosConfirmModal'));
+      await p.click('#cancelSOSBtn');
+    }
+    assert.equal(sent.length,0);
+    console.log('PASS desktop, phone and tablet SOS start countdown directly');
+    await p.click('#manageSosContacts');
+    assert(!await p.isVisible('#sosCountdownOverlay'));
     await p.check('#sosShareLocation');
     for(let i=0;i<3;i++)await p.fill('#emergencyPhone'+(i+1),phones[i]);
     await p.fill('#emergencyPhone3',phones[0]);
@@ -52,7 +64,7 @@ async function run(){
     await p.fill('#contactVerify0 input','123456');
     await p.click('#contactVerify0 button');
     await p.waitForFunction(()=>contactVerify0.textContent.includes('enabled'));
-    await p.reload();await p.click('#mobileSosBtn');
+    await p.reload();await p.click('#manageSosContacts');
     assert.equal(await p.inputValue('#emergencyPhone3'),phones[2]);
     assert(await p.isChecked('#sosShareLocation'));
     const contact=await p.evaluate(()=>globalSOSEngineInstance.savedContacts()[0]);

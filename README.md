@@ -98,8 +98,8 @@
 - **Business Registration**: Self-serve portal for local merchants to upload rate cards, contact numbers, websites, and location tags.
 
 ### 7. SOS Alert Logging
-- Open **SOS contacts** beside the feed switch and save one to three consenting contacts. Manual SOS still works without contacts.
-- Turn on **Safety Mode** at the top of the feed and allow microphone access. Check **Include GPS in SOS** to share a location snapshot. Keep the page open. The browser may suspend monitoring in the background.
+- Open **Save emergency contacts** below Traveler SOS Network or **Contacts** on mobile. Save up to three consenting contacts. Pressing **SOS** starts the countdown directly. Manual SOS still works without contacts.
+- Turn on **Safety Mode** above Traveler SOS Network or in the mobile safety bar and allow microphone access. Check **Include GPS in SOS** to share a location snapshot. Keep the page open. The browser may suspend monitoring in the background.
 - Recognized distress phrases, sustained loud sound or repeated shaking can start a 10-second countdown. Cancel it to prevent the alert. When it expires the app records an alert and attempts to capture a short clip locally.
 - SMS and WhatsApp drafts need a manual send. Automatic WhatsApp or SMS requires provider setup and separate verification for the chosen channel. See [setup instructions](UPGRADE.md).
 

@@ -3226,7 +3226,15 @@ function initSosDistress(){
   const close=()=>{modal.classList.add('hidden');modal.classList.remove('flex');};
   const contacts=initEmergencyContacts(engine,currentUser.id,isGuest);
   el('feedSafetySwitch').onclick=()=>engine.toggleSafetyMode();
-  el('feedContacts').onclick=el('manageSosContacts').onclick=()=>{
+  const stack=el('safetyStack'), desktop=stack.parentElement, next=stack.nextElementSibling;
+  const compact=matchMedia('(max-width: 1139px)');
+  function positionSafetyControls(){
+    if(compact.matches)el('mobileSafetyDock').prepend(stack);
+    else desktop.insertBefore(stack,next);
+  }
+  compact.addEventListener('change',positionSafetyControls);
+  positionSafetyControls();
+  el('manageSosContacts').onclick=()=>{
     modal.classList.remove('hidden');modal.classList.add('flex');
     contacts.focus();
   };
@@ -3238,12 +3246,10 @@ function initSosDistress(){
     contacts.setChannels(c);
   }).catch(()=>contacts.setChannels({}));
   el('voiceConsent').onchange=()=>{if(engine.safetyMode){engine.deactivateSafetySensors();engine.activateSafetySensors();}};
-  for(const id of ['quickSosBtn','mobileSosBtn'])el(id)?.addEventListener('click',()=>{
-    modal.classList.remove('hidden');modal.classList.add('flex');
-    modal.querySelector('section').scrollTop=0;
-  });
+  for(const id of ['quickSosBtn','mobileSosBtn']){
+    el(id).onclick=()=>engine.triggerManualSOS();
+  }
   el('sosCancelBtn').onclick=close;
-  el('sosSendBtn').onclick=()=>{close();engine.triggerManualSOS();};
   window.addEventListener('nearby-alert',()=>{
     if(engine.safetyMode&&el('nearbyConsent').checked)showToast('A nearby traveler requested help. Contact 112 for emergencies.');
   });

@@ -17,7 +17,6 @@ function initEmergencyContacts(engine,userId,guest) {
     const wa=active.filter(c=>c.channel==='whatsapp').length;
     const sms=active.length-wa;
     const manual=entries.length-active.length;
-    el('feedContacts').textContent=entries.length?'SOS contacts · '+entries.length:'SOS contacts';
     el('feedDelivery').textContent=entries.length?[
       wa&&('Auto WhatsApp · '+wa),sms&&('Auto SMS · '+sms),
       manual&&(channel?'Verify contacts for auto-send':'WhatsApp · tap Send')
@@ -39,7 +38,7 @@ function initEmergencyContacts(engine,userId,guest) {
   });
 
   function render(){
-    el('manageSosContacts').textContent=entries.length?'Emergency contacts · '+entries.length:'Save emergency contacts';
+    el('contactLabel').textContent=entries.length?'Emergency contacts · '+entries.length:'Save emergency contacts';
     el('clearContacts').hidden=!entries.length;
     describeDelivery();
     inputs.forEach((input,i)=>{
