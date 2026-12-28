@@ -16,3 +16,20 @@
 | WhatsApp drafts | Open **Save emergency contacts** below Traveler SOS Network or **Contacts** on mobile. The app opens a draft addressed to the first saved number when the countdown ends. Enable **Include GPS in SOS** and allow location access for a map link. WhatsApp opens on mobile or WhatsApp Web on desktop. If the launch is blocked, SMS is available as a fallback. Only the user can send the message. Other contacts are available under **Other contacts and SMS**. |
 | Automatic SMS | Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` (E.164) and `TWILIO_VERIFY_SERVICE_SID` in the server environment and restart. Use a sender enabled for the recipient’s region. Sign in and verify each consenting number with a code. A successful check enables automatic SMS for 90 days on that device. Charges may apply. Queued messages have no delivery guarantee. See [Twilio Verify](https://www.twilio.com/docs/verify/api/verification) and [Messages](https://www.twilio.com/docs/messaging/api/message-resource). |
 | QA | `npm test` uses mock MongoDB, email and model services. Use Chrome with `playwright-core` and `sharp` on `NODE_PATH` to run `node browser-test.cjs`, `node layout-test.cjs` and `node sos-test.cjs`. The messaging test uses simulated recipients and never sends a real alert. |
+
+## Pro Creator setup
+
+The feed and profile use one in-page dialog. The app disables the input until the server has a configured gateway. No demo verification or email OTP fallback is available. Existing badges are unchanged.
+
+Use an approved Aadhaar authentication integration for this purpose. See the [UIDAI OTP specification](https://uidai.gov.in/images/resource/aadhaar_otp_request_api_2_5.pdf) and [authentication specification](https://uidai.gov.in/images/resource/Aadhaar_Authentication_API-2.5_Revision-1_of_January_2022.pdf). The JSON interface below is specific to Yatrika. It requires a compatible gateway or a provider adapter. It is not a direct UIDAI endpoint.
+
+Set `AADHAAR_GATEWAY_URL` to the HTTPS base URL of that gateway and `AADHAAR_GATEWAY_TOKEN` to its server-side bearer token. Restart the server. Serve the app over HTTPS, disable request body logging at proxies and never put credentials in browser code. Confirm the provider's authorization, consent language and retention requirements before enabling live traffic.
+
+| Gateway POST | JSON request fields | Successful JSON response |
+| --- | --- | --- |
+| `/otp` | `aadhaar_no` string, `consent` true, `purpose` "Pro Creator verification" | `sent` true and a unique opaque string `reference` bound to the number |
+| `/verify` | `reference` and six-digit string `otp` | The same `reference` and boolean `verified`. For an invalid code return HTTP 200 with `verified` false. Include `expired` true for an expired code. |
+
+The gateway must verify the OTP against the original transaction. Errors and mismatched references cannot grant a badge. Challenges are held in memory for up to five minutes with five incorrect attempts allowed. A restart invalidates pending codes. Use a single app instance with the current in-memory challenge store and serialized database writes.
+
+Run `node creator-test.cjs` with Playwright Core and Chrome available to exercise the isolated fixture. It sends no real OTPs.

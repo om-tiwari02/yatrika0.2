@@ -7,7 +7,9 @@
   <script src="apiClient.js"></script>
   <link rel="stylesheet" href="assets/utilities.css">
   <link rel="stylesheet" href="auth.css">
-<link rel="stylesheet" href="ui.css"></head>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="assets/creatorVerification.css">
+</head>
 <body>
   
   <div class="auth-page-wrapper">
@@ -262,23 +264,7 @@
     </div>
   </div>
 
-  <!-- Professional account identity verification status -->
-  <div id="proVerifyModal" role="dialog" aria-modal="true" aria-labelledby="proTitle" class="hidden fixed overflow-y-auto inset-0 z-50 flex items-center justify-center pro-modal-bg p-4">
-    <div class="glass-modal max-w-md w-full p-6 md:p-8 rounded-3xl shadow-2xl relative border border-[#38bdf8]/40 text-white bg-[#0c1412]/95 backdrop-blur-2xl">
-      <button id="closeProVerifyModalBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white text-2xl leading-none" aria-label="Close">&times;</button>
-      <h3 id="proTitle" class="font-ogg text-2xl text-[#38bdf8] mb-4">Set up Pro Creator</h3>
-      <form id="proForm" class="space-y-4">
-        <p class="text-sm leading-relaxed">One Pro profile per Aadhaar number. We check the number’s format and store a hash to prevent duplicate links. The demo scan does not verify identity or access your camera.</p>
-        <label for="aadhaarInput" class="block text-sm">Aadhaar number</label>
-        <input id="aadhaarInput" class="glass-input w-full p-3 rounded-xl text-white bg-white/10" type="password" autocomplete="off" inputmode="numeric" pattern="[2-9][0-9]{11}" maxlength="12" required placeholder="12 digits">
-        <progress class="hidden w-full" id="scanProgressBar" max="100" value="0"></progress>
-        <p id="aadhaarError" role="alert" class="text-sm text-red-300"></p>
-        <button id="completeFaceScanBtn" class="w-full py-3 rounded-xl bg-[#38bdf8] text-black font-bold">Run demo scan and link profile</button>
-      </form>
-      <p id="proStatus" role="status"></p>
-      <button id="finishVerificationBtn" class="mt-5 w-full bg-[#38bdf8] text-[#070c0a] font-bold py-3.5 rounded-xl text-xs hover:bg-[#a5d3f0] transition-all">Back to Feed</button>
-    </div>
-  </div>
+  <script src="assets/creatorVerification.js"></script>
   <script src="sosEngine.js"></script>
   <script src="auth.js"></script>
 </body>

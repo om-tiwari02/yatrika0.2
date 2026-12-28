@@ -2,7 +2,6 @@ const authApiUrl = window.yatrikaApi;
 const afterSignIn = new URLSearchParams(location.search).get('next') === 'businesses'
   ? 'businesses.html?register=1' : 'feed.html';
 
-let pendingUserSession = null;
 let pendingSignupPayload = null;
 let selectedAvatar = 'https://api.dicebear.com/7.x/notionists/svg?seed=mountain';
 let selectedVibes = ['Hidden Gems'];
@@ -27,7 +26,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initProfileCustomization();
   initGuestMode();
   initFormSubmissions();
-  setupProVerifyModal();
 });
 
 // --- 1. Phone Showcase Slider ---
@@ -83,7 +81,7 @@ function initAuthTabs() {
     if (urlParams.get('mode') === 'login' || urlParams.get('tab') === 'login') {
       switchToSignIn();
     } else if (urlParams.get('verify_pro') === 'true') {
-      setTimeout(() => openProVerificationModal(), 200);
+      window.openCreatorVerification(persistClientSession);
     }
   } catch (e) {
     console.warn('URL parsing error:', e);
@@ -367,10 +365,9 @@ function initFormSubmissions() {
         if (!response.ok) throw new Error(data.error || 'Email verification failed.');
 
         const isPro = pendingSignupPayload.role === 'professional';
-        pendingUserSession = data;
         pendingSignupPayload = null;
         persistClientSession(data);
-        if (isPro) openProVerificationModal();
+        if (isPro) window.openCreatorVerification(persistClientSession);
         else window.location.href = afterSignIn;
       } catch (err) {
         if (signUpErrorMsg) {
@@ -433,67 +430,4 @@ function startSignupOtpResendTimer(button) {
       button.textContent = `Resend in ${seconds}s`;
     }
   }, 1000);
-}
-
-// --- 8. Professional Creator Verification Modal Flow ---
-function openProVerificationModal() {
-  const modal = document.getElementById('proVerifyModal');
-  if (!window.getAuthToken()) {
-    document.getElementById('tabSignIn').click();
-    return;
-  }
-  modal.classList.remove('hidden');
-  document.getElementById('aadhaarInput').focus();
-}
-
-function setupProVerifyModal() {
-  const modal = document.getElementById('proVerifyModal');
-  if (!modal) return;
-  const closeBtn = document.getElementById('closeProVerifyModalBtn');
-  const finishBtn = document.getElementById('finishVerificationBtn');
-  const form = document.getElementById('proForm');
-  const number = document.getElementById('aadhaarInput');
-  const button = document.getElementById('completeFaceScanBtn');
-  const progress = document.getElementById('scanProgressBar');
-  const error = document.getElementById('aadhaarError');
-  closeBtn.onclick = () => {
-    number.value = '';
-    modal.classList.add('hidden');
-    location.href = afterSignIn;
-  };
-  form.onsubmit = async event => {
-    event.preventDefault();
-    if (button.disabled) return;
-    button.disabled = true;
-    number.readOnly = true;
-    error.textContent = '';
-    progress.classList.remove('hidden');
-    button.textContent = 'Running demo scan…';
-    try {
-      for (let n = 0; n <= 100; n += 10) {
-        progress.value = n;
-        await new Promise(resolve => setTimeout(resolve, 90));
-        if (modal.classList.contains('hidden')) return;
-      }
-      button.textContent = 'Linking profile…';
-      const response = await fetch(authApiUrl + '/auth/verify-professional', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({aadhaar_no:number.value, face_scan_verified:true})
-      });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error || 'Could not link your profile.');
-      persistClientSession({...result.user, token:result.token});
-      form.classList.add('hidden');
-      document.getElementById('proStatus').textContent = 'Your Pro Creator profile is ready.';
-    } catch (err) {
-      error.textContent = err.message;
-    } finally {
-      number.value = '';
-      number.readOnly = false;
-      progress.classList.add('hidden');
-      button.disabled = false;
-      button.textContent = 'Run demo scan and link profile';
-    }
-  };
-  if (finishBtn) finishBtn.onclick = () => { window.location.href = afterSignIn; };
 }

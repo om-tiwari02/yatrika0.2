@@ -68,6 +68,19 @@ document.addEventListener('DOMContentLoaded', () => {
   initModals();
   initNotificationsDrawer();
   initProfileModal();
+  document.querySelectorAll('[data-verify-creator]').forEach(button => {
+    button.addEventListener('click', () => window.openCreatorVerification(user => {
+      if (String(currentUser.id) !== String(user.id)) return;
+      currentUser = {...currentUser, ...user};
+      initUserProfile();
+      if (viewedUserProfile?.username === user.username) {
+        viewedUserProfile = currentUser;
+        document.getElementById('modalProfileUpgradeBtn').classList.add('hidden');
+        document.getElementById('modalProfileBadge').classList.remove('hidden');
+      }
+      loadPosts();
+    }));
+  });
   initShareModal();
   initCommentsModal();
   initEditProfileModal();

@@ -73,7 +73,8 @@
 ### 3. Authentication & Creator Profiles
 *Files: `auth.html`, `auth.js`, `auth.css`*
 - Members can create Explorer or Creator profiles and use the same posting and community features.
-- A Pro profile can link one checksum-valid Aadhaar number. The app stores the SHA-256 hash. The face scan is a demo and does not verify identity.
+- Select **Verify as Pro Creator** from the feed or **Verify Pro** on your own profile. Enter your 12-digit Aadhaar number and the six-digit OTP in the same dialog. Each number can be linked to one profile. The app stores only the SHA-256 hash of the number.
+- Verification stays disabled until an approved gateway is configured. See [Pro Creator setup](UPGRADE.md#pro-creator-setup) for the gateway contract and local tests.
 - Profile avatars, bios, and travel vibe preferences remain editable.
 ### 4. AI Travel Itinerary Planner (Groq Qwen)
 *Files: `planner.html`, `travelPlannerService.js`*
@@ -193,7 +194,9 @@ The backend operates on `http://localhost:3000` (or configured port). All endpoi
 |---|---|---|---|
 | `POST` | `/api/auth/signup` | Create explorer or pro account | `{ name, username, email, password, role, avatar, bio, vibes }` |
 | `POST` | `/api/auth/login` | Authenticate existing user | `{ username, password }` |
-| `POST` | `/api/auth/verify-professional` | Link a unique number to a Pro profile | Signed session, `aadhaar_no`, `face_scan_verified` (demo) |
+| `GET` | `/api/auth/verify-professional` | Check OTP availability and badge status | Signed session |
+| `POST` | `/api/auth/verify-professional/otp` | Request a code | Signed session, `aadhaar_no`, `consent: true` |
+| `POST` | `/api/auth/verify-professional` | Verify OTP and link the number | Signed session, `challenge`, `otp` |
 | `GET` | `/api/users/suggestions` | Fetch suggested creators to follow | Query: `?user_id=<id>` |
 | `POST` | `/api/users/follow` | Toggle follow status | `{ follower_id, following_username }` |
 

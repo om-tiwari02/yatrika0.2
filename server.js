@@ -217,7 +217,7 @@ app.use('/api', (req, res, next) => {
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/auth/login','/auth/signup','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/auth/login','/auth/signup','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -677,7 +677,7 @@ function verifyPassword(password, storedHash) {
 }
 
 app.post('/api/auth/signup', signupRateLimit, async (req, res) => {
-  const { name, username, email, password, role, avatar, bio, vibes } = req.body || {};
+  const { name, username, email, password, avatar, bio, vibes } = req.body || {};
   if (![name, username, email, password].every(v => typeof v === 'string') ||
       name.length > 100 || !/^[\p{L}\p{N}_.-]{1,50}$/u.test(username.trim()) ||
       email.length > 254 || password.length > 512 || !validProfile(req.body)) {
@@ -741,7 +741,7 @@ app.post('/api/auth/signup', signupRateLimit, async (req, res) => {
       avatar: avatar || avatarFor(cleanUsername),
       bio: bio || '',
       vibes: Array.isArray(vibes) ? vibes : [],
-      role: role === 'professional' ? 'professional' : 'normal'
+      role: 'normal'
     },
     codeHash: crypto.createHash('sha256').update(`${cleanEmail}:${code}`).digest('hex'),
     expiresAt: Date.now() + OTP_TTL_MS,
@@ -817,42 +817,9 @@ app.post('/api/auth/signup/verify', verifyOtpRateLimit, async (req, res) => {
   });
 });
 
-// Verhoeff validates the number's checksum. It does not establish identity.
-function validCreatorNumber(value) {
-  if (!/^[2-9]\d{11}$/.test(value)) return false;
-  const d = ['0123456789','1234067895','2340178956','3401289567','4012395678',
-    '5987604321','6598710432','7659821043','8765932104','9876543210'];
-  const p = ['0123456789','1576283049','5803796142','8916043527',
-    '9453126870','4286573901','2793806415','7046913258'];
-  let check = 0;
-  for (let i = 0; i < value.length; i++) check = Number(d[check][p[i % 8][value[11 - i]]]);
-  return check === 0;
-}
-
-app.post('/api/auth/verify-professional', createRateLimiter('creator', 6, 15 * 60000), (req, res) => {
-  const value = typeof req.body.aadhaar_no === 'string' ? req.body.aadhaar_no.replace(/\s/g,'') : '';
-  if (!validCreatorNumber(value) || req.body.face_scan_verified !== true) {
-    return res.status(400).json({error:'Check the 12-digit number and complete the demo step.'});
-  }
-  const hash = crypto.createHash('sha256').update(value).digest('hex');
-  const db = readDB();
-  const user = findUserById(db, req.authUser.id);
-  const linked = u => u.aadhaar_hash === hash || String(u.aadhaar_no || '').replace(/\s/g,'') === value;
-  if (db.users.some(u => u !== user && linked(u))) {
-    return res.status(409).json({error:'This number is already linked to another profile.'});
-  }
-  if ((user.aadhaar_hash || user.aadhaar_no) && !linked(user)) {
-    return res.status(409).json({error:'Your profile is already linked to a different number.'});
-  }
-  user.aadhaar_hash = hash;
-  delete user.aadhaar_no;
-  user.role = 'professional';
-  user.is_verified_pro = true;
-  user.face_scan_verified = false;
-  user.verified_at ||= new Date().toISOString();
-  writeDB(db);
-  res.json({ status:'verified', username:user.username, role:user.role, is_verified_pro:true,
-    badge:'Pro Creator', token:issueSessionToken(user), user:{...publicUser(user,db),email:user.email} });
+require('./creatorVerification')(app, {
+  env:process.env, fetch, requireAuth, createRateLimiter, queuedMutation,
+  readDB, writeDB, findUserById, publicUser
 });
 
 app.post('/api/auth/login', loginRateLimit, async (req, res) => {
