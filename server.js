@@ -509,12 +509,12 @@ function startModels(){
   worker.child.once('exit',()=>inference.configure(null));
 }
 const voiceEnabled=(process.env.ENABLE_WHISPER==='true'||(useLocal&&!process.env.ENABLE_WHISPER))&&!!process.env.GROQ_API_KEY;
-const sms = require('./sosMessaging')(process.env,fetch);
-app.get('/api/capabilities',(req,res)=>res.json({models:inference.enabled,voice:voiceEnabled,sms:sms.enabled}));
+const sosMessaging = require('./sosMessaging')(process.env,fetch);
+app.get('/api/capabilities',(req,res)=>res.json({models:inference.enabled,voice:voiceEnabled,sms:sosMessaging.sms,whatsapp:sosMessaging.whatsapp}));
 app.post('/api/sos/contacts', requireAuth,
   createRateLimiter('contact-ip',24,3600000),
   createRateLimiter('contact-account',12,3600000,r=>r.authUser.id),
-  createRateLimiter('contact-number',8,3600000,r=>String(r.body?.phone||'').slice(0,20)),sms.verify);
+  createRateLimiter('contact-number',8,3600000,r=>String(r.body?.phone||'').slice(0,20)),sosMessaging.verify);
 app.get('/api/models/health',async(req,res)=>res.json({...await inference.health(),voice:voiceEnabled}));
 app.post('/api/models/warm',createRateLimiter('warm',6,60000,r=>r.authUser.id),async(req,res)=>{
   await inference.warm();
@@ -1791,7 +1791,7 @@ app.post('/api/sos/trigger', sosRateLimit, async (req,res) => {
     if(!alert)return res.json({status:'success',duplicate:true,message:'Alert already saved.'});
     if(req.authUser&&coordinates&&data.nearby===true)
       live.nearby(username,Math.round(lat*100)/100,Math.round(lng*100)/100);
-    const messages=await sms.notify(req.authUser,alert,data);
+    const messages=await sosMessaging.notify(req.authUser,alert,data);
     res.json({status:'success',messages,message:'SOS alert recorded.'});
   } catch (err) {
     console.error('Error handling SOS trigger:', err);

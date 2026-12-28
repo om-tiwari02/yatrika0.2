@@ -3225,7 +3225,8 @@ function initSosDistress(){
   const engine=globalSOSEngineInstance;
   const close=()=>{modal.classList.add('hidden');modal.classList.remove('flex');};
   const contacts=initEmergencyContacts(engine,currentUser.id,isGuest);
-  el('manageSosContacts').onclick=()=>{
+  el('feedSafetySwitch').onclick=()=>engine.toggleSafetyMode();
+  el('feedContacts').onclick=el('manageSosContacts').onclick=()=>{
     modal.classList.remove('hidden');modal.classList.add('flex');
     contacts.focus();
   };
@@ -3234,8 +3235,8 @@ function initSosDistress(){
   el('nearbyConsent').onchange=()=>engine.updateArea();
   api('/capabilities').then(c=>{
     el('voiceConsentRow').hidden=!c.voice||isGuest;
-    contacts.setSms(c.sms&&!isGuest);
-  }).catch(()=>contacts.setSms(false));
+    contacts.setChannels(c);
+  }).catch(()=>contacts.setChannels({}));
   el('voiceConsent').onchange=()=>{if(engine.safetyMode){engine.deactivateSafetySensors();engine.activateSafetySensors();}};
   for(const id of ['quickSosBtn','mobileSosBtn'])el(id)?.addEventListener('click',()=>{
     modal.classList.remove('hidden');modal.classList.add('flex');

@@ -4,8 +4,10 @@ const {chromium}=require('playwright-core');
 const phones=['+12025550101','+12025550102','+12025550103'];
 async function run(){
   const sent=[],challenges=[];
-  const f=await require('./smoke')({smsMock:async(url,body)=>{
+  const whatsapp=process.argv.includes('--whatsapp');
+  const f=await require('./smoke')({whatsapp,smsMock:async(url,body)=>{
     if(url.endsWith('/Verifications')){
+      assert.equal(body.get('Channel'),whatsapp?'whatsapp':'sms');
       const sid=String(challenges.push(body.get('To')));
       return Response.json({status:'pending',sid});
     }
@@ -35,7 +37,10 @@ async function run(){
       navigator.geolocation.clearWatch=()=>{};
     },user);
     await p.goto(f.origin+'/feed.html');
-    await p.click('#mobileSosBtn');
+    const toggle=p.getByRole('switch',{name:'Safety Mode'});
+    assert(await toggle.isVisible());
+    assert.equal(await toggle.getAttribute('aria-checked'),'false');
+    await p.click('#feedContacts');
     await p.check('#sosShareLocation');
     for(let i=0;i<3;i++)await p.fill('#emergencyPhone'+(i+1),phones[i]);
     await p.fill('#emergencyPhone3',phones[0]);
@@ -57,7 +62,12 @@ async function run(){
     await f.api('sos/trigger',fake);
     assert.equal(sent.length,0);
     console.log('PASS three saved contacts, duplicate rejection, opt-in and account-bound verification');
-    await p.click('#safetyModeCapsule');
+    await p.click('#sosCancelBtn');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-checked'),'true');
+    assert((await p.innerText('#feedListening')).includes('Listening'));
+    assert(await p.isChecked('#feedLocation'));
+    assert((await p.innerText('#feedDelivery')).includes(whatsapp?'Auto WhatsApp':'Auto SMS'));
     const speak=text=>p.evaluate(text=>{
       const e=globalSOSEngineInstance;
       e.recognition.onresult({resultIndex:0,results:[[{transcript:text}]]});
@@ -73,9 +83,20 @@ async function run(){
     await speak('I am near the gate');
     await p.waitForFunction(()=>sosDelivery.textContent.includes('queued'),null,{timeout:16000});
     assert.equal(sent.length,1);
-    assert.equal(sent[0].To,phones[0]);
-    assert(sent[0].Body.includes('Bachao I am near the gate'));
-    assert(sent[0].Body.includes('maps?q=26.91,75.78'));
+    if(whatsapp){
+      assert.equal(sent[0].To,'whatsapp:'+phones[0]);
+      assert.equal(sent[0].From,'whatsapp:+12025550104');
+      assert.equal(sent[0].ContentSid,'HX'+'a'.repeat(32));
+      assert(!sent[0].Body);
+      assert.deepEqual(JSON.parse(sent[0].ContentVariables),{
+        1:'@traveler',2:'https://www.google.com/maps?q=26.91,75.78',3:'Bachao I am near the gate'
+      });
+      assert((await p.innerText('#sosDelivery')).includes('WhatsApp queued'));
+    }else{
+      assert.equal(sent[0].To,phones[0]);
+      assert(sent[0].Body.includes('Bachao I am near the gate'));
+      assert(sent[0].Body.includes('maps?q=26.91,75.78'));
+    }
     assert.equal(await p.locator('#sosShares a').count(),6);
     assert(decodeURIComponent(await p.locator('#sosShares a').first().getAttribute('href')).includes('Bachao'));
     const last=f.db().sos_alerts.at(-1);
@@ -89,7 +110,7 @@ async function run(){
       e.toggleSafetyMode();
       if(tracks.some(t=>t.readyState!=='ended'))throw Error('Sound sensor active');
     });
-    console.log('PASS distress words, cancellation, real countdown, GPS, transcript, simulated SMS, drafts, retry and sensor shutdown');
+    console.log('PASS feed switch, distress words, cancellation, countdown, GPS, transcript, drafts, retry and sensor shutdown with simulated',whatsapp?'WhatsApp':'SMS');
     await p.evaluate(async()=>{
       // A synthetic audio stream exercises the analyser, without access to a physical mic.
       const ctx=window.testAudio=new AudioContext();
@@ -117,7 +138,7 @@ async function run(){
     await p.evaluate(()=>{
       const engine=globalSOSEngineInstance;
       sosShareLocation.checked=false;
-      engine.smsAvailable=false;
+      engine.smsAvailable=engine.whatsappAvailable=false;
       engine.triggerText='Help me';
       engine.startEmergencyWorkflow();
     });
@@ -127,7 +148,7 @@ async function run(){
     assert((await p.innerText('#sosDelivery')).includes('manual send required'));
     assert.equal(sent.length,1);
     await p.click('#deactivateSOSBtn');
-    console.log('PASS SMS unavailable, private location and manual send fallback');
+    console.log('PASS provider unavailable, private location and manual send fallback');
     assert.deepEqual(errors,[]);
   }finally{await browser.close();f.server.close();}
 }

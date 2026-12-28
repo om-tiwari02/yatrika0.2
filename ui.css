@@ -212,3 +212,28 @@ body:has(#safetyModeCapsule[aria-pressed=true]) #quickSosBtn::after{display:bloc
 #sosConfirmModal #smsAvailability{color:#f3cd90;margin-bottom:4px}
 #sosConfirmModal section{scroll-padding-bottom:78px}
 body:has(#sosConfirmModal:not(.hidden),#sosCountdownOverlay:not(.hidden),#sosWorkflowDrawer:not(.hidden)){overflow:hidden}
+
+/* Keep the switch above scrolling posts and below dialogs and navigation. */
+#feedSafety{position:sticky;top:max(6px,env(safe-area-inset-top));z-index:30;border:1px solid #ffffff29;border-radius:18px;background:#11211c;padding:6px 14px 11px;margin-bottom:8px;box-shadow:0 6px 18px #0002}
+#feedSafety:has([aria-checked=true]){border-color:#5fb592;background:#102921}
+#feedSafety .safety-row,#feedSafetyOptions:not([hidden]),#feedSafetyOptions label,#feedSafetySwitch{display:flex;align-items:center;gap:8px}
+#feedSafety .safety-row,#feedSafetyOptions{justify-content:space-between;flex-wrap:wrap}
+#feedSafetySwitch{font-weight:650;font-size:15px;color:#fff6e7}
+#feedSafetyValue{font-size:13px;color:#c1cdc8}
+#feedSafetySwitch[aria-checked=true] #feedSafetyValue{color:#9df1bf}
+.switch-track{display:inline-flex;align-items:center;width:42px;height:24px;padding:3px;background:#64746f;border-radius:20px}
+.switch-track:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004}
+#feedSafetySwitch[aria-checked=true] .switch-track{background:#21835f}
+#feedSafetySwitch[aria-checked=true] .switch-track:before{transform:translateX(18px)}
+#feedContacts{font-weight:600;color:#efc98a;font-size:14px}
+#feedListening,#feedSafetyOptions{font-size:13px;color:#cedbd4;line-height:1.4}
+#feedSafetyOptions{margin-top:8px;padding-top:6px;border-top:1px solid #ffffff24}
+#feedLocation{width:18px;height:18px;accent-color:#19734f}
+#feedSafetyOptions label{min-height:32px;cursor:pointer}
+#feedDelivery{color:#f4ce91}
+@media(max-width:420px){
+  #feedSafety{padding:4px 10px 10px}
+  #feedSafetySwitch{gap:6px;font-size:14px}
+  #feedContacts,#feedSafetyValue{font-size:12px}
+  #feedSafety .safety-row{gap:2px}
+}

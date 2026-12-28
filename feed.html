@@ -22,6 +22,20 @@
           <a class="feed-brand" href="index.html">Yatrika</a>
           <nav><a href="planner.html">Plan a trip</a><a href="dashboard.html">Alerts</a><a href="businesses.html">Directory</a></nav>
         </header>
+        <section id="feedSafety" aria-label="Safety controls">
+          <div class="safety-row">
+            <button id="feedSafetySwitch" role="switch" aria-checked="false" aria-label="Safety Mode" aria-describedby="feedListening" type="button">
+              <span class="switch-track" aria-hidden="true"></span>
+              Safety Mode <span id="feedSafetyValue">Off</span>
+            </button>
+            <button id="feedContacts" type="button" aria-haspopup="dialog">SOS contacts</button>
+          </div>
+          <p id="feedListening" role="status">Turn on to listen for “help” or “bachao”.</p>
+          <div id="feedSafetyOptions" hidden>
+            <label><input id="feedLocation" type="checkbox"> Include GPS in SOS</label>
+            <span id="feedDelivery"></span>
+          </div>
+        </section>
         <nav class="sidebar-nav feed-tabs" aria-label="Browse posts">
           <button class="nav-item active" id="navHome">Latest</button>
           <button class="nav-item" id="navExplore">Explore</button>
@@ -205,9 +219,9 @@
       <p class="safety-note">While this page is open, “help”, “bachao”, “मदद”, or a sustained loud cry can start a 10-second countdown. Speech and sound detection may miss alerts or trigger accidentally. Browser speech may process audio online.</p>
       <label class="sos-option"><input id="sosShareLocation" type="checkbox">Include my current location in SOS alerts when available</label>
       <form id="sosContacts" autocomplete="off">
-        <strong>Emergency contacts</strong>
+        <strong>Emergency contacts · WhatsApp or SMS</strong>
         <p id="smsAvailability" class="safety-note"></p>
-        <p class="safety-note">Saved here on this device. Use a country code or a 10-digit Indian mobile number. Ask before sharing your location and transcript.</p>
+        <p class="safety-note">Save up to three WhatsApp numbers on this device. Use a country code or a 10-digit Indian mobile number. Ask before sharing your location and transcript.</p>
         <div id="contactFields"></div>
         <div class="tools"><button type="submit" class="tool">Save contacts</button><button type="button" id="clearContacts" class="tool">Remove all</button></div>
         <p id="contactsStatus" role="status"></p>

@@ -12,6 +12,8 @@ const { gunzipSync } = require('node:zlib');
 async function fixture(options={}) {
   const env = { SESSION_SECRET: randomUUID(), MONGODB_URI: 'memory', GMAIL_USER: 'test@example.invalid',
     GMAIL_APP_PASSWORD: randomUUID(), GROQ_API_KEY: randomUUID() };
+  if(options.smsMock&&options.whatsapp)Object.assign(env,{TWILIO_WHATSAPP_FROM_NUMBER:'+12025550104',
+    TWILIO_WHATSAPP_CONTENT_SID:'HX'+'a'.repeat(32)});
   if(options.testWorker)env.MODEL_SERVICE_URL=options.testWorker;
   if(options.smsMock)Object.assign(env,{TWILIO_ACCOUNT_SID:'mock',TWILIO_AUTH_TOKEN:'mock',
     TWILIO_FROM_NUMBER:'+12025550100',TWILIO_VERIFY_SERVICE_SID:'mock'});

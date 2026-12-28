@@ -59,6 +59,7 @@ class SOSEngine {
     });
 
     this.initUI();
+    this.voiceStatus('');
     document.getElementById('safetyModeCapsule')?.setAttribute('aria-pressed',String(this.safetyMode));
     if (this.safetyMode && !location.pathname.endsWith('auth.html')) {
       this.activateSafetySensors();
@@ -260,7 +261,10 @@ class SOSEngine {
         }finally{clearTimeout(timeout);}
       }
     }catch{
-      if(id===this.sensorId&&this.safetyMode)this.initVoiceListening();
+      if(id===this.sensorId&&this.safetyMode){
+        this.voiceStatus('Groq unavailable. Starting browser speech…');
+        this.initVoiceListening();
+      }
     }finally{stream?.getTracks().forEach(t=>t.stop());}
   }
 
@@ -305,6 +309,14 @@ class SOSEngine {
   }
 
   voiceStatus(value){
+    const toggle=document.getElementById('feedSafetySwitch');
+    if(toggle){
+      toggle.setAttribute('aria-checked',String(this.safetyMode));
+      document.getElementById('feedSafetyValue').textContent=this.safetyMode?'On':'Off';
+      document.getElementById('feedSafetyOptions').hidden=!this.safetyMode;
+      document.getElementById('feedListening').textContent=this.safetyMode?
+        (value||'Starting microphone…'):'Turn on to listen for “help” or “bachao”.';
+    }
     const status=document.getElementById('voiceState');
     if(status)status.textContent=value;
     const label=document.getElementById('safetyModeStatusText');
@@ -406,11 +418,12 @@ class SOSEngine {
         this.isListening = false;
         if (['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error)) {
           listener.onend = null;
-          this.voiceStatus('Voice recognition unavailable. Check microphone permission and connection.');
+          this.voiceStatus('Voice unavailable. Check microphone access and connection, or open SOS contacts for speech options.');
         }
       };
       listener.onend = () => {
         if (this.safetyMode && listener === this.recognition) {
+          this.voiceStatus('Restarting speech recognition…');
           clearTimeout(this.restartTimer);
           this.restartTimer = setTimeout(() => this.restartVoiceListening(), 1800);
         }
@@ -601,6 +614,11 @@ class SOSEngine {
     }catch{return [];}
   }
 
+  canAutoSend(c){
+    const configured=c.channel==='whatsapp'?this.whatsappAvailable:this.smsAvailable;
+    return configured!==false&&!!c.proof&&c.expires>Date.now();
+  }
+
   prepareSharing(){
     const box=document.getElementById('sosShares');
     box.replaceChildren();
@@ -611,8 +629,8 @@ class SOSEngine {
     const encoded=encodeURIComponent(message);
     for(const {phone} of this.alertContacts){
       for(const [name,url] of [
-        ['SMS','sms:'+phone+'?body='+encoded],
-        ['WhatsApp','https://wa.me/'+phone.slice(1)+'?text='+encoded]
+        ['WhatsApp','https://wa.me/'+phone.slice(1)+'?text='+encoded],
+        ['SMS','sms:'+phone+'?body='+encoded]
       ]){
         const link=document.createElement('a');
         link.href=url;
@@ -630,7 +648,8 @@ class SOSEngine {
     const status=this.alertContacts.map(c=>{
       const i=this.autoRecipients.indexOf(c);
       const response=results.find(r=>r.recipient===i);
-      return '••'+c.phone.slice(-4)+' · '+(response?'SMS '+response.status:i>=0?'SMS unconfirmed':'manual send required');
+      const channel=c.channel==='whatsapp'?'WhatsApp':'SMS';
+      return '••'+c.phone.slice(-4)+' · '+(response?channel+' '+response.status:i>=0?channel+' unconfirmed':'manual send required');
     });
     delivery.textContent=status.join(' / ')+'. For manual sharing, open a draft below and tap Send.';
   }
@@ -719,7 +738,7 @@ class SOSEngine {
     const broadcastStatus = document.getElementById('sosBroadcastStatus');
     clearTimeout(this.locationDeadline);
     if(!attempt){
-      this.autoRecipients=this.smsAvailable===false?[]:this.alertContacts.filter(c=>c.proof&&c.expires>Date.now());
+      this.autoRecipients=this.alertContacts.filter(c=>this.canAutoSend(c));
       this.prepareSharing();
     }
     const controller=this.alertRequest=new AbortController();
