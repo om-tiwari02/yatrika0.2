@@ -103,5 +103,209 @@
       "license": "CC0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
+  },
+  {
+    "id": "flurys",
+    "name": "Flurys",
+    "category": "cafe",
+    "location": "Kolkata",
+    "description": "A Park Street tea room serving pastries, cakes and tea in central Kolkata.",
+    "menu_items": "Visit the Park Street branch for a café stop. Check the bakery site for its current selection.",
+    "phone": "",
+    "website": "https://www.flurys.com/pages/our-legacy",
+    "photo": {
+      "alt": "The pastry counter at Flurys on Park Street",
+      "author": "Pechristener",
+      "file": "Flurys, Park Street, Kolkata, Interior, Sales Counter.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "coffee-house",
+    "name": "Indian Coffee House",
+    "category": "cafe",
+    "location": "Kolkata",
+    "description": "Coffee and snacks near the College Street bookshops, with tables on two levels.",
+    "menu_items": "The College Street branch is on Bankim Chatterjee Street. See the branch page for directions and hours.",
+    "phone": "",
+    "website": "https://indiancoffeehouse.in/our-branchs/main-branch",
+    "photo": {
+      "alt": "Tables and upper gallery at the College Street coffee house",
+      "author": "Pinakpani",
+      "file": "Inside view of the Indian Coffee House, Kolkata 08.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "vidyarthi",
+    "name": "Vidyarthi Bhavan",
+    "category": "food",
+    "location": "Bengaluru",
+    "description": "A South Indian restaurant in Gandhi Bazaar known for its masala dosa.",
+    "menu_items": "Look for the entrance in Basavanagudi. Karnataka Tourism has more information about the restaurant.",
+    "phone": "",
+    "website": "https://karnatakatourism.org/en/experiences/vidyarthi-bhavan/",
+    "photo": {
+      "alt": "Street entrance of Vidyarthi Bhavan",
+      "author": "User:Sarvagnya",
+      "file": "VidyarthiBhavanEntrance.jpg",
+      "license": "CC BY 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5"
+    }
+  },
+  {
+    "id": "paradise",
+    "name": "Paradise Biryani",
+    "category": "food",
+    "location": "Hyderabad",
+    "description": "Hyderabadi biryani and local dishes at several restaurants across the city.",
+    "menu_items": "Choose a branch on the Hyderabad restaurant list for directions and dining options.",
+    "phone": "",
+    "website": "https://www.paradisefoodcourt.in/restaurants-in-hyderabad.html",
+    "photo": {
+      "alt": "Vegetable biryani served at Paradise in Hyderabad",
+      "author": "Dev Jadiya",
+      "file": "Vegetable biryani served at Paradise Restaurant, Hyderabad 02.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "higginbothams",
+    "name": "Higginbothams",
+    "category": "shops",
+    "location": "Chennai",
+    "description": "A historic bookshop on Anna Salai, also known as Mount Road.",
+    "menu_items": "Visit the Chennai bookstore to browse books. Check with the shop for specific titles.",
+    "phone": "",
+    "website": "https://www.higginbothams.co.in/about-us.html",
+    "photo": {
+      "alt": "Higginbothams bookstore on Anna Salai",
+      "author": "N. Vivekananthamoorthy",
+      "file": "Higginbothams Oldest BookStore Chain Chennai India.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "nalli",
+    "name": "Nalli Silks",
+    "category": "shops",
+    "location": "Chennai",
+    "description": "A silk and saree shop in the T. Nagar shopping district.",
+    "menu_items": "Look for the Nageswaran Road store in the Chennai section of the store locator.",
+    "phone": "",
+    "website": "https://www.nalli.com/pages/stores",
+    "photo": {
+      "alt": "The Nalli Chinnasamy Chetty storefront in Chennai",
+      "author": "Ravichandar84",
+      "file": "Nalli.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "golden-chariot",
+    "name": "Golden Chariot",
+    "category": "packages",
+    "location": "Bengaluru",
+    "description": "Travel through southern India on a multi-day luxury train tour.",
+    "menu_items": "Review the Pride of Karnataka itinerary, departure dates and cabin options with the operator before booking.",
+    "phone": "",
+    "website": "https://www.goldenchariot.org/luxury-tourist-train-south-india/",
+    "photo": {
+      "alt": "Twin beds inside a Golden Chariot cabin",
+      "author": "Luxury Train Club",
+      "file": "Golden Chariot cabin - double.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "palace-on-wheels",
+    "name": "Palace on Wheels",
+    "category": "packages",
+    "location": "Delhi",
+    "description": "A seven-night rail package from Delhi through Rajasthan and Agra.",
+    "menu_items": "The itinerary includes Jaipur and Udaipur. Check the departure calendar and inclusions for your travel dates.",
+    "phone": "",
+    "website": "https://www.palaceonwheels.rajasthan.gov.in/itinerary.html",
+    "photo": {
+      "alt": "Palace on Wheels train at Jaipur station",
+      "author": "Photos Worldwide",
+      "file": "Palace on Wheels luxury train at Jaipur India.jpg",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  {
+    "id": "darjeeling",
+    "name": "Darjeeling Himalayan Railway",
+    "category": "tours",
+    "location": "Darjeeling",
+    "description": "A narrow-gauge train tour through the hills, with a stop at Batasia Loop.",
+    "menu_items": "The joy ride travels from Darjeeling to Ghoom and back. Check departure times and your selected train before booking.",
+    "phone": "",
+    "website": "https://darjeeling.gov.in/tourist-place/joy-ride-in-darjeeling-himalayan-railway-popularly-known-as-toy-train-from-darjeeling-to-darjeeling-via-batasia-loop-ghoom/",
+    "photo": {
+      "alt": "Darjeeling Himalayan Railway at Batasia Loop",
+      "author": "SupernovaExplosion",
+      "file": "Darjeeling Toy Train at Batasia Loop.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "delhi-metro",
+    "name": "Delhi Metro",
+    "category": "transport",
+    "location": "Delhi",
+    "description": "Metro rail connections across Delhi and the surrounding region.",
+    "menu_items": "Use the DMRC journey planner to compare fares, interchange stations and Airport Express connections.",
+    "phone": "",
+    "website": "https://new.delhimetrorail.com/en",
+    "photo": {
+      "alt": "Delhi Metro Blue Line train alongside the platform",
+      "author": "Arjuncm3",
+      "file": "Delhi metro blue line.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "taj-mumbai",
+    "name": "The Taj Mahal Palace",
+    "category": "travel",
+    "location": "Mumbai",
+    "description": "A waterfront hotel in Colaba by the Gateway of India.",
+    "menu_items": "See the hotel page for room types, restaurants, availability and rates for your travel dates.",
+    "phone": "",
+    "website": "https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai",
+    "photo": {
+      "alt": "Facade of the Taj Mahal Palace in Mumbai",
+      "author": "Dikshagusain718",
+      "file": "Taj Mahal Palace Hotel, Mumbai.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "jantar-mantar",
+    "name": "Jantar Mantar",
+    "category": "tours",
+    "location": "Jaipur",
+    "description": "Tour a historic open-air observatory with large astronomical instruments.",
+    "menu_items": "Look for the Samrat Yantra sundial. Rajasthan Tourism provides visitor information for the Jaipur observatory.",
+    "phone": "",
+    "website": "https://www.tourism.rajasthan.gov.in/jantar-mantar.html",
+    "photo": {
+      "alt": "The Samrat Yantra at Jantar Mantar in Jaipur",
+      "author": "Vssun",
+      "file": "Jantar Mantar, Jaipur - Samrat Yantra.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
   }
 ]

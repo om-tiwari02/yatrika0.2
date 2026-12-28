@@ -1696,7 +1696,7 @@ async function upsertBusiness(req,res){
         return res.status(400).json({ error: 'Website must be a valid HTTP or HTTPS URL.' });
       }
     }
-    if(!['hotel','travel','transport','tours','packages','food'].includes(b.category.toLowerCase()))
+    if(!['hotel','travel','transport','tours','packages','food','cafe','shops'].includes(b.category.toLowerCase()))
       return res.status(400).json({error:'Choose a valid category.'});
     if(b.phone&&(!/^\+?[\d ()-]+$/.test(b.phone.trim())||!/^\d{10,15}$/.test(b.phone.replace(/\D/g,''))))
       return res.status(400).json({error:'Enter a valid 10–15 digit phone number.'});

@@ -132,7 +132,7 @@ async function run(){
  await f.api('auth/signup/verify',{email,code:f.mail.get(email)});
  await biz.waitForFunction(()=>document.querySelectorAll('#businessesGrid h3').length>=6);
  const photos=await biz.locator('#businessesGrid img').evaluateAll(images=>images.map(img=>img.getAttribute('src')));
- assert.equal(new Set(photos).size,6);
+ assert(photos.length>=18);assert.equal(new Set(photos).size,photos.length);
  assert(photos.every(src=>src.startsWith('assets/businesses/')));
  await biz.locator('.view-menu-btn').first().click();
  assert.equal(await biz.locator('#photoCredit a').count(),2);

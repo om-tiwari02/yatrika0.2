@@ -62,7 +62,7 @@
     <div class="glass-card p-6 rounded-3xl">
       <div class="tools">
         <section class="intro"><span>Local directory</span><h1>Find a local business</h1>
-        <p>Browse local stays, food and tours. Check official sites for current prices. Only owner listings checked by an admin carry a Verified badge.</p></section>
+        <p>Find cafés, restaurants, shops, stays and travel services. Check official sites for current prices. Only owner listings checked by an admin carry a Verified badge.</p></section>
         <button id="openRegisterModalBtn2" class="bg-[#7fb4d4] text-[#111411] px-6 py-3.5 rounded-full font-bold text-sm hover:bg-[#a5d3f0] transition-all transform hover:scale-105 shadow-lg flex items-center gap-2 whitespace-nowrap">
           <span>List your business</span>
           <span>→</span>
@@ -99,13 +99,15 @@
       </div>
       <p id="priceNotice" class="text-xs" hidden>Price filters only include listings with published prices.</p>
       <!-- Category Tabs -->
-      <div class="flex items-center gap-2 mt-4 overflow-x-auto custom-scrollbar pb-1" id="categoryTabs">
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all tab-active whitespace-nowrap" data-cat="all">All Categories</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="travel">Travel & Residency</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="transport">Transport & Rentals</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="tours">Guided Tours</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="packages">Travel Packages</button>
-        <button class="cat-tab px-4 py-2 rounded-full text-xs font-semibold bg-white/5 hover:bg-white/10 transition-all whitespace-nowrap" data-cat="food">Food & Restaurants</button>
+      <div class="tools" id="categoryTabs" aria-label="Business categories">
+        <button class="tool cat-tab tab-active" data-cat="all">All</button>
+        <button class="tool cat-tab" data-cat="cafe">Cafés</button>
+        <button class="tool cat-tab" data-cat="food">Restaurants</button>
+        <button class="tool cat-tab" data-cat="travel">Travel & stays</button>
+        <button class="tool cat-tab" data-cat="tours">Tours</button>
+        <button class="tool cat-tab" data-cat="packages">Tour packages</button>
+        <button class="tool cat-tab" data-cat="transport">Transport</button>
+        <button class="tool cat-tab" data-cat="shops">Shops</button>
       </div>
     </div>
 
@@ -144,7 +146,9 @@
               <option value="transport" class="bg-[#0b1110]">Transport & Vehicle Rentals</option>
               <option value="tours" class="bg-[#0b1110]">Guided Tours & Activities</option>
               <option value="packages" class="bg-[#0b1110]">Travel & Sightseeing Packages</option>
-              <option value="food" class="bg-[#0b1110]">Food & Restaurant / Cafe</option>
+              <option value="food" class="bg-[#0b1110]">Food & Restaurants</option>
+              <option value="cafe">Cafés</option>
+              <option value="shops">Shops & Retail</option>
             </select>
           </div>
 
@@ -374,7 +378,8 @@
           const matchLoc = (b.location || '').toLowerCase().includes(searchQuery);
           const matchDesc = (b.description || '').toLowerCase().includes(searchQuery);
           const matchMenu = (b.menu_items || '').toLowerCase().includes(searchQuery);
-          if (!matchName && !matchLoc && !matchDesc && !matchMenu) return false;
+          const category = {cafe:'cafe cafés coffee',food:'food restaurants',shops:'shops retail',packages:'tourism packages',travel:'travel hotels stays',transport:'transport rentals',tours:'tours'};
+          if (!matchName && !matchLoc && !matchDesc && !matchMenu && !(category[b.category]||'').includes(searchQuery)) return false;
         }
 
         return true;
@@ -406,9 +411,11 @@
           hotel: 'Travel & Stay',
           travel: 'Travel & Stay',
           transport: 'Transport & Rental',
-          tours: 'Guided Tour',
+          tours: 'Tour',
           packages: 'Travel Package',
-          food: 'Food & Restaurant'
+          cafe: 'Café',
+          shops: 'Shop',
+          food: 'Restaurant'
         };
         const catLabel = categoryIcons[b.category] || 'Business';
 

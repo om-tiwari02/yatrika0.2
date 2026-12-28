@@ -193,8 +193,12 @@ async function smoke() {
     assert.equal((await api('destinations?planner=1'))[0].name,'jaipur');
     console.log('PASS invalid output retry and rate-limited community fallback');
     const directory=await api('businesses');
-    assert.equal(directory.length,6);
-    assert.equal(new Set(directory.map(row=>row.image)).size,6);
+    assert(directory.length>=18);
+    for(const category of ['travel','food','cafe','shops','transport','tours','packages']){
+      const subset=await api('businesses?category='+category);
+      assert(subset.length>=2 && subset.every(b=>b.category===category));
+    }
+    assert.equal(new Set(directory.map(row=>row.image)).size,directory.length);
     for(const row of directory){
       assert(row.source==='directory'&&!row.verified&&row.owner_id===null);
       assert(row.website.startsWith('https://')&&row.photo.author);
