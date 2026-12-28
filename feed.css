@@ -1115,6 +1115,9 @@ a {
   .mobile-bottom-nav {
     display: flex;
   }
+}
+
+@media (max-width:1139px) {
   .mobile-sos-button {
     display: inline-flex;
     position: fixed;
