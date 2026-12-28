@@ -172,7 +172,7 @@ function closeAllActiveModals() {
   const sheet = document.getElementById('postActionSheet');
   if (sheet) sheet.classList.add('hidden');
   ['trustPolicyModal', 'aiTrustModal', 'storyCreateModal', 'creatorProfileModal',
-   'sharePostModal', 'commentsModal', 'editProfileModal', 'authPromptModal']
+   'sharePostModal', 'commentsModal', 'editProfileModal', 'authPromptModal', 'sosConfirmModal']
     .forEach(id => {
       const el = document.getElementById(id);
       if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
@@ -3224,16 +3224,22 @@ function initSosDistress(){
   const el=id=>document.getElementById(id),modal=el('sosConfirmModal');
   const engine=globalSOSEngineInstance;
   const close=()=>{modal.classList.add('hidden');modal.classList.remove('flex');};
-  const key='sos-contacts-'+currentUser.id;
-  el('sosContacts').value=localStorage.getItem(key)||'';
-  el('sosContacts').oninput=e=>localStorage.setItem(key,e.target.value);
+  const contacts=initEmergencyContacts(engine,currentUser.id,isGuest);
+  el('manageSosContacts').onclick=()=>{
+    modal.classList.remove('hidden');modal.classList.add('flex');
+    contacts.focus();
+  };
   el('safetyModeStatusText').textContent=engine.safetyMode?'Safety mode active':'Safety mode off';
   el('safetyModeCapsule').onclick=()=>engine.toggleSafetyMode();
   el('nearbyConsent').onchange=()=>engine.updateArea();
-  api('/capabilities').then(c=>el('voiceConsentRow').hidden=!c.voice||isGuest).catch(()=>{});
+  api('/capabilities').then(c=>{
+    el('voiceConsentRow').hidden=!c.voice||isGuest;
+    contacts.setSms(c.sms&&!isGuest);
+  }).catch(()=>contacts.setSms(false));
   el('voiceConsent').onchange=()=>{if(engine.safetyMode){engine.deactivateSafetySensors();engine.activateSafetySensors();}};
   for(const id of ['quickSosBtn','mobileSosBtn'])el(id)?.addEventListener('click',()=>{
     modal.classList.remove('hidden');modal.classList.add('flex');
+    modal.querySelector('section').scrollTop=0;
   });
   el('sosCancelBtn').onclick=close;
   el('sosSendBtn').onclick=()=>{close();engine.triggerManualSOS();};

@@ -37,7 +37,7 @@
 - **Community Spot Posts**: Traveler uploads may include coordinates, stay pricing, transport details, routes, and food recommendations; details are user-submitted and not independently verified.
 - **AI Content Signals**: Heuristic checks can flag some promotional language and embedded image markers. They do not authenticate media or determine whether an image is AI-generated.
 - **Creator Accounts**: Members can choose a creator profile. Pro status indicates a unique number link only.
-- **SOS Alert Logging**: Optional browser speech and motion detection can start a confirmation countdown and record an alert with location/media when permissions allow. It does not contact emergency services or nearby responders.
+- **SOS alerts** can notify verified contacts and opted-in nearby users. The app never contacts emergency services.
 
 ---
 
@@ -98,12 +98,11 @@
 - **Business Registration**: Self-serve portal for local merchants to upload rate cards, contact numbers, websites, and location tags.
 
 ### 7. SOS Alert Logging
-*Files: `sosEngine.js`*
-- **Safety Mode Sensor Toggle**: Activates persistent background sensor listeners.
-- **Voice Panic Detection**: Web Speech API recognizes distress keywords (*"help"*, *"emergency"*, *"save me"*, *"sos"*, *"danger"*).
-- **Violent Shake Detection**: DeviceMotionEvent calculates rapid acceleration deltas (>28 m/s²).
-- **10-Second Auto-Countdown**: Displays a full-screen warning modal that can be dismissed before an alert record is saved.
-- **Alert Recording**: Captures location and a short audio clip when browser permissions allow, then saves an alert record through `/api/sos/trigger`. It does not dispatch to emergency services.
+- Open **SOS** on the feed and save one to three consenting contacts. Manual SOS still works without contacts.
+- Turn on location sharing to include a GPS snapshot. Enable Safety Mode and allow microphone access. Keep the page open. The browser may suspend monitoring in the background.
+- Recognized distress phrases, sustained loud sound or repeated shaking can start a 10-second countdown. Cancel it to prevent the alert. When it expires the app records an alert and attempts to capture a short clip locally.
+- SMS and WhatsApp drafts need a manual send. Automatic SMS requires provider setup and contact verification. See [setup instructions](UPGRADE.md).
+
 
 ---
 
@@ -322,7 +321,7 @@ Resend can also be used by setting `RESEND_API_KEY` and a `RESEND_FROM_EMAIL` ad
 ## ❓ Troubleshooting & FAQ
 
 #### Q: How do I test the SOS emergency engine?
-> Click the floating **🟢 SAFETY MODE ACTIVE** pill in the lower right corner of the screen. Speak *"emergency"* or *"help"* into your microphone, or trigger the red **SOS** button. A 10-second warning countdown modal will appear before triggering broadcast dispatch.
+> Run `node sos-test.cjs` with Playwright Core available. This isolated test uses simulated contacts, SMS, microphone and GPS.
 
 #### Q: How do I switch accounts?
 > Click the **Switch** link in the right sidebar of `feed.html`, or navigate directly to `auth.html` to log in with different credentials.

@@ -6,10 +6,7 @@
   <title>Field Notes | Know a Spot</title>
   <script src="apiClient.js"></script>
   <link rel="stylesheet" href="assets/utilities.css">
-  <link rel="stylesheet" href="assets/lenis.css">
   <link rel="stylesheet" href="feed.css">
-  <script defer src="assets/lenis.min.js"></script>
-  <script defer src="smooth-scroll.js"></script>
 <link rel="stylesheet" href="ui.css"></head>
 <body class="antialiased">
 
@@ -82,7 +79,7 @@
       </div>
 
       <!-- 4. RIGHT SIDEBAR (DESKTOP) -->
-      <aside class="feed-right-sidebar">
+      <aside class="feed-right-sidebar" tabindex="0" aria-label="Profile, suggestions and safety">
         
         <!-- User Profile Card -->
         <div class="current-user-widget">
@@ -145,12 +142,13 @@
             <span class="text-xl"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 22V3m0 1c5-5 11 5 16 0v10c-5 5-11-5-16 0"/></svg></span>
             <div>
               <strong class="text-xs text-red-300 block font-semibold">Traveler SOS Network</strong>
-              <span class="text-[10px] text-white/70">1-Click emergency distress broadcast</span>
+              <span class="text-[10px] text-white/70">Open alerts and Safety Mode</span>
             </div>
           </div>
           <button id="quickSosBtn" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg transition-colors">SOS</button>
         </div>
 
+        <button type="button" id="manageSosContacts" class="tool" aria-haspopup="dialog">Save emergency contacts</button>
         <!-- Footer Links -->
         <div class="text-[11px] text-white/40 space-y-2 leading-relaxed">
           <div class="flex flex-wrap gap-x-3 gap-y-1">
@@ -201,20 +199,27 @@
         <span class="flex h-10 w-10 items-center justify-center rounded-full border border-red-400/30 bg-red-500/15 text-red-300" aria-hidden="true">!</span>
         <h2 id="sosModalTitle" class="text-lg font-bold">SOS &amp; Safety Mode</h2>
       </div>
-      <p class="mb-4 text-sm leading-relaxed text-white/70">AI-assisted alerts are best effort. Yatrika logs the alert and can record a 3-second clip on your device. It cannot contact emergency services. Call 112 in India.</p>
+      <p class="safety-note">Call 112 in India for emergencies. This app does not contact emergency services.</p>
       <button id="safetyModeCapsule" type="button" class="tool"><span id="safetyModeStatusText">Safety Mode off</span></button>
-      <label class="sos-option"><input type="checkbox" id="nearbyConsent"> While Safety Mode is on, share my approximate area for up to 90 seconds at a time to receive nearby alerts and allow anonymous alerts when I share my SOS location.</label>
-      <label class="sos-option" id="voiceConsentRow" hidden><input type="checkbox" id="voiceConsent"> Send 3-second audio clips to Groq while listening for distress words. Otherwise use browser speech.</label>
-      <label>Emergency contact numbers with country code, saved on this device
-        <input type="tel" id="sosContacts" class="glass-input" maxlength="100" placeholder="Separate numbers with commas">
-      </label>
-      <label class="mb-4 flex cursor-pointer items-start gap-2 text-sm text-white/80">
-        <input id="sosShareLocation" type="checkbox" class="mt-1 accent-red-500">
-        <span>Include my current location if available</span>
-      </label>
+      <p id="voiceState" class="safety-note" role="status"></p>
+      <p class="safety-note">While this page is open, “help”, “bachao”, “मदद”, or a sustained loud cry can start a 10-second countdown. Speech and sound detection may miss alerts or trigger accidentally. Browser speech may process audio online.</p>
+      <label class="sos-option"><input id="sosShareLocation" type="checkbox">Include my current location in SOS alerts when available</label>
+      <form id="sosContacts" autocomplete="off">
+        <strong>Emergency contacts</strong>
+        <p id="smsAvailability" class="safety-note"></p>
+        <p class="safety-note">Saved here on this device. Use a country code or a 10-digit Indian mobile number. Ask before sharing your location and transcript.</p>
+        <div id="contactFields"></div>
+        <div class="tools"><button type="submit" class="tool">Save contacts</button><button type="button" id="clearContacts" class="tool">Remove all</button></div>
+        <p id="contactsStatus" role="status"></p>
+      </form>
+      <details id="safetyOptions">
+        <summary>More safety options</summary>
+        <label class="sos-option"><input type="checkbox" id="nearbyConsent"> Share my approximate area for 90 seconds at a time for nearby alerts while Safety Mode is on.</label>
+        <label class="sos-option" id="voiceConsentRow" hidden><input type="checkbox" id="voiceConsent"> Send 3-second audio clips to Groq for transcription instead of browser speech.</label>
+      </details>
       <p id="sosModalStatus" class="mb-3 hidden text-xs text-white/65" role="status" aria-live="polite"></p>
       <div class="flex justify-end gap-2">
-        <button id="sosCancelBtn" type="button" class="rounded-xl border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Cancel</button>
+        <button id="sosCancelBtn" type="button" class="rounded-xl border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Close</button>
         <button id="sosSendBtn" type="button" class="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-500">Start 10s countdown</button>
       </div>
     </section>
@@ -534,6 +539,7 @@
   </div>
 
   <script src="sosEngine.js"></script>
+  <script src="assets/emergencyContacts.js"></script>
   <script src="exifr.js"></script>
   <script src="entities.js"></script><script src="composer.js"></script>
   <script src="feed.js"></script><script src="live.js"></script>

@@ -117,38 +117,19 @@ The social feed engine is structured as an event-driven controller with in-memor
 
 ## 3. Emergency Safety Suite (`sosEngine.js`)
 
-The SOS engine operates continuously across all application pages without blocking main thread interactions.
+Safety Mode needs an active browser and sensor permissions. Detection can miss distress or produce false alarms.
 
-### 3.1 Hardware Sensor Integrations
-1. **Web Speech API (`webkitSpeechRecognition` / `SpeechRecognition`)**:
-   - Continuously listens for acoustic panic triggers: `"help"`, `"save me"`, `"emergency"`, `"sos"`, `"danger"`.
-   - On keyword trigger, assigns high danger confidence (`dangerScore += 60`).
-2. **DeviceMotionEvent (Accelerometer)**:
-   - Evaluates instantaneous acceleration: `Math.sqrt(ax*ax + ay*ay + az*az)`.
-   - Deltas exceeding `28 m/s²` trigger a shake counter. Three rapid shakes within a 1.2-second window increase the danger score (`dangerScore += 40`).
-3. **Multi-Signal Danger Evaluator**:
-   - When cumulative `dangerScore >= 50`, the engine initiates the **10-Second Auto-Emergency Countdown**.
+### 3.1 Signals and cancellation
+- Browser or opt-in Groq transcripts are checked for distress phrases in English, Hindi and transliterated Hindi.
+- The Web Audio analyser checks for sustained loud energy with a dominant frequency in a vocal range. It cannot identify the cause of a sound.
+- A distress phrase or sustained signal starts the 10-second countdown. Motion contributes 35 points initially, then 15 for repeated shakes against a default threshold of 70.
+- Cancel to discard the current trigger. Turning Safety Mode off stops the microphone, timers, motion listeners, recording and location watches.
 
-### 3.2 Automated Dispatch Pipeline
-```
-[Voice Keyword / Violent Shake]
-               │
-               ▼
-[Multi-Signal Danger Score >= 50]
-               │
-               ▼
-[Full-Screen 10s Countdown Overlay] ──(User clicks "I Am Safe")──> [Cancelled]
-               │
-          (Timer Expires)
-               ▼
-[HTML5 Geolocation High-Accuracy Query]
-               │
-               ▼
-[MediaRecorder 3s Ambient Audio Capture]
-               │
-               ▼
-[POST /api/sos/trigger] ──> [Log coordinates and alert metadata only]
-```
+### 3.2 Messaging and privacy
+The feed stores up to three emergency numbers and optional verification receipts on this device. The SOS log contains alert metadata and optionally GPS coordinates. It excludes phone numbers and transcripts. Users must send SMS and WhatsApp drafts themselves.
+
+Automatic SMS requires an account and a configured provider. The server checks the recipient, account and expiry of each verification receipt. The SMS provider receives verified numbers and alert content including available text from the trigger and countdown. Duplicate alert IDs do not dispatch again. See [provider setup](UPGRADE.md).
+
 
 ---
 

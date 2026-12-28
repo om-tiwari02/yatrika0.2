@@ -217,7 +217,7 @@ app.use('/api', (req, res, next) => {
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/auth/login','/auth/signup','/messages','/messages/delivered','/models/warm','/suggest','/voice','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/auth/login','/auth/signup','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -509,7 +509,12 @@ function startModels(){
   worker.child.once('exit',()=>inference.configure(null));
 }
 const voiceEnabled=(process.env.ENABLE_WHISPER==='true'||(useLocal&&!process.env.ENABLE_WHISPER))&&!!process.env.GROQ_API_KEY;
-app.get('/api/capabilities',(req,res)=>res.json({models:inference.enabled,voice:voiceEnabled}));
+const sms = require('./sosMessaging')(process.env,fetch);
+app.get('/api/capabilities',(req,res)=>res.json({models:inference.enabled,voice:voiceEnabled,sms:sms.enabled}));
+app.post('/api/sos/contacts', requireAuth,
+  createRateLimiter('contact-ip',24,3600000),
+  createRateLimiter('contact-account',12,3600000,r=>r.authUser.id),
+  createRateLimiter('contact-number',8,3600000,r=>String(r.body?.phone||'').slice(0,20)),sms.verify);
 app.get('/api/models/health',async(req,res)=>res.json({...await inference.health(),voice:voiceEnabled}));
 app.post('/api/models/warm',createRateLimiter('warm',6,60000,r=>r.authUser.id),async(req,res)=>{
   await inference.warm();
@@ -1759,45 +1764,35 @@ app.delete('/api/businesses/:id',(req,res)=>{
 });
 
 // SOS Emergency Trigger Route
-app.post('/api/sos/trigger', sosRateLimit, (req, res) => {
+app.post('/api/sos/trigger', sosRateLimit, async (req,res) => {
   try {
-    const alertData = req.body || {};
-    if (!alertData || typeof alertData !== 'object' || Array.isArray(alertData)) {
-      return res.status(400).json({ error: 'A valid SOS alert payload is required.' });
-    }
-    const db = readDB();
-    
-    if (!db.sos_alerts) db.sos_alerts = [];
-    
-    const coordinate = value => typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN;
-    const lat = coordinate(alertData.coordinates?.lat);
-    const lon = coordinate(alertData.coordinates?.lng ?? alertData.coordinates?.lon);
-    const coordinates = Number.isFinite(lat) && Number.isFinite(lon) &&
-      lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
-      ? { lat, lng: lon }
-      : null;
-    const dangerScore = Number(alertData.dangerScore);
-    const client_id=typeof alertData.client_id==='string'&&/^[\w-]{8,80}$/.test(alertData.client_id)?alertData.client_id:null;
-    if(client_id&&db.sos_alerts.some(a=>a.client_id===client_id&&a.username===(req.authUser?.username||'Unknown')))
-      return res.json({status:'success',message:'Alert already saved.'});
-    const newAlert = {
-      client_id,
-      id: Date.now(),
-      username: req.authUser?.username || 'Unknown',
-      location: coordinates ? `${coordinates.lat}, ${coordinates.lng}` : String(alertData.location || 'Unknown Location').slice(0, 200),
-      coordinates,
-      dangerScore: Number.isFinite(dangerScore) ? Math.max(0, Math.min(100, dangerScore)) : 0,
-      timestamp: new Date().toISOString()
-    };
-    
-    db.sos_alerts.push(newAlert);
-    writeDB(db).then(()=>{
-      if(req.authUser&&coordinates&&alertData.nearby===true)live.nearby(req.authUser.username,Math.round(lat*100)/100,Math.round(lon*100)/100);
-    },()=>{});
-    res.json({ 
-      status: 'success', 
-      message: 'SOS alert received and recorded with the reported location.' 
+    const data=req.body;
+    if(!data||typeof data!=='object'||Array.isArray(data))
+      return res.status(400).json({error:'A valid SOS alert payload is required.'});
+    const number=v=>typeof v==='number'||(typeof v==='string'&&v.trim())?Number(v):NaN;
+    const lat=number(data.coordinates?.lat), lng=number(data.coordinates?.lng??data.coordinates?.lon);
+    const coordinates=Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null;
+    const username=req.authUser?.username||'Unknown';
+    const client_id=typeof data.client_id==='string'&&/^[\w-]{8,80}$/.test(data.client_id)?data.client_id:null;
+    const alert=await queuedMutation(async()=>{
+      const db=readDB();
+      db.sos_alerts ||= [];
+      if(client_id&&db.sos_alerts.some(a=>a.client_id===client_id&&a.username===username))return null;
+      const score=Number(data.dangerScore);
+      const record={id:Date.now(),client_id,username,coordinates,
+        location:coordinates?lat+', '+lng:'Unknown Location',
+        dangerScore:Number.isFinite(score)?Math.max(0,Math.min(100,score)):0,
+        timestamp:new Date().toISOString()};
+      db.sos_alerts.push(record);
+      await writeDB(db);
+      return record;
     });
+    // A retry may arrive after a provider timeout. Do not send a second SMS.
+    if(!alert)return res.json({status:'success',duplicate:true,message:'Alert already saved.'});
+    if(req.authUser&&coordinates&&data.nearby===true)
+      live.nearby(username,Math.round(lat*100)/100,Math.round(lng*100)/100);
+    const messages=await sms.notify(req.authUser,alert,data);
+    res.json({status:'success',messages,message:'SOS alert recorded.'});
   } catch (err) {
     console.error('Error handling SOS trigger:', err);
     res.status(500).json({ error: 'Failed to process SOS alert' });

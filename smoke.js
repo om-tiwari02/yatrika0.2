@@ -13,6 +13,8 @@ async function fixture(options={}) {
   const env = { SESSION_SECRET: randomUUID(), MONGODB_URI: 'memory', GMAIL_USER: 'test@example.invalid',
     GMAIL_APP_PASSWORD: randomUUID(), GROQ_API_KEY: randomUUID() };
   if(options.testWorker)env.MODEL_SERVICE_URL=options.testWorker;
+  if(options.smsMock)Object.assign(env,{TWILIO_ACCOUNT_SID:'mock',TWILIO_AUTH_TOKEN:'mock',
+    TWILIO_FROM_NUMBER:'+12025550100',TWILIO_VERIFY_SERVICE_SID:'mock'});
   if(options.groqKey){env.GROQ_API_KEY=options.groqKey;env.ENABLE_WHISPER='true';}
   const mail = new Map(), files = new Map();
   let current, failWrite = false;
@@ -48,6 +50,7 @@ async function fixture(options={}) {
   }
   const provider = {status:200,calls:0,plan:{itinerary:[{day:1,activities:[{ref:0,time:'09:00'}]}]}};
   async function mockFetch(url,optionsForFetch) {
+    if(options.smsMock&&new URL(url).host.endsWith('.twilio.com'))return options.smsMock(url,optionsForFetch.body);
     if(options.testWorker&&url.startsWith(options.testWorker+'/'))return fetch(url,optionsForFetch);
     if(env.ENABLE_WHISPER==='true'&&url.startsWith('https://api.groq.com/'))return fetch(url,optionsForFetch);
     provider.calls++;
