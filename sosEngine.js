@@ -677,28 +677,12 @@ class SOSEngine {
     alternatives.append(heading,links);
     box.append(alternatives);
 
-    const id=this.workflowId;
-    const retry=()=>{
-      this.clearDraftWatch();
-      if(id!==this.workflowId||!this.emergencyActive||document.hidden)return;
-      const link=draftLink(primary.phone,true);
-      link.textContent='Open WhatsApp draft';
-      box.prepend(link);
-      status.textContent='If WhatsApp did not open, use the link below. Tap Send in WhatsApp.';
-    };
     status.textContent='Opening WhatsApp for ••'+primary.phone.slice(-4)+'. Tap Send in WhatsApp.';
-    this.draftVisibility=()=>{if(document.hidden)this.clearDraftWatch();};
-    document.addEventListener('visibilitychange',this.draftVisibility);
-    this.draftTimer=setTimeout(retry,2000);
     try{
-      if(this.openWhatsApp(primary.phone,encoded)==='web')this.clearDraftWatch();
-    }catch{retry();}
-  }
-
-  clearDraftWatch(){
-    clearTimeout(this.draftTimer);
-    if(this.draftVisibility)document.removeEventListener('visibilitychange',this.draftVisibility);
-    this.draftVisibility=null;
+      this.openWhatsApp(primary.phone,encoded);
+    }catch{
+      status.textContent='Could not open WhatsApp. SMS is available below.';
+    }
   }
 
   deliveryStatus(results){
@@ -838,7 +822,6 @@ class SOSEngine {
     clearInterval(this.countdownTimer);this.countdownTimer=null;
     clearTimeout(this.retryTimer);clearTimeout(this.locationDeadline);this.alertRequest?.abort();
     this.triggerText='';this.speechDraft='';this.transcript='';
-    this.clearDraftWatch();
     this.autoRecipients=[];this.alertContacts=[];
     for(const name of ['sosTranscript','sosDelivery','sosGpsText','sosSmsStatus']){
       const node=document.getElementById(name);if(node)node.textContent='';

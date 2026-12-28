@@ -169,12 +169,13 @@ async function run(){
     assert.equal(appDraft.searchParams.get('phone'),phones[0].slice(1));
     assert(appDraft.searchParams.get('text').includes('Help me'));
     assert(!appDraft.searchParams.get('text').includes('google.com/maps'));
-    const fallback=await p.getByRole('link',{name:'Open WhatsApp draft'}).getAttribute('href');
-    assert.equal(new URL(fallback).searchParams.get('text'),appDraft.searchParams.get('text'));
+    await p.waitForTimeout(2150);
+    assert.equal(await p.locator('#sosDelivery').getByRole('link').count(),0);
+    assert.equal(await p.getByRole('link',{name:/open whatsapp draft/i}).count(),0);
     assert.equal(drafts.length,1);
     assert.equal(sent.length,1);
     await p.click('#deactivateSOSBtn');
-    console.log('PASS WhatsApp app handoff, private location and blocked launch fallback');
+    console.log('PASS WhatsApp app handoff, private location and no extra draft prompt');
     assert.deepEqual(errors,[]);
   }finally{await browser.close();f.server.close();}
 }

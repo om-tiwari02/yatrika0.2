@@ -101,7 +101,7 @@
 - Open **Save emergency contacts** below Traveler SOS Network or **Contacts** on mobile. Save up to three consenting contacts. Pressing **SOS** starts the countdown directly. Manual SOS still works without contacts.
 - Turn on **Safety Mode** above Traveler SOS Network or in the mobile safety bar and allow microphone access. Check **Include GPS in SOS** to share a location snapshot. Keep the page open. The browser may suspend monitoring in the background.
 - Recognized distress phrases, sustained loud sound or repeated shaking can start a 10-second countdown. Cancel it to prevent the alert. When it expires the app records an alert and attempts to capture a short clip locally.
-- When the countdown ends, the app opens a WhatsApp draft for the primary number with available location and speech text. Press Send in WhatsApp. If the browser blocks the launch, use **Open WhatsApp draft**. No WhatsApp API key is needed. Optional automatic SMS is configured separately in the [setup instructions](UPGRADE.md).
+- When the countdown ends, the app opens a WhatsApp draft for the primary number with available location and speech text. Press Send in WhatsApp. If the launch is blocked, SMS is available as a fallback. No WhatsApp API key is needed. Optional automatic SMS is configured separately in the [setup instructions](UPGRADE.md).
 
 
 ---
