@@ -125,7 +125,10 @@ async function run(){
  assert.equal(await planner.evaluate(()=>currentPlan.total),800);await planner.click('#regen');
  await planner.waitForFunction(()=>planStatus.textContent.includes('updated'));
  await planner.locator('#resultsArea').evaluate(el=>el.scrollIntoView());await shot(planner,'itinerary');
- console.log('PASS planner tabs + source table, 800 INR total, single-day regeneration');
+ assert.equal(await planner.locator('#planRows th').count(),5);
+ assert.equal(await planner.locator('#copyJsonBtn, #planGuides, #sourceBadge, #sourcesUsedBadge, #planRows a').count(),0);
+ assert.equal(await dash.locator('#briefSources, #briefLinks').count(),0);
+ console.log('PASS five-column itinerary, 800 INR total, single-day regeneration and simplified results');
  const biz=await page(null,'businesses');biz.on('dialog',d=>d.accept());
  const username='shopowner',email=username+'@example.invalid',password=require('node:crypto').randomUUID();
  await f.api('auth/signup',{name:'Test shop',username,email,password});

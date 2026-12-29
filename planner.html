@@ -234,18 +234,6 @@
       -webkit-text-fill-color: transparent;
     }
 
-    /* ---------- Badges ---------- */
-    body .badge-verified {
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(125, 211, 252, 0.45);
-      color: #bae6fd;
-    }
-    body .badge-web {
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(52, 211, 153, 0.42);
-      color: #6ee7b7;
-    }
-
     /* ---------- Entrance animation (previously undefined) ---------- */
     @keyframes fade-in-up {
       from { opacity: 0; transform: translateY(16px); }
@@ -302,7 +290,7 @@
 
   <main class="max-w-6xl mx-auto my-8 sm:my-12 px-4 sm:px-6 pb-24 flex-1 w-full">
     <section class="intro"><span>AI travel planner</span><h1>Plan your trip</h1>
-    <p>Groq combines web guides and traveler posts into one day-by-day route.</p></section>
+    <p>Choose your trip length, interests and budget for a day-by-day route.</p></section>
     <div class="tools" id="quickDestTags"></div>
     <p id="plannerError" role="alert"></p>
     <div class="glass-card p-5 sm:p-6 md:p-8 rounded-3xl shadow-2xl mb-16 sm:mb-20 border border-white/10" id="plannerForm">
@@ -398,11 +386,11 @@
         <div class="space-y-3 text-left max-w-sm mx-auto text-xs" id="loadingSteps">
           <div class="flex items-center gap-3 text-white/90" id="step1">
             <span class="step-icon w-5 h-5 rounded-full bg-sky-400/20 text-sky-300 flex items-center justify-center font-bold">1</span>
-            <span>Searching web guides and checking community posts…</span>
+            <span>Finding places to visit…</span>
           </div>
           <div class="flex items-center gap-3 text-white/60" id="step2">
             <span class="step-icon w-5 h-5 rounded-full bg-white/10 flex items-center justify-center font-bold">2</span>
-            <span>Planning the route with Groq…</span>
+            <span>Planning your route…</span>
           </div>
           <div class="flex items-center gap-3 text-white/60" id="step3">
             <span class="step-icon w-5 h-5 rounded-full bg-white/10 flex items-center justify-center font-bold">3</span>
@@ -419,28 +407,15 @@
     <!-- Complete Actionable Itinerary Results Area -->
     <div id="resultsArea" class="hidden space-y-8 animate-fade-in pb-16">
       
-      <!-- Top Actions & Source Banner -->
+      <!-- Trip actions -->
       <div class="glass-card p-6 md:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-sky-400/35">
         <div>
-          <div class="flex items-center gap-3 flex-wrap mb-2">
-            <span id="sourceBadge" class="badge-verified px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
-              Community posts
-            </span>
-            <span id="sourcesUsedBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-white/75">
-              
-            </span>
-          </div>
           <h2 class="font-ogg text-3xl md:text-4xl text-sky-300" id="resDestinationTitle">Trip to Destination</h2>
-          <p class="text-xs text-white/80 mt-1 max-w-xl" id="resSourcesSummaryHeader"></p>
-          <div id="planGuides" class="flex flex-wrap gap-2 text-xs mt-2"></div>
         </div>
 
         <div class="flex gap-2.5 flex-wrap">
           <button id="editParamsBtn" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5">
             <span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-6 2zM14 6l4 4"/></svg></span> Edit Preferences
-          </button>
-          <button id="copyJsonBtn" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold text-sky-200 flex items-center gap-1.5">
-            <span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 8h13v13H8zM16 8V3H3v13h5"/></svg></span> Copy JSON
           </button>
           <button onclick="window.print()" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5">
             <span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7V3h10v4M6 17H3V7h18v10h-3M6 14h12v7H6z"/></svg></span> Print / Save PDF
@@ -461,7 +436,7 @@
         <div class="tools"><button class="tool" id="regen">Regenerate this day</button><button class="tool" id="sharePlan">Share itinerary</button></div>
         <p id="planStatus" role="status"></p>
         <h3 class="trip-summary">All scheduled stops</h3>
-        <div class="scroll-table"><table id="planRows"><thead><tr><th>Day</th><th>Time</th><th>Place</th><th>Activity</th><th>Est. cost</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+        <div class="scroll-table"><table id="planRows"><thead><tr><th>Day</th><th>Time</th><th>Place</th><th>Activity</th><th>Est. cost</th></tr></thead><tbody></tbody></table></div>
       </section>
     </div>
   </main>
@@ -539,7 +514,6 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
 
-      document.getElementById('copyJsonBtn').addEventListener('click', copyPlanJson);
     });
 
 
@@ -569,10 +543,8 @@
         hint.textContent = '';
         return;
       }
-      const match = verifiedDestinations.find(d => d.name.toLowerCase().includes(val));
-      if (match) {
-        hint.textContent='Groq will combine eligible posts with web guides.';
-      }else hint.textContent='No matching posts yet. Groq will search web guides for this destination.';
+      hint.textContent = verifiedDestinations.some(d => d.name.toLowerCase()===val)
+        ? '' : 'Include the state or country for a more precise route.';
     }
     let lastRequest;
     document.getElementById('groupSizeSelect').addEventListener('change',event=>{
@@ -643,18 +615,6 @@
         errorBox.scrollIntoView({block:'center'});
       }
     }
-    function activitySource(a){
-      if(a.source==='ai_suggestion')return document.createTextNode('AI suggestion');
-      const link=document.createElement('a');
-      if(a.source==='web'){
-        link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';
-        link.textContent=a.url.includes('wikivoyage.org/')?'Wikivoyage ↗':'Wikipedia ↗';
-      }else{
-        link.href='feed.html#post-'+encodeURIComponent(a.post_id);
-        link.textContent='@'+a.influencer;
-      }
-      return link;
-    }
     function renderItinerary(plan,index=0){
       const el=id=>document.getElementById(id),day=plan.itinerary[index],money=v=>v==null?'Unknown':'₹'+v.toLocaleString('en-IN');
       const all=plan.itinerary.flatMap(d=>d.activities);
@@ -664,32 +624,7 @@
       plan.total=costs.total;
       plan.unknown_costs=costs.unknown;
       plan.budget_estimate=costs;
-      plan.influencer_names=[...new Set(all.map(a=>a.influencer).filter(Boolean))];
-      plan.pro_influencer_names=[...new Set(all.filter(a=>a.verified).map(a=>a.influencer))];
-      plan.has_verified_pro_post=!!plan.pro_influencer_names.length;
-      const guides=new Map(plan.itinerary.flatMap(d=>d.guides).map(g=>[g.url,g.title]));
-      const groq=plan.itinerary.some(d=>d.generation==='groq');
-      const posts=new Set(all.filter(a=>a.post_id!=null).map(a=>a.post_id));
-      const web=guides.size>0||all.some(a=>a.source==='web');
-      plan.has_platform_post=!!posts.size;
-      plan.generation=plan.itinerary.every(d=>d.generation===day.generation)?day.generation:'mixed';
-      plan.sources_used=[...new Set([...(groq?['groq']:[]),...(web?['web']:[]),...all.map(a=>a.source)])];
-      for(const [key,kind] of Object.entries({food:'Food',spots:'Visit',stay_options:'Stay'}))
-        plan[key]=all.filter(a=>a.kind===kind).map(a=>({...a,name:a.title,...(kind==='Stay'?{price_per_night:a.cost??a.estimated_cost}:{})}));
       el('resDestinationTitle').textContent=plan.destination+' · '+plan.itinerary.length+(plan.itinerary.length===1?' day':' days');
-      el('sourcesUsedBadge').textContent=[web?'Web guides':'',posts.size?posts.size+' traveler post'+(posts.size===1?'':'s'):''].filter(Boolean).join(' · ')||'AI suggestions only';
-      el('sourceBadge').textContent=groq?'Groq itinerary':'Suggested route';
-      plan.sources_summary=[
-        plan.itinerary.some(d=>d.generation!=='groq')?'AI unavailable for some days. Suggested times use available sources.':'',
-        plan.itinerary.some(d=>d.web_status==='unavailable')?'Web search was unavailable for part of this plan.':!web?'No matching web guides.':'',
-        posts.size?'Reported prices may have changed.':'No eligible traveler posts.',
-        all.some(a=>a.source==='ai_suggestion')?'Verify AI-only suggestions before visiting.':''
-      ].filter(Boolean).join(' ');
-      el('resSourcesSummaryHeader').textContent=plan.sources_summary;
-      el('planGuides').replaceChildren(...Array.from(guides,([url,title])=>{
-        const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-        link.textContent=title+' ↗';return link;
-      }));
       el('dayTabsContainer').replaceChildren(...plan.itinerary.map((d,i)=>{
         const btn=document.createElement('button');btn.className='tool';btn.textContent='Day '+d.day;
         btn.setAttribute('aria-pressed',String(i===index));btn.onclick=()=>renderItinerary(plan,i);return btn;
@@ -705,7 +640,7 @@
         const saved=document.createElement('label');saved.className='save-activity';saved.append(check,'Save');
         card.append(title,saved);
         const details=document.createElement('div');details.className='activity-details';
-        details.append(a.kind+' · '+price(a),activitySource(a),link);
+        details.append(a.kind+' · '+price(a),link);
         card.append(details);return card;
       }));
       if(!day.activities.length)el('itineraryContainer').textContent='Open day. No additional stops found.';
@@ -713,8 +648,7 @@
       for(const d of plan.itinerary)for(const a of d.activities){
         const row=body.insertRow();
         for(const text of [d.day,times(a),a.nearest_location,a.kind+' · '+a.title,price(a)])row.insertCell().textContent=text;
-        row.insertCell().append(activitySource(a));
-        [...row.cells].forEach((cell,i)=>cell.dataset.label=['Day','Time','Place','Item','Est. cost','Source'][i]);
+        [...row.cells].forEach((cell,i)=>cell.dataset.label=['Day','Time','Place','Activity','Est. cost'][i]);
       }
       const budget=Number(lastRequest.budget);
       const people=plan.travelers;
@@ -732,8 +666,7 @@
         block.append(label,amount);el('budgetParts').append(block);
       }
       el('budgetNote').textContent=[
-        plan.total!=null?money(costs.estimated)+' estimated by Groq · '+money(costs.reported)+' reported by travelers.':'',
-        posts.size?'Reported amounts count once per stop. Check group rates.':'',
+        costs.reported?'Reported amounts count once per stop. Check group rates.':'',
         costs.unknown?costs.unknown+' unpriced items excluded.':'',
         'Local costs only. Travel to and from the destination is excluded. Confirm rates before booking.'
       ].filter(Boolean).join(' ');
@@ -747,18 +680,14 @@
           const res=await fetch(API_BASE+'/ai-planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...lastRequest,days:1,tripDays:lastRequest.days,regenerateDay:day.day}),signal:AbortSignal.timeout(42000)});
           const data=await res.json();if(!res.ok)throw Error(data.error);
           if(currentPlan!==plan)return;
-          plan.itinerary[index]={...data.itinerary[0],day:day.day,title:day.title};renderItinerary(plan,index);el('planStatus').textContent='Day '+day.day+' updated'+(data.generation==='community'?' using community posts':'');
+          plan.itinerary[index]={...data.itinerary[0],day:day.day,title:day.title};renderItinerary(plan,index);el('planStatus').textContent='Day '+day.day+' updated';
         }catch(e){el('planStatus').textContent=e.message;}finally{el('regen').disabled=false;}
       };
       el('sharePlan').onclick=async()=>{
-        const text=plan.destination+'\n'+el('budgetLabel').textContent+'\n'+el('budgetNote').textContent+'\n'+plan.itinerary.map((d,i)=>'Day '+d.day+' · '+money(costs.daily[i])+'\n'+d.activities.map(a=>times(a)+' '+a.title+' '+price(a)+' '+(a.url||(a.post_id!=null?new URL('feed.html#post-'+a.post_id,location.href):'AI suggestion'))).join('\n')).join('\n');
+        const text=plan.destination+'\n'+el('budgetLabel').textContent+'\n'+el('budgetNote').textContent+'\n'+plan.itinerary.map((d,i)=>'Day '+d.day+' · '+money(costs.daily[i])+'\n'+d.activities.map(a=>times(a)+' '+a.title+' '+price(a)).join('\n')).join('\n');
         try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);el('planStatus').textContent='Itinerary copied';}}
         catch(e){if(e.name!=='AbortError')el('planStatus').textContent='Sharing unavailable. Use Print to save.';}
       };
-    }
-    async function copyPlanJson(){
-      try{await navigator.clipboard.writeText(JSON.stringify(currentPlan,null,2));document.getElementById('planStatus').textContent='Plan copied';}
-      catch{document.getElementById('planStatus').textContent='Clipboard unavailable';}
     }
   </script>
 </body>

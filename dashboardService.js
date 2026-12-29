@@ -127,7 +127,7 @@ async function travelBrief(focus,web,uploads,notifications,current,env,request){
     if(s&&!links.some(x=>x.url===url))links.push({title:s.title,url});
   }
   const ideas=stops.length?'Places to explore around '+focus+' include '+stops.map(x=>x.title).join(', ')+'.':
-    links.length?'Explore '+focus+' using the linked travel guides.':'';
+    links.length?'Detailed visiting information for '+focus+' is temporarily unavailable.':'';
   const fallback=[ideas,evidence.length?'Review the traveler reports below for local context.':''].filter(Boolean).join(' ');
   const headline=Number.isInteger(result?.newsRef)?current.news[result.newsRef]:null;
   const relevant=headline&&/\b(?:footfall|rush|packed|crowd\w*|queues?|throng\w*|surge|influx|visitor numbers)\b/i.test(headline.title);

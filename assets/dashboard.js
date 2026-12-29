@@ -77,20 +77,8 @@
   function renderBrief() {
     const brief = data.brief;
     renderUpdates();
-    const labels = {groq:'Groq AI', web:'Web research', community_posts:'Community'};
-    byId('briefSources').textContent = brief.sources.map(key=>labels[key]).join(' · ') || 'Travel research';
     byId('briefTitle').textContent = (data.overview ? 'Destination spotlight · ' : 'Travel brief · ') + brief.focus;
     byId('briefText').textContent = brief.summary;
-    const links = byId('briefLinks');
-    links.replaceChildren();
-    for (const {title,url} of brief.links) {
-      const link = element('a', title+' ↗');
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      links.append(link);
-    }
-    brief.posts.forEach((p,i)=>links.append(source(p.id,'Traveler post '+(i+1))));
     byId('briefNote').textContent = [
       brief.sources.includes('groq') ? '' : 'AI summary unavailable.',
       brief.web_status === 'unavailable' ? 'Web search unavailable.' : brief.web_status === 'empty' ? 'No matching web guides.' : '',
@@ -142,7 +130,7 @@
     const points = data.heatmapPoints;
     byId('pinPanel').hidden = !points.length;
     byId('pinLegend').textContent = points.length
-      ? 'Brighter dots show more recent posts. Select a dot to open its source.'
+      ? 'Brighter dots show more recent posts. Select a dot to open the post.'
       : 'No posts here have coordinates within the India heatmap bounds. Named places appear above.';
     byId('mapTooltip').textContent = '';
     const overlay = byId('heatmapOverlay');
@@ -238,7 +226,7 @@
       document.querySelector('#dashResults .dash-notes').hidden = !data.userPostsCount && !excluded;
       byId('dashStatus').textContent = data.userPostsCount ? '' : excluded ?
         'All matching posts were excluded. Open the exclusion details below.' :
-        'No posts for this place and period. The brief uses the other available sources.';
+        'No posts for this place and period.';
       byId('dashResults').hidden = false;
     } catch (error) {
       if (pending !== request) return;

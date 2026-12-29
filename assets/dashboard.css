@@ -81,10 +81,7 @@
 #travelBrief {margin-top:18px;border-color:#e7bf7b40;overflow-wrap:anywhere}
 #travelBrief h2 {margin:8px 0 10px}
 #briefText {max-width:96ch;line-height:1.68}
-#briefLinks:not(:empty) {display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
-#briefLinks a {padding:6px 11px;color:var(--accent);border:1px solid #e7bf7b40;border-radius:16px;font-size:13px}
-#briefLinks a:hover,#briefLinks a:focus-visible {background:#e7bf7b15;text-decoration:underline}
-
+#briefNote {margin-top:14px}
 .visit-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:20px 0}
 .visit-grid>div {border-radius:16px;padding:16px;background:#ffffff06;border:1px solid #ffffff14}
 #travelBrief h3 {font:600 13px/1.4 system-ui,sans-serif;color:var(--accent);margin:0 0 9px}

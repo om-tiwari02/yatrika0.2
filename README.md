@@ -80,7 +80,7 @@
 *Files: `planner.html`, `travelPlannerService.js`*
 - **Personalized Itinerary Engine**: Configurable parameters for destination, starting city, trip duration (1-14 days), budget tier (*Budget, Moderate, Luxury*), vibe profile, pacing, and group dynamics.
 - The server uses `GROQ_API_KEY` from the environment or local `.env`. The default model is `qwen/qwen3.8-27b`.
-- Every itinerary and day regeneration searches Wikivoyage and Wikipedia using the destination name. Groq combines web findings with eligible traveler posts and trip preferences. Activities link to a guide or a post. Extra AI-only ideas are labeled. Groq estimates time windows and INR amounts for the selected group size. The trip total includes each posted amount once, estimates for unpriced stops, remaining meals, local transport and overnight lodging. It excludes travel to and from the destination. Additional expenses are estimates, not booking quotes.
+- Every itinerary and day regeneration searches Wikivoyage and Wikipedia using the destination name. Groq combines web findings with eligible traveler posts and trip preferences. Groq estimates time windows and INR amounts for the selected group size. The trip total includes each posted amount once, estimates for unpriced stops, remaining meals, local transport and overnight lodging. It excludes travel to and from the destination. Additional expenses are estimates, not booking quotes.
 - **Travel Toolkit**:
   - Comprehensive estimated budget breakdown (stay, transit, food, activities).
   - Dynamic interactive packing checklist with categorized toggles.
@@ -315,7 +315,7 @@ MONGODB_URI="mongodb+srv://<username>:<password>@<cluster-host>/?retryWrites=tru
 MONGODB_DB_NAME="know_a_spot"
 ```
 
-> If Groq is unavailable, the planner and dashboard use available web results and eligible posts. If web search fails, AI-only suggestions are labeled. When no usable itinerary can be built, the planner asks for a clearer destination or a retry.
+> If Groq is unavailable, the planner and dashboard use available web results and eligible posts. When no usable itinerary can be built, the planner asks for a clearer destination or a retry.
 
 Signup verification sends a six-digit code to the address entered in the signup form. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD`, then restart the server. Create a Google App Password after enabling 2-Step Verification; Google explains the requirements in [Gmail Help](https://support.google.com/mail/answer/185833). Use an App Password, never your regular Gmail password. Signup remains blocked until email delivery and code verification both succeed.
 
