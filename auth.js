@@ -55,8 +55,6 @@ function initAuthTabs() {
   const goToSignInBtn = document.getElementById('goToSignInBtn');
   const goToSignUpBtn = document.getElementById('goToSignUpBtn');
 
-  const subtitle = document.querySelector('.ig-brand-subtitle');
-  const signupText = subtitle.textContent;
   function showAuthForm(login) {
     tabSignUp.classList.toggle('active', !login);
     tabSignIn.classList.toggle('active', login);
@@ -64,10 +62,9 @@ function initAuthTabs() {
     tabSignIn.setAttribute('aria-pressed', String(login));
     signUpForm.classList.toggle('active', !login);
     signInForm.classList.toggle('active', login);
-    subtitle.textContent = login ? 'Log in to see your saved spots and messages.' : signupText;
+    signUpForm.inert = login;
+    signInForm.inert = !login;
     document.title = (login ? 'Log In' : 'Sign Up') + ' | YATRIKA';
-    const card = document.querySelector('.ig-auth-card');
-    if (card) card.scrollTop = 0;
   }
   function switchToSignUp() { showAuthForm(false); }
   function switchToSignIn() { showAuthForm(true); }
