@@ -95,7 +95,7 @@ class SOSEngine {
     if (!document.getElementById('sosCountdownOverlay')) {
       const overlay = document.createElement('div');
       overlay.id = 'sosCountdownOverlay';
-      overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Are you safe?');
+      overlay.setAttribute('aria-describedby','sosSignalReason sosHandoff');overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Are you safe?');
       overlay.className = 'hidden fixed inset-0 z-[10000] flex items-center justify-center bg-red-950/90 backdrop-blur-md p-4 text-[white] animate-fade-in';
       overlay.innerHTML = `
         <div class="glass-modal max-w-md w-full p-8 rounded-3xl text-center border-2 border-red-500 shadow-2xl space-y-6">
@@ -108,6 +108,7 @@ class SOSEngine {
             Voice panic keyword or phone shaking motion detected. An alert will be logged on the platform.
           </p>
 
+          <p id="sosHandoff" class="text-sm leading-relaxed"></p>
           <!-- Large 10-Second Countdown Counter -->
           <div class="relative w-32 h-32 mx-auto flex items-center justify-center">
             <div class="absolute inset-0 rounded-full border-8 border-red-500/30"></div>
@@ -488,6 +489,10 @@ class SOSEngine {
     const countNum = document.getElementById('sosCountdownNum');
 
     reasonText.textContent = reason || 'Possible danger signal detected. An alert will be logged on the platform.';
+    const [primary] = this.savedContacts();
+    document.getElementById('sosHandoff').textContent = primary
+      ? 'After the countdown, WhatsApp will try to open a draft for ••' + primary.phone.slice(-4) + '. You must tap Send in WhatsApp.'
+      : 'No contact saved. This SOS cannot open a WhatsApp draft or text a contact.';
     this.countdownSeconds = 10;
     countNum.textContent = this.countdownSeconds;
     document.getElementById('sosConfirmModal')?.classList.add('hidden');

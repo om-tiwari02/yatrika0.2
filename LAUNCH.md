@@ -4,10 +4,11 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 
 ## 1 · Account access and trust
 
-- [ ] Make Log In visible from the homepage and signup. Keep guest browsing and return links to the business portal.
-- [ ] Recover a verified account by email. Test expiration, wrong codes, resend, replay, storage errors, session invalidation and fresh login.
-- [ ] Limit the creator OTP preview to local development. With no approved gateway, show an unavailable state on hosted pages. Verify no badge or identity data is created by a demo.
-- [ ] Explain the WhatsApp handoff before SOS. Check permission denial, voice support, cancellation and offline fallback. Test on physical Android and iPhone with consenting testers and controlled contact numbers.
+- [x] Make Log In visible from the homepage and signup. Keep guest browsing and return links to the business portal.
+- [x] Recover a verified account by email. Test expiration, wrong codes, resend, replay, storage errors, session invalidation and fresh login.
+- [x] Limit the creator OTP preview to local development. With no approved gateway, show an unavailable state on hosted pages. Verify no badge or identity data is created by a demo.
+- [x] Explain the WhatsApp handoff before SOS. Test simulated permission denial, voice support, cancellation and offline fallback.
+- [ ] Test on physical Android and iPhone with consenting testers and controlled contact numbers.
 - [ ] Add blocking for messages, interactions and notifications. Add a role-restricted queue for reports with review history and appeal contact. Exercise non-admin denial.
 - [ ] Document actual retention, location, media, external providers and account controls. Publish reviewed privacy and community pages. Add reauthenticated deletion covering user content, media, trips and sessions, with backup retention disclosed.
 - [ ] Verify mail delivery on staging, backup and restore, access controls, upload bounds, rate limits and model outage behavior. Keep the current snapshot server on one writer until shared storage and queues are implemented.

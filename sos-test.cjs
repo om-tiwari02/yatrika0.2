@@ -54,6 +54,7 @@ async function run(){
       if(width>=1140)assert(await p.evaluate(()=>feedSafety.nextElementSibling===travelerSos&&travelerSos.nextElementSibling===manageSosContacts));
       await p.click(button);
       await p.waitForSelector('#cancelSOSBtn:visible');
+      assert.match(await p.innerText('#sosHandoff'),/No contact saved/);
       assert(!await p.isVisible('#sosConfirmModal'));
       await p.click('#cancelSOSBtn');
     }
@@ -89,6 +90,10 @@ async function run(){
     assert(await p.isChecked('#feedLocation'));
     assert((await p.innerText('#feedDelivery')).includes('WhatsApp draft'));
     assert(!await p.evaluate(()=>globalSOSEngineInstance.canAutoSend({channel:'whatsapp',proof:'old',expires:Date.now()+5000})));
+    await p.evaluate(()=>globalSOSEngineInstance.triggerCountdown('Preview'));
+    assert.match(await p.innerText('#sosHandoff'),/0101.*tap Send/);
+    assert(!(await p.innerText('#sosHandoff')).includes(phones[0]));
+    await p.click('#cancelSOSBtn');
     const speak=text=>p.evaluate(text=>{
       const e=globalSOSEngineInstance;
       e.recognition.onresult({resultIndex:0,results:[[{transcript:text}]]});
@@ -176,6 +181,18 @@ async function run(){
     assert.equal(sent.length,1);
     await p.click('#deactivateSOSBtn');
     console.log('PASS WhatsApp app handoff, private location and no extra draft prompt');
+    await p.route('**/api/sos/trigger',r=>r.abort());
+    await p.evaluate(()=>{
+      navigator.geolocation.watchPosition=(_,denied)=>{setTimeout(()=>denied({code:1}),20);return 8;};
+      sosShareLocation.checked=true;
+      globalSOSEngineInstance.startEmergencyWorkflow();
+    });
+    await p.waitForFunction(()=>sosBroadcastStatus.textContent.includes('Alert not confirmed'));
+    assert.match(await p.innerText('#sosGpsText'),/permission denied/);
+    assert.equal(await p.locator('#sosShares a[href^="sms:"]').count(),3);
+    assert(!(await p.evaluate(()=>window.appDraft)).includes('maps'));
+    await p.click('#deactivateSOSBtn');
+    console.log('PASS denied GPS and offline alert with SMS fallback');
     assert.deepEqual(errors,[]);
   }finally{await browser.close();f.server.close();}
 }
