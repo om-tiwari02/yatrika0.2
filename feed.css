@@ -2104,3 +2104,76 @@ body:has(> #sosWidgetContainer) main { padding-bottom: 100px; }
   #openRegisterModalBtn2 { white-space: normal; }
   #appToast { max-width: calc(100vw - 36px); }
 }
+
+/* Feed palette. Other screens also load this stylesheet. */
+body:has(> .app-container) {
+  --bg-primary: #081613;
+  --bg-secondary: #102521;
+  --bg-card: #142b26;
+  --input-bg: #0b1d1b;
+  --text-primary: #f6f6ee;
+  --text-secondary: #d0e1db;
+  --text-muted: #a9beb6;
+  --accent: #f1be75;
+  --accent-hover: #ffd69b;
+  --accent-bg: #f1be751c;
+  --card-border: #a7d9c632;
+  --card-hover-border: #ecc38a75;
+  --line: #a7d9c638;
+  --feed-mint: #96ddc5;
+  background-color: var(--bg-primary);
+  background-image:
+    radial-gradient(ellipse at 20% 0%, #1e4f443d, transparent 56%),
+    radial-gradient(ellipse at 92% 12%, #62523724, transparent 48%),
+    linear-gradient(160deg, #0b1c19, #081411 86%);
+}
+.app-container .feed-head .feed-brand { color: #ffdb9f; }
+.app-container .feed-head nav a { color: var(--text-secondary); }
+.app-container .feed-head nav a:hover { color: var(--accent-hover); }
+.app-container .feed-tabs button { color: #b6ccc4; }
+.app-container .feed-tabs button:hover { color: #fff8eb; background-color: #b8ffe714; }
+.app-container .feed-tabs button.active {
+  color: #ffd197;
+  background-image: linear-gradient(180deg, #f1be7505, #f1be7512);
+  border-bottom-color: var(--accent);
+}
+.app-container .guest-login-banner {
+  background: linear-gradient(110deg, #253931, #172e29);
+  border-color: #d7b37859;
+}
+.app-container .guest-login-banner > span,
+.app-container .feed-empty-state > span { color: var(--accent); }
+.app-container :is(.guest-login-btn, #emptyCreateBtn, [data-verify-creator], .bottom-nav-create) {
+  color: #22190c;
+  background: linear-gradient(115deg, #ffd69c, #efb466);
+  border-color: #ffdc9e80;
+}
+.app-container :is(.guest-login-btn, #emptyCreateBtn, [data-verify-creator], .bottom-nav-create):hover {
+  background: var(--accent-hover);
+}
+.app-container :is(.stories-tray-container, .field-note-card, .glass-panel, .current-user-widget, .suggestions-card) {
+  border-color: var(--card-border);
+}
+.app-container :is(.field-note-card, .feed-empty-state, .current-user-widget, .suggestions-card, .feed-right-sidebar > .glass-panel) {
+  background: linear-gradient(120deg, #172f29, #11251f);
+}
+.app-container #feedUpgradeProWidget {
+  background: linear-gradient(125deg, #28372c, #192b25);
+  border-color: #e6ba764d;
+}
+.app-container :is(.field-note-card:hover, .user-widget-avatar) { border-color: var(--card-hover-border); }
+.app-container :is(.suggestions-header, .story-author-name, .post-likes-count) { color: var(--text-secondary); }
+.app-container :is(.text-white\/40, .text-white\/45, .text-white\/50, .text-white\/60) { color: var(--text-muted); }
+.app-container .text-white\/70 { color: var(--text-secondary); }
+.app-container :is(.switch-account-link, .suggestions-header button, .quick-symbol-btn) { color: var(--accent); }
+.app-container :is(.post-location-tag, .post-tags, .feed-right-sidebar .glass-panel .font-bold.text-\[\#d2a35c\]) { color: var(--feed-mint); }
+.app-container .post-location-tag:hover { color: #c5ffec; }
+.app-container .post-caption { color: #e1ece6; }
+.app-container .post-caption .caption-username { color: var(--text-primary); }
+.app-container .post-verified-badge { background-color: #efb46616; border-color: #efb46659; }
+.app-container .story-add-badge { background-color: var(--accent); border-color: var(--bg-primary); }
+.app-container .mobile-bottom-nav { background-color: #0a1917fa; border-color: var(--card-border); }
+.app-container .bottom-nav-item.active:not(.bottom-nav-profile):not(.bottom-nav-create) {
+  background-color: var(--accent-bg);
+  color: var(--accent);
+}
