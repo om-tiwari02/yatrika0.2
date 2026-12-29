@@ -254,7 +254,12 @@
     }
   }
 
-  byId('placeForm').onsubmit = e => { e.preventDefault(); loadPlaceAnalytics(input.value); };
+  byId('placeForm').onsubmit = e => {
+    e.preventDefault();
+    input.blur();
+    loadPlaceAnalytics(input.value);
+    if(requested)byId('cityExplorer').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
   range.onchange = () => loadPlaceAnalytics(input.value);
   byId('retry').onclick = () => loadPlaceAnalytics(requested);
   byId('morePosts').onclick = () => { visible += 6; renderUploads(); };

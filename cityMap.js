@@ -71,14 +71,18 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
   }
   async function resolve(city){
     return cached('city:'+normalize(city),24*hour,async()=>{
-      const [name,...parts]=city.split(',').map(v=>v.trim()).filter(Boolean);
+      const [raw,...parts]=city.split(/[,—]/).map(v=>v.trim()).filter(Boolean);
+      if(!raw)return null;
+      const aliases=new Map([['bangalore','Bengaluru'],['bombay','Mumbai'],['calcutta','Kolkata'],['allahabad','Prayagraj'],['gurgaon','Gurugram'],['madras','Chennai']]);
+      const name=aliases.get(normalize(raw))||raw;
       const params=new URLSearchParams({name,count:12,language:'en',format:'json'});
       const data=await json('https://geocoding-api.open-meteo.com/v1/search?'+params,5000);
       const choices=(data.results||[]).filter(p=>valid(p.latitude,p.longitude)&&
         !p.feature_code?.startsWith('PCL')&&parts.every(s=>[p.admin1,p.admin2,p.country,p.country_code].some(v=>v&&normalize(v)===normalize(s))));
-      const place=choices.find(p=>normalize(p.name)===normalize(name))||choices[0];
+      const exact=choices.filter(p=>[normalize(name),normalize(raw)].includes(normalize(p.name)));
+      const place=exact.find(p=>p.country_code==='IN'&&p.feature_code?.startsWith('P'))||exact[0]||choices[0];
       if(!place)return null;
-      return {lat:place.latitude,lng:place.longitude,name:place.name,region:[place.admin1,place.country].filter(Boolean).join(', '),timezone:place.timezone||'UTC'};
+      return {lat:place.latitude,lng:place.longitude,name:place.name,country:place.country_code||(place.country==='India'?'IN':''),region:[place.admin1,place.country].filter(Boolean).join(', '),timezone:place.timezone||'UTC'};
     });
   }
   let running=0;

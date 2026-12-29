@@ -21,8 +21,8 @@
   <script defer src="smooth-scroll.js"></script>
 <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="assets/dashboard.css">
-  <link rel="stylesheet" href="maps/leaflet/leaflet.css">
-  <link rel="stylesheet" href="maps/leaflet.markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="assets/maps/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/maps/leaflet.markercluster/MarkerCluster.css">
   <link rel="stylesheet" href="assets/explore.css">
   <link rel="stylesheet" href="assets/appearance.css">
   <script src="assets/appearance.js"></script>
@@ -60,7 +60,7 @@
               <option value="7">7 days</option><option value="30">30 days</option>
             </select>
           </label>
-          <button class="tool" id="searchPlaceBtn">Analyze</button>
+          <button class="tool" id="searchPlaceBtn">Show map & insights</button>
         </form>
       </div>
       <div class="tools" id="dashQuickTags" aria-label="Available destinations"></div>
@@ -80,7 +80,7 @@
       </div>
       <div id="placeLayers" role="group" aria-label="Place categories"></div>
       <div id="cityStage">
-        <div id="cityMap" role="region" aria-label="Interactive street map"></div>
+        <div id="cityMap" data-lenis-prevent role="region" aria-label="Interactive street map"></div>
         <div id="placeRail">
           <input type="search" id="mapFilter" class="glass-input" aria-label="Filter map places" placeholder="Find a place on this map">
           <div id="placeEntries" data-lenis-prevent></div>
@@ -92,11 +92,7 @@
       </div>
       <p id="mapStatus" role="status"></p>
       <p id="mapNotice" role="status"></p>
-      <details class="map-notes"><summary>How crowd estimates work</summary>
-        <p>YATRIKA combines voluntary crowd reports from the past hour with recent venue-specific web reports or BestTime data where available. A venue needs at least three different YATRIKA accounts for a community estimate. Each account has one active vote per venue.</p>
-        <p>Where both signals exist, each contributes half the score. One signal can stand alone. Heat reflects relative activity, not a headcount. Nearby spots can overlap. Unrated places appear without heat. The post period applies to traveler posts only.</p>
-        <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · City search by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. The list samples nearby places and may be incomplete.</p>
-      </details>
+      <small class="map-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · City search by <a href="https://open-meteo.com/">Open-Meteo</a></small>
     </section>
     <div id="dashResults" hidden>
       <section id="travelBrief" class="panel" aria-labelledby="briefTitle">
@@ -165,9 +161,9 @@
     </div>
   </main>
 
-  <script src="maps/leaflet/leaflet.js"></script>
-  <script src="maps/leaflet.markercluster/leaflet.markercluster.js"></script>
-  <script src="maps/leaflet.heat/leaflet-heat.js"></script>
+  <script src="assets/maps/leaflet/leaflet.js"></script>
+  <script src="assets/maps/leaflet.markercluster/leaflet.markercluster.js"></script>
+  <script src="assets/maps/leaflet.heat/leaflet-heat.js"></script>
   <script src="assets/explore.js"></script>
   <script src="assets/dashboard.js"></script>
   <script src="sosEngine.js"></script>
