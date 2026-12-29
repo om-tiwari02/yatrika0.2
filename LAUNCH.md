@@ -12,29 +12,42 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 - [x] Add blocking for messages, interactions and notifications. Add a role-restricted queue for reports with review history. Test non-admin denial.
 - [ ] Set ADMIN_USER_IDS for the first moderator. Add a support address for appeals and confirm who monitors it.
 - [x] Document active storage, backup retention, location, media and external providers. Add reauthenticated account deletion with shared media protection.
-- [ ] Review the privacy notice and original backup retention before public launch. Include future account-linked trips in deletion during milestone 3. Current planner selections are device-local.
+- [ ] Review the privacy notice and original backup retention before public launch. Account deletion now covers trips, collections, journals and reviews. Include the offline copy and backup retention in the privacy review.
 - [ ] Verify mail delivery on staging, backup and restore, access controls, upload bounds, rate limits and model outage behavior. Keep the current snapshot server on one writer until shared storage and queues are implemented.
 
 ## 2 · Interface and private beta
 
 - [x] Add a favicon, share metadata, direct Explore YATRIKA and Plan a Trip actions, support footer and branded error pages. Check the scroll story, menus and language switch.
-- [ ] Verify final public sharing previews and check reduced motion across all modules.
-- [ ] Improve feed loading placeholders, empty states, card metadata, icons, double-tap feedback, swipe and zoom viewer. Respect reduced motion and keyboard access.
-- [ ] Make light mode optional across modules. Test focus, contrast, text scaling, touch targets, slow networks, image sizes and video loading.
+- [x] Add reduced-motion styles across modules and display preferences for light and dark mode. Keep dark as the default.
+- [ ] Verify final public sharing previews and test motion preferences on phones.
+- [x] Improve feed loading placeholders, empty states, card metadata, icons, double-tap feedback, swipe and zoom viewer. Respect reduced motion and keyboard access.
+- [ ] Test focus, contrast, text scaling, touch targets, slow networks, image sizes and video loading.
 - [ ] Run beta checks. Invite testers only after the owner confirms the environment, public contact, moderation owner and test accounts.
 
 ## 3 · One trip across the app
 
-- [ ] Organize saved posts into private collections. Save complete itineraries to My Trips, reopen across devices and handle deleted source posts.
-- [ ] Add an Explore map with search, accessible list view, clustering and opt-in nearby business results. Support manual city selection without GPS.
-- [ ] Turn a collection into a Nomad itinerary. Add offline access to selected trips, a PWA install path and a visible last-sync time. Clear private device data at sign-out.
-- [ ] Add expense splitting, followed by shared itineraries with revocable invitations, a private travel journal and full English and Hindi coverage.
+- [x] Organize saved posts into private collections. Save complete itineraries to My Trips, reopen across devices and handle deleted source posts.
+- [x] Add an Explore map with search, accessible list view, clustering and opt-in nearby business results. Support manual city selection without GPS.
+- [x] Send selected collection stops to Nomad as editable preferences. Add offline access to selected trips, a PWA install path and a visible last-sync time. Clear private device data at sign-out.
+- [x] Add expense splitting, shared editing by username with revocable access and a private journal.
+- [ ] Finish Hindi for generated messages, forms and help. The language switch covers the homepage, navigation and common controls.
 
 ## 4 · Planning, research and businesses
 
-- [ ] Nomad gets date-aware weather, route maps, editable and reorderable days, a keyboard alternative to dragging, budget options and per-person totals. Recalculate on edits and preserve the existing PDF and sharing flows.
-- [ ] Dashboard gets destination photos, a visual crowd estimate, visit windows, recent weather and news, data timestamps and historical prices only when comparable observations exist. Distinguish estimates from measurements.
-- [ ] Directory gets photo galleries, reviews with moderation, hours, availability timestamps, directions and owner analytics. Require owner checks before showing a verified badge. Never seed production with fake listings.
+- [x] Add date-aware weather, stop maps, editable and reorderable stops within days, a keyboard alternative to dragging, budgets and per-person totals to Nomad. Recalculate on edits and preserve PDF and sharing.
+- [x] Reorder whole days by dragging day tabs or using the move buttons. Maps show matched stops connected in itinerary order. Use Directions to see roads and actual routing.
+- [x] Dashboard gets destination photos, a visual crowd estimate, visit windows, recent weather and news, data timestamps and historical prices only when comparable observations exist. Distinguish estimates from measurements.
+- [x] Directory gets photo galleries, reviews with moderation, hours, availability timestamps, directions and owner analytics. Require owner checks before showing a verified badge. Never seed production with fake listings.
+
+### Map and crowd data
+
+Search for a city on the dashboard. Streets come from [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/), places from [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) and city coordinates from [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api). Plan production capacity and check usage terms before scaling. Verified local listings with public coordinates are added within 13 km of the city center. Edits require renewed verification.
+
+- Keep BESTTIME_API_KEY on the server. Set BESTTIME_ENABLED=true to opt in. Rotate exposed credentials before deployment. The map can run without a key.
+- BESTTIME_DAILY_CALLS limits requests per server process per UTC day. It resets on restart. Requests and provider credits are different units. Check [BestTime usage](https://documentation.besttime.app/) for the account plan. Each city query asks for up to ten attractions. Forecasts are cached by city and hour. Live lookups require an eligible venue and a signed-in user.
+- Heat represents relative busyness. An hourly forecast and a live reading are labeled separately. Recent venue-specific reports in news can supply context if provider readings are missing. No absolute visitor totals are inferred.
+- A signed-in traveler can report a crowd level at a venue. Reports expire after one hour or server restart. Show a group signal only after three distinct accounts contribute. Where both community and external readings exist, each gets half the weight. Near me uses the device locally. No background user tracking is required.
+- In the feed, moderators can publish or reject pending reviews under **Privacy & safety → Business reviews**. Listing owners see review distribution and detail views since restart.
 
 ## 5 · Release checks
 

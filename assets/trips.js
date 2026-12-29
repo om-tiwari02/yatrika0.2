@@ -274,6 +274,43 @@ const tripTools=(()=>{
     if(stops.length>=20)$('tripActions').firstChild.disabled=true;
     const explore=node('a','Explore city ↗','tool');explore.href='dashboard.html?place='+encodeURIComponent(plan.destination);
     $('tripActions').append(explore);
+    if(plan.itinerary.length>1){
+      const days=plan.itinerary;
+      const moveDay=(to,from=index)=>{
+        if(to===from||to<0||to>=days.length||$('regen').disabled)return;
+        const last=days.at(-1);
+        days.splice(to,0,days.splice(from,1)[0]);
+        days.forEach((day,i)=>{
+          day.day=i+1;
+          day.title='Day '+day.day;
+        });
+        // Only an implicit final-night allowance moves. Keep explicit bookings intact.
+        if(last!==days.at(-1)&&days.at(-1).allowances?.Stay!=null){
+          last.allowances??={};
+          last.allowances.Stay=days.at(-1).allowances.Stay;
+          delete days.at(-1).allowances.Stay;
+        }
+        const review=days.at(-1).activities.some(a=>a.kind==='Stay');
+        renderItinerary(plan,to);
+        $('planStatus').textContent='Day '+(from+1)+' moved to day '+(to+1)+'.'+
+          (review?' Check accommodation and prices. A stay is now scheduled on your last day.':'');
+        $('dayTabsContainer').children[to]?.focus();
+      };
+      const earlier=button('Move day earlier',()=>moveDay(index-1));
+      const later=button('Move day later',()=>moveDay(index+1));
+      earlier.disabled=index===0;later.disabled=index===days.length-1;
+      $('tripActions').append(earlier,later);
+      for(const [i,tab] of [...$('dayTabsContainer').children].entries()){
+        tab.draggable=true;
+        tab.ondragstart=e=>e.dataTransfer.setData('application/x-yatrika-day',String(i));
+        tab.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-yatrika-day'))e.preventDefault();};
+        tab.ondrop=e=>{
+          e.preventDefault();
+          const from=e.dataTransfer.getData('application/x-yatrika-day');
+          if(from!==''&&Number.isInteger(+from)&&+from>=0&&+from<days.length)moveDay(i,+from);
+        };
+      }
+    }
     function move(from,to){
       if(from===to||to<0||from<0||from>=stops.length||to>=stops.length)return;
       const slots=stops.map(a=>({time:a.time,end_time:a.end_time}));
