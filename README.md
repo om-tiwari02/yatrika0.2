@@ -340,4 +340,5 @@ Resend can also be used by setting `RESEND_API_KEY` and a `RESEND_FROM_EMAIL` ad
 
 - **Repository**: [bro-said-he-knows-a-spot-](https://github.com/om-tiwari02/bro-said-he-knows-a-spot-)
 - **Author**: Om Tiwari & Community Contributors
+- **Business portal background**: [Café interior by Tasha Kostyuk](https://unsplash.com/photos/cozy-cafe-interior-with-wooden-tables-and-chairs-AiSh2Y6tlpk) under the [Unsplash License](https://unsplash.com/license).
 - **License**: MIT

@@ -109,6 +109,28 @@ body>.glass-nav+main .glass-input{background:#0a1512;color:#fff;border-radius:12
 body>.glass-nav+main :is(.btn-primary,#searchPlaceBtn,#openRegisterModalBtn2,.cat-tab.tab-active){background:#dcb373;color:#121710;box-shadow:none}
 body>.glass-nav+main :is(.text-sky-300,.text-blue-300,.text-\[\#7fb4d4\]){color:#efd09e}
 body>.glass-nav+main :is(.text-xs,.text-\[11px\]){font-size:13px;line-height:1.5}
+/* A fixed layer also keeps cover sizing tied to the mobile viewport on long pages. */
+body.photo-page{isolation:isolate;background:#0b1612}
+.dashboard-page{--scene:url("assets/dashboard-bridge.jpg");--focal-point:50% 52%}
+.directory-page{--scene:url("assets/directory-cafe.webp");--focal-point:42% 50%}
+body.photo-page::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,19,16,.40),rgba(5,18,15,.30) 48%,rgba(5,17,14,.61)),
+             var(--scene) var(--focal-point)/cover no-repeat;
+}
+body.photo-page>.glass-nav+main>.glass-card,
+body.photo-page .dashboard .panel{
+  background:linear-gradient(105deg,rgba(10,25,21,.84),rgba(10,25,21,.63));
+  backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#ffffff36;
+}
+body.directory-page>.glass-nav+main>.glass-card{
+  background:linear-gradient(100deg,rgba(10,25,21,.90) 5%,rgba(10,25,21,.76) 40%,rgba(10,25,21,.41));
+}
+.directory-page main>.glass-card>.tools:first-child{justify-content:space-between;gap:12px 28px}
+.directory-page #filterBizBtn{background:#14251fe6}
+.directory-page #filterBizBtn:hover{background:#234235}
+body.photo-page .dash-notes{color:#f4f8f6;text-shadow:0 1px 4px #000}
+@media print{body.photo-page::before{display:none}}
 body:has(#plannerForm){background:#0b1612 url("assets/valley.webp") center/cover fixed;background-blend-mode:soft-light}
 body:has(#plannerForm) .heading-gradient{background:none;color:#fcf7eb;-webkit-text-fill-color:currentColor}
 #plannerForm button,.dash-tag-btn,.cat-tab,.notif-pill{min-height:44px!important}
