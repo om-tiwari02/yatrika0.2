@@ -44,7 +44,7 @@ function estimate(rows,external){
     reports:sample.length,reportedAt:sample.length?Math.max(...sample.map(r=>r.time)):null,external};
 }
 
-module.exports=function installCityMap(app,{request,env,requireAuth,createRateLimiter,now=Date.now}){
+module.exports=function installCityMap(app,{request,env,requireAuth,createRateLimiter,businesses=()=>[],now=Date.now}){
   const cache=new Map(),votes=new Map(),known=new Map();
   const ttl=hour;
   function prune(){
@@ -103,7 +103,8 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
   async function best(endpoint,params){
     const day=Math.floor(now()/86400000);
     if(day!==budgetDay){calls=0;budgetDay=day;}
-    if(++calls>Math.min(500,Math.max(0,Number(env.BESTTIME_DAILY_CALLS)||30)))throw Error('Daily cap');
+    const cap=Number(env.BESTTIME_DAILY_CALLS??30);
+    if(!Number.isFinite(cap)||++calls>Math.min(500,cap))throw Error('Daily cap');
     const query=new URLSearchParams({api_key_private:env.BESTTIME_API_KEY,...params});
     const data=await json('https://besttime.app/api/v1/'+endpoint+'?'+query,5500,endpoint==='forecasts/live'?{method:'POST'}:{});
     if(data.status!=='OK')throw Error('Provider unavailable');
@@ -112,8 +113,10 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
   async function forecasts(city){
     if(!enabled)return [];
     return cached('forecast:'+city.lat+','+city.lng+':'+Math.floor(now()/hour),hour,async()=>{
-      const {venues}=await best('venues/filter',{lat:city.lat,lng:city.lng,radius:8000,now:true,foot_traffic:'limited',limit:100});
-      return (venues||[]).map(v=>({lat:v.venue_lat,lng:v.venue_lng,name:normalize(v.venue_name||''),
+      const {venues}=await best('venues/filter',{lat:city.lat.toFixed(3),lng:city.lng.toFixed(3),radius:8000,
+        types:'TOURIST_DESTINATION,MUSEUM,HISTORICAL,MONUMENT,PALACE,SCENIC_POINT',
+        now:true,foot_traffic:'limited',limit:10});
+      return (venues||[]).map(v=>({lat:v.venue_lat,lng:v.venue_lng,label:String(v.venue_name||'').trim().slice(0,120),name:normalize(v.venue_name||''),
         id:v.venue_id,score:v.day_raw?.length===1?v.day_raw[0]:null,at:now()})).filter(v=>v.name&&valid(v.lat,v.lng));
     });
   }
@@ -130,7 +133,7 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
   }
 
   app.get('/api/trip-weather',createRateLimiter('trip-weather',15,minute),async(req,res)=>{
-    const input=req.query.city?.trim();
+    const input=typeof req.query.city==='string'?req.query.city.trim():'';
     if(!input||input.length>100)return res.status(400).json({error:'Choose a city.'});
     try{
       const city=await resolve(input);
@@ -144,6 +147,23 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
       res.json({days});
     }catch{res.json({days:[]});}
   });
+  function withListings(points,city,venues){
+    const rows=[...(points?.places||[])];
+    for(const b of businesses()){
+      if(b.verified!==true||b.owner_id==null||!valid(b.lat,b.lng)||meters(b,city)>13000)continue;
+      const kind=({food:'food',cafe:'food',travel:'stay',hotel:'stay',shops:'shops',transport:'transport'})[b.category]||'sights';
+      const i=rows.findIndex(p=>normalize(p.name)===normalize(b.name)&&meters(p,b)<150);
+      const place=i===-1?{id:'listing-'+b.id,name:b.name,lat:b.lat,lng:b.lng,detail:b.category,kind}:rows[i];
+      rows[i===-1?rows.length:i]={...place,listing:String(b.id),hours:b.hours||place.hours||''};
+    }
+    // Provider coverage can include attractions missing from the OSM sample.
+    for(const venue of venues||[]){
+      if(!venue.id||!venue.label||meters(venue,city)>13000||
+          rows.some(p=>meters(p,venue)<180&&normalize(p.name)===venue.name))continue;
+      rows.push({id:'venue-'+venue.id,name:venue.label,lat:venue.lat,lng:venue.lng,kind:'sights',detail:'Tourist attraction'});
+    }
+    return rows.sort((a,b)=>meters(a,city)-meters(b,city));
+  }
   const base='/api/explore';
   const limit=createRateLimiter('citymap',30,minute,r=>r.authUser?.id||r.ip);
   app.get(base,limit,async(req,res)=>{
@@ -155,8 +175,8 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
     try{city=await resolve(input);}catch{return res.status(503).json({error:'City lookup unavailable. Try again shortly.'});}
     if(!city)return res.status(404).json({error:'City not found. Try the city followed by its state or country.'});
     if(req.query.center==='1')return res.json({city});
-    const [points,venues]=await Promise.all([nearby(city).catch(()=>null),forecasts(city).catch(()=>null)]);
-    const places=await Promise.all((points?.places||[]).map(async p=>{
+    const [points,venues]=await Promise.all([nearby(city).catch(()=>null),req.query.pinsOnly==='1'?[]:forecasts(city).catch(()=>null)]);
+    const places=await Promise.all(withListings(points,city,venues).map(async p=>{
       known.set(p.id,now()+6*hour);
       return {...p,crowd:await crowd(p,venues),liveAvailable:!!match(p,venues)?.id};
     }));
@@ -178,8 +198,8 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
     if(!enabled||!known.has(spot)||typeof city!=='string'||!city||city.length>100)return res.status(400).json({error:'Live readings unavailable.'});
     try{
       const center=await resolve(city);
-      const point=(await nearby(center)).places.find(p=>p.id===spot);
       const venues=await forecasts(center);
+      const point=withListings(await nearby(center).catch(()=>null),center,venues).find(p=>p.id===spot);
       const venue=point&&match(point,venues);
       if(!venue?.id)return res.status(404).json({error:'No matched venue.'});
       const live=await cached('live:'+spot,30*minute,async()=>{

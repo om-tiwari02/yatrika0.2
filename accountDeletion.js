@@ -35,6 +35,9 @@ function removeAccount(db, user) {
   db.comment_likes=db.comment_likes.filter(l=>!same(l.user_id)&&!comments.has(String(l.comment_id)));
   db.stories=db.stories.filter(s=>!mine(s));
   db.story_views=db.story_views.filter(v=>!same(v.user_id)&&!stories.has(String(v.story_id)));
+  const listings=removedIds(db.businesses,b=>same(b.owner_id));
+  db.reviews=(db.reviews||[]).filter(r=>!same(r.uid)&&!listings.has(r.venue));
+  for(const r of db.reviews)if(same(r.reviewer))delete r.reviewer;
   db.businesses=db.businesses.filter(b=>!same(b.owner_id));
   db.follows=db.follows.filter(f=>!same(f.follower_id)&&f.following_username!==name);
   db.blocks=(db.blocks||[]).filter(b=>b.by!==name&&b.target!==name);

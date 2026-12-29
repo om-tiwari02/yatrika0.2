@@ -86,6 +86,11 @@ window.cityExplorer=(()=>{
     const trip=node('a','Plan a trip');
     trip.href='planner.html?place='+encodeURIComponent(city.name)+'&stop='+encodeURIComponent(p.name);
     links.append(directions,trip);
+    if(p.listing){
+      const details=node('a','Business details');
+      details.href='businesses.html?listing='+encodeURIComponent(p.listing);
+      links.append(details);
+    }
     const response=node('p');
     response.setAttribute('role','status');
     const votes=node('div',null,'map-links');
@@ -223,7 +228,11 @@ window.cityExplorer=(()=>{
       if(controller!==task)return;
       points=data.places;partial=data.partial;provider=data.provider;checked=data.checkedAt;
       render();
-      expiry=setInterval(()=>{if(!document.hidden&&!map._popup)render();},60000);
+      expiry=setInterval(()=>{if(!document.hidden&&!map._popup&&!$('placeEntries').contains(document.activeElement)){
+        const top=$('placeEntries').scrollTop;
+        render();
+        $('placeEntries').scrollTop=top;
+      }},60000);
     }catch(e){
       if(controller!==task)return;
       status(e.message+' Use Refresh to retry.');

@@ -235,7 +235,7 @@ const tripTools=(()=>{
     const version=mapVersion,caption=$('dayMapCaption');
     const stops=plan.itinerary[index].activities;
     caption.textContent='Locating stops…';
-    const res=await fetch(apiRoot+'/explore?city='+encodeURIComponent(plan.destination));
+    const res=await fetch(apiRoot+'/explore?pinsOnly=1&city='+encodeURIComponent(plan.destination));
     const data=await res.json();
     if(version!==mapVersion)return;
     const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');

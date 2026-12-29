@@ -14,6 +14,8 @@
   <meta property="og:image" content="/assets/dashboard-bridge.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <script src="apiClient.js"></script>
+  <script defer src="assets/businessDetails.js"></script>
+  <link rel="stylesheet" href="assets/businessDetails.css">
   <link rel="stylesheet" href="assets/utilities.css">
   <link rel="stylesheet" href="assets/lenis.css">
   <link rel="stylesheet" href="feed.css">
@@ -193,6 +195,19 @@
           <input type="url" id="regImage" placeholder="https://images.unsplash.com/... or image link" class="glass-input w-full p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7fb4d4]">
         </div>
 
+        <div class="listing-extra">
+          <label>Opening hours<input id="regHours" class="glass-input" maxlength="140" placeholder="Mon–Sat, 9 am to 6 pm"></label>
+          <label>Availability<input id="regAvailability" class="glass-input" maxlength="140" placeholder="Add dates and booking details"></label>
+          <label>More photos · up to 4 HTTPS links<textarea id="regGallery" class="glass-input" rows="2" placeholder="One link per line"></textarea></label>
+          <fieldset>
+            <legend>Public map pin · optional</legend>
+            <p>Only enter your business location. Pins appear on Explore after verification.</p>
+            <div class="pin-fields">
+              <label>Latitude<input class="glass-input" id="regLat" type="number" step="any" min="-90" max="90"></label>
+              <label>Longitude<input class="glass-input" id="regLng" type="number" step="any" min="-180" max="180"></label>
+            </div>
+          </fieldset>
+        </div>
         <!-- Description -->
         <div>
           <label class="block text-xs uppercase tracking-wider font-semibold mb-1 text-[#fdf1e1]/80">Business Overview & Highlights</label>
@@ -227,6 +242,7 @@
 
       <div class="overflow-y-auto custom-scrollbar flex-1 pr-2 space-y-4">
         <div>
+          <div id="listingPhotos"></div>
           <h4 id="detailsHeading" class="text-xs uppercase tracking-widest text-[#7fb4d4] font-bold mb-2">Detailed Menu / Price List / Inclusions</h4>
           <pre class="bg-black/50 p-4 rounded-2xl text-xs text-[#fdf1e1]/90 leading-relaxed font-sans whitespace-pre-wrap border border-white/5" id="modalBizMenuText"></pre>
         </div>
@@ -241,6 +257,7 @@
             <a href="#" id="modalBizWebsite" target="_blank" class="text-blue-400 hover:underline font-medium truncate max-w-[200px]">-</a>
           </div>
         </div>
+        <section id="listingReviews" aria-label="Traveler reviews"></section>
         <p id="photoCredit"></p>
       </div>
 
@@ -296,7 +313,10 @@
         if(url.has(id))input.value=url.get(id);
         input.oninput=()=>{clearTimeout(timer);timer=setTimeout(renderBusinessesGrid,240);};
       }
-      loadBusinesses();
+      loadBusinesses().then(()=>{
+        const target=allBusinesses.find(b=>String(b.id)===url.get('listing'));
+        if(target)openMenuModal(target);
+      });
 
       // 2. Category Tab Switches
       document.querySelectorAll('.cat-tab').forEach(tab => {
@@ -447,7 +467,7 @@
 
               <div class="text-xs text-[#7fb4d4] flex items-center gap-2">
                 <span>${escapeHtml(b.location || "")}</span>
-                ${b.rating ? `<span>•</span><span>${escapeHtml(b.rating)}</span>` : ''}
+                ${b.rating ? `<span>•</span><span>★ ${escapeHtml(b.rating)} (${b.reviews})</span>` : ''}
               </div>
 
               <p class="text-xs text-[#fdf1e1]/80 leading-relaxed line-clamp-3">${escapeHtml(b.description || 'No description provided yet.')}</p>
@@ -503,8 +523,9 @@
       editListing=b=>{
         openModal();editing=b;modal.querySelector('h3').textContent='Edit listing · verification resets after saving';
         document.getElementById('submitBusinessBtn').textContent='Save changes';
-        for(const [field,key] of Object.entries({Name:'name',Location:'location',Category:'category',Website:'website',Phone:'phone',Description:'description',MenuItems:'menu_items',PriceRange:'price_range'}))
-          document.getElementById('reg'+field).value=b[key]==='hotel'&&key==='category'?'travel':b[key]||'';
+        for(const [field,key] of Object.entries({Name:'name',Location:'location',Category:'category',Hours:'hours',Availability:'availability',Lat:'lat',Lng:'lng',Website:'website',Phone:'phone',Description:'description',MenuItems:'menu_items',PriceRange:'price_range'}))
+          document.getElementById('reg'+field).value=b[key]==='hotel'&&key==='category'?'travel':b[key]??'';
+        document.getElementById('regGallery').value=(b.gallery||[]).join('\n');
         if(safeHttpUrl(b.image))document.getElementById('regImage').value=b.image;
       };
       const closeModal = () => modal.classList.add('hidden');
@@ -538,6 +559,11 @@
           website: document.getElementById('regWebsite').value,
           phone: document.getElementById('regPhone').value,
           image: document.getElementById('regImage').value,
+          hours: document.getElementById('regHours').value,
+          availability: document.getElementById('regAvailability').value,
+          gallery: document.getElementById('regGallery').value.split(/\r?\n/).map(url=>url.trim()).filter(Boolean),
+          lat: document.getElementById('regLat').valueAsNumber,
+          lng: document.getElementById('regLng').valueAsNumber,
           description: document.getElementById('regDescription').value,
           menu_items: document.getElementById('regMenuItems').value
         };
@@ -583,6 +609,7 @@
     }
 
     function openMenuModal(biz) {
+      showListingDetails(biz);
       document.getElementById('modalBizName').textContent = biz.name || 'Business Details';
       document.getElementById('modalBizCategoryLoc').textContent = `${(biz.category || '').toUpperCase()} • ${biz.location || ''}`;
       const directory=biz.source==='directory';

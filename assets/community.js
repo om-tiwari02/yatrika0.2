@@ -134,7 +134,7 @@ const communityPanel = (() => {
       const privacy=node('a','Privacy and community guidelines','tool');
       privacy.href='community.html';
       body.append(privacy);
-      if (settings.moderator) body.append(action('Review reports',()=>queue(),true));
+      if (settings.moderator) body.append(action('Review reports',()=>queue(),true),action('Business reviews',()=>businessQueue()));
       body.append(node('h3','Blocked travelers'));
       if (!settings.blocked.length) body.append(node('p','No blocked travelers. To block someone, open their profile.'));
       for (const name of settings.blocked) {
@@ -147,6 +147,30 @@ const communityPanel = (() => {
       }
       body.append(action('Delete account',deleteAccount));
     } catch (err) { if (view===generation) status.textContent = err.message; }
+  }
+
+  async function businessQueue(history=false,offset=0){
+    const view=open(history?'Published reviews':'Business reviews');
+    body.append(action('Privacy & safety',()=>profile()),action(history?'Pending reviews':'Published reviews',()=>businessQueue(!history)));
+    try{
+      const {rows,total}=await api('/admin/reviews?history='+Number(history)+'&offset='+offset);
+      if(view!==generation)return;
+      if(offset&&!rows.length)return businessQueue(history,offset-20);
+      if(!rows.length)body.append(node('p','No reviews here yet.'));
+      for(const row of rows){
+        const item=node('article');
+        item.append(node('strong',row.place+' · '+row.stars+' / 5'),node('p','@'+row.author+' · '+row.note));
+        const decide=async status=>{
+          await api('/admin/reviews/'+encodeURIComponent(row.id),{method:'PATCH',body:JSON.stringify({status})});
+          if(view===generation)await businessQueue(history,offset);
+        };
+        if(!history)item.append(action('Publish',()=>decide('approved'),true));
+        item.append(action(history?'Unpublish':'Reject',()=>decide('rejected')));
+        body.append(item);
+      }
+      if(offset)body.append(action('Previous',()=>businessQueue(history,offset-20)));
+      if(offset+20<total)body.append(action('Next',()=>businessQueue(history,offset+20)));
+    }catch(err){if(view===generation)status.textContent=err.message;}
   }
 
   async function queue(history=false,offset=0) {

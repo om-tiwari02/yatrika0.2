@@ -925,7 +925,7 @@ app.get('/api/media/:name',async(req,res)=>{
 });
 
 // Posts Routes with AI Alteration & Promotion Analysis
-const clearCrowdVotes=require('./cityMap')(app,{request:fetch,env:process.env,requireAuth,createRateLimiter});
+const clearCrowdVotes=require('./cityMap')(app,{businesses:()=>dbCache.businesses,request:fetch,env:process.env,requireAuth,createRateLimiter});
 require('./tripLibrary')(app,{readDB,writeDB,requireAuth,findUserByUsername,findUserById,createRateLimiter});
 community.install(app, {
   readDB, writeDB, current:()=>dbCache, requireAuth, requireAdmin, isAdmin,
@@ -1640,6 +1640,9 @@ const directory = require('./businessDirectory.json').map(entry => ({
 }));
 const businessKey = b => [b.name, b.location].map(v => String(v || '').trim().toLowerCase()).join('|');
 
+const reviews = require('./venueReviews');
+reviews.install(app,{readDB,current:()=>dbCache,writeDB,requireAuth,requireAdmin,createRateLimiter,directory});
+
 // Business Portal Routes
 app.get('/api/businesses', (req, res) => {
   try {
@@ -1669,7 +1672,7 @@ app.get('/api/businesses', (req, res) => {
       );
     }
 
-    res.json(list);
+    res.set('Cache-Control','no-store').json(list.map(b=>({...b,...reviews.rating(db,b.id,req.authUser)})));
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch businesses' });
   }
@@ -1688,7 +1691,7 @@ async function upsertBusiness(req,res){
     }
 
     const limits = { name: 120, category: 40, location: 180, website: 2048, phone: 32,
-      price_range: 100, image: 2_800_000, description: 2500, menu_items: 4000 };
+      hours: 140, availability: 140, price_range: 100, image: 2_800_000, description: 2500, menu_items: 4000 };
     for (const [key, maxLength] of Object.entries(limits)) {
       if (b[key] !== undefined && (typeof b[key] !== 'string' || b[key].length > maxLength)) {
         return res.status(400).json({ error: `Business ${key.replace('_', ' ')} is invalid or too long.` });
@@ -1711,6 +1714,17 @@ async function upsertBusiness(req,res){
     const match=new RegExp('^'+amount+'(?:\\s*[-–]\\s*'+amount+')?(?:\\s*\\/\\s*(?:day|night|hour|person|trip|km|meal))?$','i').exec(price);
     const prices=price.replaceAll(',','').match(/\d+(?:\.\d+)?/g)?.map(Number)||[];
     if(price&&(!match||prices[0]>prices[1]))return res.status(400).json({error:'Use a price or an ascending range, e.g. ₹800 – ₹2200/night.'});
+    const gallery=b.gallery??[];
+    if(!Array.isArray(gallery)||gallery.length>4||gallery.some(url=>{
+      if(typeof url!=='string'||url.length>2048)return true;
+      try{
+        const parsed=new URL(url);
+        return parsed.protocol!=='https:'||!!parsed.username||!!parsed.password;
+      }catch{return true;}
+    }))return res.status(400).json({error:'Use up to four HTTPS photo links, one per line.'});
+    const lat=b.lat??null,lng=b.lng??null;
+    if((lat!==null||lng!==null)&&(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180))
+      return res.status(400).json({error:'Enter both coordinates for a public map pin, or leave both blank.'});
     let image=b.image?.trim()||'';
     if(image&&image!==existing?.image){
       const parsed=inspectMediaSource(image);
@@ -1719,6 +1733,7 @@ async function upsertBusiness(req,res){
       image=await storeMedia(image);
     }
     const newBusiness = {
+      lat,lng,gallery,hours:b.hours?.trim()||'',availability:b.availability?.trim()||'',updated_at:new Date().toISOString(),
       id:existing?.id??Date.now(),owner_id:req.authUser.id,verified:false,
       price_min:prices[0]??null,price_max:prices[1]??prices[0]??null,
       name: b.name.trim(),
@@ -1755,12 +1770,14 @@ app.patch('/api/businesses/:id/verification',requireAdmin,(req,res)=>{
     row.owner_id=owner.id;
   }
   if(row.owner_id==null)return res.status(400).json({error:'Confirm the owner first.'});
+  if(req.body.verified&&String(row.owner_id)===String(req.authUser.id))return res.status(403).json({error:'Another moderator must verify your listing.'});
   row.verified=req.body.verified;writeDB(db);res.json(row);
 });
 app.delete('/api/businesses/:id',(req,res)=>{
   const db=readDB(),i=db.businesses.findIndex(b=>String(b.id)===req.params.id);
   if(i<0)return res.status(404).json({error:'Listing not found.'});
   if(String(db.businesses[i].owner_id)!==String(req.authUser.id))return res.status(403).json({error:'Only the owner can remove a listing.'});
+  db.reviews=(db.reviews||[]).filter(r=>r.venue!==req.params.id);
   db.businesses.splice(i,1);writeDB(db);res.json({status:'deleted'});
 });
 
