@@ -25,6 +25,10 @@ function removeAccount(db, user) {
   const stories=removedIds(db.stories,mine);
   const comments=removedIds(db.comments,c=>mine(c)||posts.has(String(c.post_id)));
   const onPost=x=>posts.has(String(x.post_id));
+  db.collections=(db.collections||[]).filter(c=>!same(c.owner));
+  db.trips=(db.trips||[]).filter(t=>!same(t.owner));
+  for(const t of db.trips)t.editors=t.editors.filter(id=>!same(id));
+  db.journals=(db.journals||[]).filter(j=>!same(j.uid)&&db.trips.some(t=>t.id===j.trip));
   db.users=db.users.filter(u=>!same(u.id));
   db.posts=db.posts.filter(p=>!mine(p));
   db.comments=db.comments.filter(c=>!comments.has(String(c.id)));

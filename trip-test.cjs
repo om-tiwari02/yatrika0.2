@@ -1,0 +1,61 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+async function run(){
+ const f=await require('./smoke')();
+ const b=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const {api,signup}=f;
+  const a=await signup('owner'),u=await signup('member');
+  const post=await api('posts',{location:'Delhi',media:'https://example.invalid/test.jpg'},a.token);
+  await api('posts/'+post.id+'/save',{},a.token);
+  await api('library/collections',{name:'Weekend',posts:[post.id]},a.token);
+  const body={preferences:{budget:'1500',startDate:'2027-01-02'},plan:{destination:'Delhi',travelers:2,
+    itinerary:[{day:1,activities:[{time:'09:00',title:'Garden',kind:'Visit',estimated_cost:100,post_id:post.id},{time:'11:00',title:'Lunch',kind:'Food',cost:200}]}]}};
+  const row=await api('library/trips',body,a.token);
+  await api('library',undefined,null,401);
+  assert.deepEqual(await api('library',undefined,u.token),{collections:[],trips:[]});
+  const base='library/trips/'+row.id;
+  await api(base+'/journal',{note:'Only for me'},a.token);
+  await api(base+'/access',{member:'member',invite:true},a.token);
+  const edited=(await api('library',undefined,u.token)).trips[0];
+  edited.tripId=edited.id;
+  assert.equal(edited.journal,'');
+  assert.equal(edited.plan.total,300);
+  await api('library/trips',edited,u.token);
+  await api('library/trips',edited,u.token,409);
+  await api(base+'/access',{member:'member',invite:false},a.token);
+  await api('library/trips',edited,u.token,404);
+  await api('posts/'+post.id,{},a.token,200,'DELETE');
+  await f.reconnect();
+  const lib=await api('library',undefined,a.token);
+  assert(lib.collections[0].spots[0].unavailable);
+  assert.deepEqual(lib.trips[0].unavailable,[post.id]);
+  console.log('PASS private collections, editing and revocation, conflict detection, journal isolation and deleted posts');
+  const p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(8000);
+  const errors=[];p.on('pageerror',err=>errors.push(err.message));
+  await p.goto(f.origin+'/planner.html?place=Delhi&stop=Garden');
+  await p.evaluate(t=>setAuthToken(t),a.token);
+  assert.equal(await p.inputValue('#interestsInput'),'Garden');
+  await p.click('#libraryButton');
+  await p.getByText('Open itinerary').click();
+  assert((await p.innerText('#perPerson')).includes('150'));
+  await p.getByRole('button',{name:'Move Lunch earlier'}).click();
+  assert.equal(await p.locator('#itineraryContainer b').first().innerText(),'09:00 · Lunch');
+  await p.getByRole('button',{name:'Edit',exact:true}).first().click();
+  await p.locator('#tripDialog input[type=number]').fill('400');
+  await p.getByText('Save stop').click();
+  await p.click('#saveTrip');
+  await p.waitForFunction(()=>planStatus.textContent.includes('Saved to'));
+  assert.equal((await api('library',undefined,a.token)).trips[0].plan.total,500);
+  await p.click('#libraryButton');
+  await p.getByText('Save offline',{exact:true}).click();
+  await p.getByText('Remove offline copy').waitFor();
+  await p.context().setOffline(true);
+  await p.goto(f.origin+'/offline.html');
+  await p.getByText('Delhi',{exact:true}).waitFor();
+  assert((await p.innerText('#offlinePlans')).includes('500'));
+  assert.deepEqual(errors,[]);
+  console.log('PASS map handoff, edit and reorder stops, recalculate, save and reopen offline');
+ }finally{await b.close();f.server.close();}
+}
+run().catch(e=>{console.error(e);process.exitCode=1});

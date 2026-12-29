@@ -19,6 +19,10 @@
   }
 
   function setAuthToken(token) {
+    if (!token || token!==getAuthToken()) {
+      localStorage.removeItem('yatrika-offline');
+      for (const key of Object.keys(localStorage)) if (key.startsWith('saved-trip-')) localStorage.removeItem(key);
+    }
     if (token) localStorage.setItem(TOKEN_KEY, token);
     else localStorage.removeItem(TOKEN_KEY);
   }

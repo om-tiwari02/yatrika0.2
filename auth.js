@@ -1,6 +1,6 @@
 const authApiUrl = window.yatrikaApi;
 const afterSignIn = new URLSearchParams(location.search).get('next') === 'businesses'
-  ? 'businesses.html?register=1' : 'feed.html';
+  ? 'businesses.html?register=1' : new URLSearchParams(location.search).get('next') === 'planner' ? 'planner.html' : 'feed.html';
 
 let pendingSignupPayload = null;
 let selectedAvatar = 'https://api.dicebear.com/7.x/notionists/svg?seed=mountain';

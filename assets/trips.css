@@ -1,0 +1,29 @@
+#tripDialog{color-scheme:dark;position:fixed;inset:0;margin:auto;max-height:86dvh;overflow:auto;overscroll-behavior:contain;background:#111;border:1px solid #444;color:#fff;width:min(520px,94vw);padding:22px;border-radius:22px}
+#tripDialog::backdrop{background:#000b}
+#tripDialog header,.trip-line{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0}
+#tripDialog header h2{font:28px Georgia;overflow-wrap:anywhere}
+#tripDialog article{border-bottom:1px solid #444;padding:15px 0}
+#tripDialog :is(input,textarea,select){border-radius:10px;padding:11px 12px;background:#202020;border:1px solid #444;width:100%;font-size:16px;display:block;margin:6px 0 10px}
+#tripDialog input[type=checkbox]{width:22px;height:22px;margin-right:10px;display:inline-block;vertical-align:middle}
+#tripDialog .tool{margin:4px 5px 2px 0;display:inline-flex;align-items:center}
+#tripDialog :is(p,small,label),#perPerson,#dayWeather,#dayMapCaption{color:#ccc;font-size:14px;overflow-wrap:anywhere;line-height:1.6;margin:8px 0}
+#tripDialog label{display:block}
+#tripDialog summary{cursor:pointer;padding:10px 0}
+#tripDialog .primary,#saveTrip,#libraryButton{color:#111;background:#fff;font-weight:650}
+#tripFeedback{position:sticky;bottom:0;background:#111}
+#dayMap{height:315px;border-radius:16px;isolation:isolate;z-index:0;color:#111}
+#dayMap .leaflet-control a{color:#111}
+#dayMapCaption a,#dayWeather a{text-decoration:underline}
+.trip-shortcuts .tool{display:inline-flex;align-items:center;border-radius:24px}
+#itineraryContainer article{position:relative}
+#itineraryContainer .stop-controls{display:flex;gap:6px;align-items:center;justify-content:flex-end;width:100%}
+#itineraryContainer .stop-controls button{padding:4px 12px;min-height:38px}
+#itineraryContainer .stop-controls button:disabled{cursor:default;opacity:.35}
+#itineraryContainer .stop-controls span{margin-right:auto;font-size:13px}
+#itineraryContainer [draggable=true]{cursor:grab}
+#tripActions{margin:14px 0}
+#tripActions a{display:inline-flex;align-items:center}
+@media print{#saveTrip,#tripActions,.trip-shortcuts,#dayMap,#dayMapCaption,.stop-controls,#tripDialog{display:none!important}}
+
+#dayMap .stop-dot{display:grid;place-items:center;background:#111;border:2px solid white;color:white;font:bold 14px system-ui;border-radius:50%}
+#dayMap .leaflet-popup-content {color:#111}

@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "preflight": "node environment.js",
-    "test:browser": "node map-test.cjs && node layout-test.cjs && node account-browser-test.cjs && node community-browser-test.cjs && node creator-test.cjs && node browser-test.cjs && node sos-test.cjs",
+    "test:browser": "node map-test.cjs && node trip-test.cjs && node layout-test.cjs && node account-browser-test.cjs && node community-browser-test.cjs && node creator-test.cjs && node browser-test.cjs && node sos-test.cjs",
     "test": "node smoke.js && node recovery-test.cjs && node community-test.cjs"
   },
   "repository": {

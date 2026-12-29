@@ -42,7 +42,7 @@ for (const folder of ['assets','fonts']) app.use('/' + folder, express.static(pa
 for (const library of ['leaflet','leaflet.markercluster','leaflet.heat']) {
   app.use('/maps/'+library,express.static(path.join(__dirname,'node_modules',library,'dist')));
 }
-const pages = ['index','auth','feed','dashboard','planner','businesses','community'].map(p => '/' + p + '.html');
+const pages = ['index','auth','feed','dashboard','planner','businesses','community','offline'].map(p => '/' + p + '.html');
 app.get('/exifr.js', (req,res)=>res.sendFile(path.join(__dirname,'node_modules/exifr/dist/lite.umd.js')));
 const siteAddress = process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL;
 const siteOrigin = siteAddress && URL.canParse(siteAddress) && new URL(siteAddress).protocol==='https:' ? new URL(siteAddress).origin : null;
@@ -56,7 +56,7 @@ app.get(['/', ...pages], async (req,res)=>{
     .replace('content="/assets/dashboard-bridge.jpg"', 'content="'+siteOrigin+'/assets/dashboard-bridge.jpg"')
     .replace('</head>', '<link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'"></head>'));
 });
-app.get(['/entities.js', '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
+app.get(['/manifest.webmanifest','/sw.js','/entities.js', '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
   res.sendFile(path.join(__dirname, req.path === '/' ? 'index.html' : req.path.slice(1)));
 });
 
@@ -926,6 +926,7 @@ app.get('/api/media/:name',async(req,res)=>{
 
 // Posts Routes with AI Alteration & Promotion Analysis
 const clearCrowdVotes=require('./cityMap')(app,{request:fetch,env:process.env,requireAuth,createRateLimiter});
+require('./tripLibrary')(app,{readDB,writeDB,requireAuth,findUserByUsername,findUserById,createRateLimiter});
 community.install(app, {
   readDB, writeDB, current:()=>dbCache, requireAuth, requireAdmin, isAdmin,
   syncFollowCounts, findUserByUsername, createRateLimiter

@@ -1,0 +1,11 @@
+{
+  "name": "YATRIKA Travel",
+  "short_name": "YATRIKA",
+  "start_url": "/index.html",
+  "scope": "/",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "display": "standalone",
+  "icons": [{"src":"/assets/yatrika.svg","sizes":"any","type":"image/svg+xml"}],
+  "shortcuts":[{"name":"My trips offline","url":"/offline.html"},{"name":"Explore","url":"/dashboard.html"}]
+}

@@ -177,7 +177,7 @@ async function generateTravelPlan(params,db){
     'Budget is for the whole trip. Aim within it without forcing unrealistic prices. When regenerating return one day numbered 1 representing regenerateDay of tripDays. '+
     (allowIdeas?'If needed, add plausible sightseeing ideas as {"ref":null,"title":"attraction name","time":"10:00","minutes":60,"inr":100}. If the destination is unknown return an empty itinerary.':'Use only integer refs from items.');
   const payload={destination,days,tripDays,travelers,budget:params.budget,budgetTier,groupSize,travelStyle,interests,regenerateDay,
-    priceContext:web.prices||[],date:new Date().toISOString().slice(0,10),
+    priceContext:web.prices||[],date:/^\d{4}-\d\d-\d\d$/.test(params.startDate)?params.startDate:new Date().toISOString().slice(0,10),
     guides:web.sources.slice(0,4).map(({title,note})=>({title,note})),
     items:items.map(({ref,kind,title,nearest_location,cost,source,note})=>({ref,kind,title,place:nearest_location,cost,source,note}))};
   let itinerary=await research.generate(process.env,fetch,system,payload,

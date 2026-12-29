@@ -811,6 +811,12 @@ function renderFeed(query = '') {
   if (!feedContainer) return;
   feedContainer.innerHTML = '';
 
+  if(currentFilter==='saved'){
+    const library=document.createElement('a');
+    library.className='tool library-link';library.href='planner.html?collections=1';
+    library.textContent='Organize collections & plan a trip ↗';
+    feedContainer.append(library);
+  }
   const filtered = getFilteredPosts(query);
   lastFilteredCount = filtered.length;
 

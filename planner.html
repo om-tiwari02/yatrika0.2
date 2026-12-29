@@ -259,7 +259,10 @@
       #resultsArea .break-inside-avoid { break-inside: avoid; }
     }
   </style>
-<link rel="stylesheet" href="ui.css"></head>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="maps/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/trips.css">
+<link rel="manifest" href="manifest.webmanifest"></head>
 <body class="text-white antialiased min-h-screen flex flex-col overflow-x-hidden">
   
   <!-- Navigation -->
@@ -278,6 +281,11 @@
   <main class="max-w-6xl mx-auto my-8 sm:my-12 px-4 sm:px-6 pb-24 flex-1 w-full">
     <section class="intro"><span>Nomad</span><h1>Plan your trip</h1>
     <p>Choose your trip length, interests and budget for a day-by-day route.</p></section>
+    <div class="tools trip-shortcuts">
+      <button class="tool" type="button" id="libraryButton">My Trips</button>
+      <button class="tool" type="button" id="collectionsButton">Collections</button>
+      <a class="tool" href="offline.html">Offline trips</a>
+    </div>
     <div class="tools" id="quickDestTags"></div>
     <p id="plannerError" role="alert"></p>
     <div class="glass-card p-5 sm:p-6 md:p-8 rounded-3xl shadow-2xl mb-16 sm:mb-20 border border-white/10" id="plannerForm">
@@ -345,6 +353,10 @@
           </select>
         </div>
         <div>
+          <label for="startDate" class="field-label block mb-2">Start date (optional)</label>
+          <input type="date" id="startDate" class="glass-input w-full text-sm">
+        </div>
+        <div>
           <label for="interestsInput" class="field-label block mb-2">Specific Interests <span class="normal-case tracking-normal text-white/45 font-normal">(Optional)</span></label>
           <input type="text" id="interestsInput" maxlength="500" placeholder="e.g. sunsets, local sweets, cafes, trekking" class="glass-input w-full text-sm">
         </div>
@@ -401,6 +413,7 @@
         </div>
 
         <div class="flex gap-2.5 flex-wrap">
+          <button class="tool" id="saveTrip">Save trip</button>
           <button id="editParamsBtn" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5">
             <span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-6 2zM14 6l4 4"/></svg></span> Edit Preferences
           </button>
@@ -416,10 +429,15 @@
           <progress id="budgetBar" hidden></progress>
           <div id="budgetParts"></div>
           <p id="budgetNote"></p>
+          <p id="perPerson"></p>
         </section>
         <div class="tools" id="dayTabsContainer"></div>
         <p id="dailySpend"></p>
+        <p id="dayWeather"></p>
         <div id="itineraryContainer"></div>
+        <div id="tripActions" class="tools"></div>
+        <div id="dayMap" hidden></div>
+        <div id="dayMapCaption" role="status"></div>
         <div class="tools"><button class="tool" id="regen">Regenerate this day</button><button class="tool" id="sharePlan">Share itinerary</button></div>
         <p id="planStatus" role="status"></p>
         <h3 class="trip-summary">All scheduled stops</h3>
@@ -428,7 +446,14 @@
     </div>
   </main>
 
+  <dialog id="tripDialog" aria-labelledby="tripDialogTitle" data-lenis-prevent>
+    <header><h2 id="tripDialogTitle"></h2><button type="button" class="tool" aria-label="Close">×</button></header>
+    <div id="tripContent"></div>
+    <p id="tripFeedback" role="status"></p>
+  </dialog>
   <script src="assets/tripBudget.js"></script>
+  <script src="maps/leaflet/leaflet.js"></script>
+  <script src="assets/trips.js"></script>
   <script src="sosEngine.js"></script>
   <script>
     var API_BASE = window.yatrikaApi;
@@ -573,7 +598,7 @@
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(50000),
           body: JSON.stringify(lastRequest={
-            destination,travelers:Number(document.getElementById('travelerCount').value),budget:document.getElementById('budgetAmount').value,
+            destination,startDate:document.getElementById('startDate').value,travelers:Number(document.getElementById('travelerCount').value),budget:document.getElementById('budgetAmount').value,
             days: parseInt(document.getElementById('daysInput').value, 10) || 3,
             budgetTier: document.getElementById('budgetTierSelect').value,
             groupSize: document.getElementById('groupSizeSelect').value,
@@ -588,6 +613,7 @@
           throw new Error('The planner returned an invalid response. Please try again.');
         }
 
+        tripTools.reset();
         currentPlan = plan;
         renderItinerary(currentPlan);
         completeProgress();
@@ -661,6 +687,7 @@
       el('dailySpend').textContent='Day '+day.day+' · '+money(costs.daily[index])+
         (extras.length?' · Includes additional estimates for '+extras.join(', '):'');
       el('budgetBar').hidden=!budget||plan.total==null;el('budgetBar').max=budget||1;el('budgetBar').value=plan.total||0;
+      tripTools.render(plan,index,lastRequest);
       el('regen').onclick=async()=>{
         el('regen').disabled=true;el('planStatus').textContent='Updating day '+day.day+'…';
         try{
