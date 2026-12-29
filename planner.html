@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Travel Planner - Bro Said He Knows A Spot</title>
+  <title>Nomad - Yatika</title>
   <script src="apiClient.js"></script>
   <link rel="stylesheet" href="assets/utilities.css">
   <link rel="stylesheet" href="assets/lenis.css">
@@ -12,7 +12,7 @@
   <script defer src="smooth-scroll.js"></script>
   <style>
     /* ================================================================
-       AI TRAVEL PLANNER — PREMIUM TRAVEL THEME
+       NOMAD — PREMIUM TRAVEL THEME
        Palette: Deep Navy · Crisp White · Sky Blue
        ================================================================ */
     :root {
@@ -278,7 +278,7 @@
   <!-- Navigation -->
   <nav class="sticky top-0 z-50 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 glass-nav">
     <div class="flex items-center gap-3 min-w-0">
-      <a href="index.html" class="font-ogg text-lg sm:text-xl tracking-tight heading-gradient hover:opacity-90 transition-opacity whitespace-nowrap">bro said he knows a spot</a>
+      <a href="index.html" class="font-ogg text-lg sm:text-xl tracking-tight heading-gradient hover:opacity-90 transition-opacity whitespace-nowrap">Yatika</a>
       <span class="hidden md:inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-400/10 text-sky-300 border border-sky-400/30 whitespace-nowrap">AI Itinerary v2</span>
     </div>
     <div class="flex items-center justify-end gap-3 sm:gap-5">
@@ -289,7 +289,7 @@
   </nav>
 
   <main class="max-w-6xl mx-auto my-8 sm:my-12 px-4 sm:px-6 pb-24 flex-1 w-full">
-    <section class="intro"><span>AI travel planner</span><h1>Plan your trip</h1>
+    <section class="intro"><span>Nomad</span><h1>Plan your trip</h1>
     <p>Choose your trip length, interests and budget for a day-by-day route.</p></section>
     <div class="tools" id="quickDestTags"></div>
     <p id="plannerError" role="alert"></p>
@@ -609,7 +609,7 @@
         document.getElementById('resultsArea').scrollIntoView();
       } catch (err) {
         const errorBox=document.getElementById('plannerError');
-        errorBox.textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.name==='TypeError'?'Cannot reach the planner. Open this page from your running Yatrika server.':err.message;
+        errorBox.textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.name==='TypeError'?'Cannot reach Nomad. Open this page from your running Yatika server.':err.message;
         document.getElementById('loadingState').classList.add('hidden');
         document.getElementById('plannerForm').classList.remove('hidden');
         errorBox.scrollIntoView({block:'center'});
