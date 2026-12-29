@@ -351,6 +351,7 @@ function initFormSubmissions() {
           }
           submitBtn.innerHTML = '<span>Verify email & create account</span>';
           submitBtn.disabled = false;
+          submitBtn.scrollIntoView({block: 'nearest'});
           startSignupOtpResendTimer(resendOtpBtn);
           return;
         }

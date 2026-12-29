@@ -557,6 +557,7 @@ button {
 
 /* Instagram Auth Button */
 .ig-auth-btn {
+  scroll-margin-bottom: 16px;
   background: var(--accent);
   color: #080808;
   padding: 13px;
