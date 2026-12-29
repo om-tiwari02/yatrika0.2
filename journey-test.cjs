@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 (async()=>{
-  const f=await require('./smoke')({updatesMock:url=>{
+  const f=await require('./smoke')({mapMock:()=>Response.json({elements:[
+    {type:'node',id:1,lat:19.073,lon:72.88,tags:{name:'Test Museum',tourism:'museum'}}
+  ]}),updatesMock:url=>{
     const name=url.searchParams.get('name');
     const [latitude,longitude]=name==='Jaipur'?[26.92,75.82]:[28.61,77.21];
     return Response.json({results:[{name,latitude,longitude,country_code:'IN'}]});
@@ -41,11 +43,23 @@ const {chromium}=require('playwright-core');
     await page.click('#refreshFares');
     await page.locator('#fareChoices input:enabled').first().waitFor();
     await page.fill('#knownFare','450');
-    await page.click('#generateBtn');
+    await page.press('#destInput','Enter');
     await page.waitForSelector('#selectedJourney:visible');
     assert.match(await page.innerText('#selectedJourney'),/900/);
     assert.match(await page.innerText('#budgetNote'),/Delhi.*Jaipur.*Bus/);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    f.provider.status=429;
+    await page.goto(f.origin+'/planner.html');
+    await page.fill('#destInput','Mumbai');
+    await page.press('#destInput','Enter');
+    await page.waitForSelector('#resultsArea:visible');
+    assert.match(await page.innerText('#planRows'),/Test Museum/);
+    assert.match(await page.innerText('#budgetNote'),/editable daily allowances/);
+    const before=await page.innerText('#budgetLabel');
+    await page.getByRole('button',{name:'Edit daily allowances'}).click();
+    await page.fill('#tripDialog input:first-of-type','0',{strict:false});
+    await page.getByText('Apply allowances').click();
+    assert.notEqual(await page.innerText('#budgetLabel'),before);
     assert.deepEqual(errors,[]);
     console.log('PASS train & bus comparisons, group limits, round trip, override, saved totals and mobile itinerary');
   }finally{await browser.close();f.server.close();}

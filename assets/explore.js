@@ -9,7 +9,7 @@ window.cityExplorer=(()=>{
     shops:['Shops','#ba3571','M5 8h14l2 13H3ZM9 10V6a3 3 0 0 1 6 0v4']
   };
   let map,clusters,heat,controller,city,query='',layer='all',points=[],markers=new Map(),news=[],origin,near,checked=0;
-  let provider,partial,expiry,tileErrors=0;
+  let provider,partial,expiry,centerPin,tileErrors=0;
   function node(tag,text,cls){
     const el=document.createElement(tag);
     if(text!=null)el.textContent=text;
@@ -198,9 +198,9 @@ window.cityExplorer=(()=>{
     },deny,{timeout:8500});
   };
   $('refreshCity').onclick=()=>open(query,true);
-  async function open(name,refresh=false){
+  async function open(name,refresh=false,preview=false){
     controller?.abort();clearInterval(expiry);
-    panel.hidden=false;panel.classList.remove('is-loading');
+    panel.hidden=false;panel.classList.remove('is-loading','locating');
     const same=name===query;
     query=name;
     if(!same)news=[];
@@ -215,6 +215,7 @@ window.cityExplorer=(()=>{
     const task=controller=new AbortController();
     function reset(){
       points=[];city=null;origin=null;near?.remove();heat?.remove();heat=null;
+      centerPin?.remove();centerPin=null;
       clusters?.clearLayers();map?.closePopup();markers.clear();
       $('placeEntries').replaceChildren();
       $('mapFilter').value='';layer='all';
@@ -236,7 +237,7 @@ window.cityExplorer=(()=>{
     $('exploreName').textContent=name;
     $('mapNotice').textContent='';
     panel.classList.add('is-loading');
-    if(!same)map.setView([22.6,79],4,{animate:false});
+    panel.classList.toggle('locating',!city);
     status('Opening the street map…');
     const url=base+'?city='+encodeURIComponent(name);
     async function get(link){
@@ -246,16 +247,31 @@ window.cityExplorer=(()=>{
       return data;
     }
     try{
-      const center=await get(url+'&center=1');
+      // Get the center independently of network-only POI and crowd requests.
+      const cities=await window.citySearch?.ready;
+      const local=cities?.find(name);
+      const center=local?{city:local}:await get(url+'&center=1');
       if(controller!==task)return;
       city=center.city;
+      panel.classList.remove('locating');
       map.invalidateSize();
       $('exploreName').textContent=[city.name,city.region].filter(Boolean).join(' · ');
       if(!same||!refresh||!map.getZoom()||map.getZoom()<6)map.setView([city.lat,city.lng],12,{animate:false});
+      centerPin?.remove();
+      centerPin=L.circleMarker([city.lat,city.lng],{radius:7,fillOpacity:1,fillColor:'#242424',color:'#fff',weight:3})
+        .bindTooltip(node('span',city.name),{permanent:true,direction:'top',offset:[0,-5]}).addTo(map);
+      if(preview){
+        const show=button('Show places & insights',()=>window.loadPlaceAnalytics(name));
+        show.className='tool';
+        status('City preview · Press Enter to load places and crowd estimates.');
+        $('placeEntries').append(show);
+        return;
+      }
       status('Finding attractions, food, stays and transport…');
       const data=await get(url);
       if(controller!==task)return;
       points=data.places;partial=data.partial;provider=data.provider;checked=data.checkedAt;
+      if(points.length){centerPin?.remove();centerPin=null;}
       render();
       expiry=setInterval(()=>{if(!document.hidden&&!map._popup&&!$('placeEntries').contains(document.activeElement)){
         const top=$('placeEntries').scrollTop;
@@ -264,6 +280,8 @@ window.cityExplorer=(()=>{
       }},60000);
     }catch(e){
       if(controller!==task)return;
+      panel.classList.remove('locating');
+      if(!city)$('cityStage').hidden=true;
       status((e.name==='TypeError'?'Could not connect to the map service.':e.message)+' Use Refresh to retry.');
       if(!city&&location.port!=='3000'&&['localhost','127.0.0.1'].includes(location.hostname)){
         const link=node('a','Open dashboard on port 3000','tool');
@@ -272,5 +290,5 @@ window.cityExplorer=(()=>{
       }
     }finally{if(controller===task)panel.classList.remove('is-loading');}
   }
-  return {open, news(name,rows){if(name===query&&name){news=rows||[];if(points.length)render();}}};
+  return {open, preview:name=>open(name,false,true), news(name,rows){if(name===query&&name){news=rows||[];if(points.length)render();}}};
 })();

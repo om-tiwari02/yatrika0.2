@@ -37,7 +37,12 @@ async function run(){
     p.on('pageerror',e=>errors.push(e.message));
     await p.route('**/*',r=>r.request().url().startsWith(f.origin+'/')?r.continue():r.fulfill({status:204,body:''}));
     await p.addInitScript(t=>localStorage.knowASpotToken=t,members[0].token);
-    await p.goto(f.origin+'/dashboard.html?place=Jaipur');
+    await p.goto(f.origin+'/dashboard.html');
+    await p.fill('#placeSearchInput','Manali');
+    await p.waitForFunction(()=>document.getElementById('exploreName').innerText.includes('Himachal Pradesh'));
+    assert.equal(lookups,1,'preview does not request places');
+    await p.fill('#placeSearchInput','Jaipur');
+    await p.press('#placeSearchInput','Enter');
     await p.waitForSelector('#cityMap canvas');
     await p.click('#heatToggle');
     assert.equal(await p.locator('#cityMap canvas').count(),0);
@@ -47,6 +52,11 @@ async function run(){
     await p.getByRole('button',{name:'Check live'}).click();
     await p.getByText('Latest reading · Busy').waitFor();
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const firstTile=await p.locator('#cityMap .leaflet-tile').first().getAttribute('src');
+    await p.fill('#placeSearchInput','Mumbai');
+    await p.click('#searchPlaceBtn');
+    await p.waitForFunction(()=>document.querySelector('#exploreName').textContent.includes('Maharashtra'));
+    await p.waitForFunction(src=>[...document.querySelectorAll('#cityMap .leaflet-tile')].some(t=>t.src!==src),firstTile);
     assert.deepEqual(errors,[]);
     now+=3601000;
     assert.equal((await api(path)).places[0].crowd.reports,0);

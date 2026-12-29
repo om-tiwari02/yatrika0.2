@@ -19,7 +19,8 @@ function itinerary(input){
     });
     const allowances={};
     for(const kind of kinds)if(amount(d.allowances?.[kind])!==null)allowances[kind]=amount(d.allowances[kind]);
-    return {day:i+1,generation:text(d.generation,30),activities,allowances};
+    return {day:i+1,generation:text(d.generation,30),activities,allowances,
+      ...(d.allowanceBasis==='tier'?{allowanceBasis:'tier'}:{})};
   });
   const getting_there=require('./journey').saved(input.getting_there,input.travelers);
   return {destination:text(input.destination),travelers:input.travelers,itinerary:days,getting_there,total:budget(days,getting_there).total};

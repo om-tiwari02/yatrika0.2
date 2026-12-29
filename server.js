@@ -1612,7 +1612,7 @@ app.post('/api/ai-planner', plannerRateLimit, async (req, res) => {
         (req.body.budget && !/^\d{1,9}(?:\.\d{1,2})?$/.test(String(req.body.budget)))) return res.status(400).json({error:'Enter a destination and a trip length of 1 to 14 days.'});
     const journey=await app.locals.journey(req.body.journey,destination.trim(),req.body.travelers,req.body.budget);
     const localBudget=req.body.budget&&journey?Math.max(0,Number(req.body.budget)-journey.total):req.body.budget;
-    const plan = await travelPlanner.generateTravelPlan({ ...req.body,journey,destination:destination.trim(),days:+days,
+    const plan = await travelPlanner.generateTravelPlan({ ...req.body,journey,plannerPlaces:app.locals.plannerPlaces,destination:destination.trim(),days:+days,
       budget:localBudget==null?'':String(localBudget),groqApiKey:'' },db);
     res.json(plan);
   } catch (err) {

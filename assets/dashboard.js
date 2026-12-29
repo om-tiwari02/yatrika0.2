@@ -35,7 +35,7 @@
     byId('placeCount').textContent = data.places.length;
     byId('flagCount').textContent = data.notifications.length;
     byId('pinCount').textContent = data.heatmapPoints.length;
-    byId('destinationOptions').replaceChildren(...data.destinations.map(d => new Option(d.name, d.name)));
+    window.citySearch?.add(data.destinations);
     byId('dashQuickTags').replaceChildren(placeButton('', 'All destinations'),
       ...data.destinations.slice(0, 4).map(d => placeButton(d.name, d.name)));
     const total = Object.values(data.excluded).reduce((a, b) => a + b, 0);
@@ -210,12 +210,18 @@
     }
   }
 
+  let searchTimer;
   async function loadPlaceAnalytics(location = '') {
+    clearTimeout(searchTimer);
     pending?.abort();
     const request = new AbortController();
     pending = request;
     const timeout = setTimeout(() => request.abort(), 40500);
     requested = location.trim();
+    const address=new URL(window.location.href);
+    address.searchParams.delete('location');
+    if(requested)address.searchParams.set('place',requested);else address.searchParams.delete('place');
+    if(address.href!==window.location.href&&address.protocol!=='file:')history.replaceState(history.state,'',address);
     input.value = requested;
     window.cityExplorer?.open(requested);
     byId('dashboardPlaceTitle').textContent = requested || 'All destinations';
@@ -260,6 +266,19 @@
     loadPlaceAnalytics(input.value);
     if(requested)byId('cityExplorer').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   };
+  // A selected suggestion is already a committed choice. Plain typing only
+  // previews a matched city, so it does not spend research or forecast credits.
+  input.addEventListener('input',e=>{
+    clearTimeout(searchTimer);
+    const name=input.value.trim();
+    if(!name||requested===name)return;
+    const chosen=e.inputType==='insertReplacementText'||(!e.inputType&&[...input.list.options].some(o=>o.value===name));
+    if(chosen){loadPlaceAnalytics(name);return;}
+    searchTimer=setTimeout(async()=>{
+      const cities=await window.citySearch?.ready;
+      if(input.value.trim()===name&&requested!==name&&cities?.find(name))window.cityExplorer?.preview(name);
+    },450);
+  });
   range.onchange = () => loadPlaceAnalytics(input.value);
   byId('retry').onclick = () => loadPlaceAnalytics(requested);
   byId('morePosts').onclick = () => { visible += 6; renderUploads(); };

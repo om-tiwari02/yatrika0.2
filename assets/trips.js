@@ -275,6 +275,23 @@ const tripTools=(()=>{
     if(stops.length>=20)$('tripActions').firstChild.disabled=true;
     const explore=node('a','Explore city ↗','tool');explore.href='dashboard.html?place='+encodeURIComponent(plan.destination);
     $('tripActions').append(explore);
+    const activeDay=plan.itinerary[index];
+    if(activeDay.allowanceBasis==='tier')$('tripActions').append(button('Edit daily allowances',()=>{
+      modal('Day '+activeDay.day+' · group allowances');
+      const form=node('form');
+      const fields=Object.entries({Food:'Meals',Transport:'Local rides',Stay:'Lodging'}).map(([kind,label])=>{
+        const input=field(form,label+' for the group (₹)','number',String(activeDay.allowances[kind]??0));
+        input.min='0';input.max='10000000';input.required=true;input.step='0.01';
+        return [kind,input];
+      });
+      form.append(node('button','Apply allowances','tool primary'));
+      form.onsubmit=e=>{
+        e.preventDefault();
+        for(const [key,el] of fields)activeDay.allowances[key]=Number(el.value);
+        dialog.close();renderItinerary(plan,index);
+      };
+      content.append(node('p','Allowances are added to any prices entered for individual stops.'),form);
+    }));
     if(plan.itinerary.length>1){
       const days=plan.itinerary;
       const moveDay=(to,from=index)=>{

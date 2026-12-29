@@ -15,7 +15,8 @@
   var nativeFetch = window.fetch.bind(window);
 
   function getAuthToken() {
-    return localStorage.getItem(TOKEN_KEY);
+    try { return localStorage.getItem(TOKEN_KEY); }
+    catch (_) { return null; } // Public searches also work when browser storage is blocked.
   }
 
   function setAuthToken(token) {

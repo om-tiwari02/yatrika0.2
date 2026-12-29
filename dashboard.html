@@ -51,7 +51,7 @@
         </div>
         <form id="placeForm">
           <label for="placeSearchInput">Destination
-            <input id="placeSearchInput" type="search" list="destinationOptions" maxlength="200" class="glass-input" placeholder="Search a city or place">
+            <input id="placeSearchInput" type="search" enterkeyhint="search" list="destinationOptions" maxlength="100" class="glass-input" placeholder="Search a city or place">
           </label>
           <datalist id="destinationOptions"></datalist>
           <label for="range">Post period
@@ -78,6 +78,8 @@
           <button class="tool" id="heatToggle" aria-pressed="true">Crowd heat</button>
         </div>
       </div>
+      <p id="mapStatus" role="status"></p>
+      <p id="mapNotice" role="status"></p>
       <div id="placeLayers" role="group" aria-label="Place categories"></div>
       <div id="cityStage">
         <div id="cityMap" data-lenis-prevent role="region" aria-label="Interactive street map"></div>
@@ -90,9 +92,7 @@
         <span><i></i>Quiet</span><span><i></i>Moderate</span><span><i></i>Busy</span><span><i></i>No reading</span>
         <button class="tool" id="refreshCity">Refresh</button>
       </div>
-      <p id="mapStatus" role="status"></p>
-      <p id="mapNotice" role="status"></p>
-      <small class="map-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · City search by <a href="https://open-meteo.com/">Open-Meteo</a></small>
+      <small class="map-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://open-meteo.com/">Open-Meteo</a></small>
     </section>
     <div id="dashResults" hidden>
       <section id="travelBrief" class="panel" aria-labelledby="briefTitle">
@@ -164,8 +164,9 @@
   <script src="assets/maps/leaflet/leaflet.js"></script>
   <script src="assets/maps/leaflet.markercluster/leaflet.markercluster.js"></script>
   <script src="assets/maps/leaflet.heat/leaflet-heat.js"></script>
-  <script src="assets/explore.js"></script>
-  <script src="assets/dashboard.js"></script>
+  <script src="assets/citySearch.js"></script>
+  <script src="assets/explore.js?v=city2"></script>
+  <script src="assets/dashboard.js?v=city2"></script>
   <script src="sosEngine.js"></script>
 </body>
 </html>

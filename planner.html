@@ -291,18 +291,19 @@
     </div>
     <div class="tools" id="quickDestTags"></div>
     <p id="plannerError" role="alert"></p>
-    <div class="glass-card p-5 sm:p-6 md:p-8 rounded-3xl shadow-2xl mb-16 sm:mb-20 border border-white/10" id="plannerForm">
+    <form class="glass-card p-5 sm:p-6 md:p-8 rounded-3xl shadow-2xl mb-16 sm:mb-20 border border-white/10" id="plannerForm" novalidate>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-6 journey-grid">
         <div>
           <label class="field-label block mb-2" for="originInput">Starting city</label>
-          <input id="originInput" class="glass-input w-full" maxlength="100" placeholder="Where are you leaving from?" autocomplete="off">
+          <input id="originInput" list="originLocations" class="glass-input w-full" maxlength="100" placeholder="Where are you leaving from?" autocomplete="off">
+          <datalist id="originLocations"></datalist>
           <p class="journey-hint">Already there? Leave blank for local costs only.</p>
         </div>
         <!-- Destination -->
         <div class="md:col-span-1">
           <label for="destInput" class="field-label block mb-2">Destination <span class="text-sky-400">*</span></label>
           <div class="relative">
-            <input type="text" id="destInput" maxlength="200" list="tripLocations" placeholder="e.g. Indore, Jaipur, Manali, Bali" class="glass-input w-full pl-11 text-base" required>
+            <input type="text" id="destInput" enterkeyhint="go" maxlength="100" list="tripLocations" placeholder="e.g. Indore, Jaipur, Manali, Bali" class="glass-input w-full pl-11 text-base" required>
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base opacity-70 pointer-events-none select-none"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0"/></svg></span>
           </div>
           <datalist id="tripLocations"></datalist><div id="destHint" class="text-xs text-sky-300 mt-2 min-h-[18px] leading-snug"></div>
@@ -401,12 +402,13 @@
       </div>
 
       <div class="text-center">
-        <button id="generateBtn" class="btn-primary px-8 sm:px-10 py-4 rounded-full font-bold text-base sm:text-lg glow-btn inline-flex items-center justify-center gap-2.5 w-full sm:w-auto">
+        <button type="submit" id="generateBtn" class="btn-primary px-8 sm:px-10 py-4 rounded-full font-bold text-base sm:text-lg glow-btn inline-flex items-center justify-center gap-2.5 w-full sm:w-auto">
           <span>Build itinerary</span>
           <span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10 22 2 14 22 10 14zM10 14 22 2"/></svg></span>
         </button>
       </div>
-    </div>
+      <p class="journey-hint" style="text-align:center">City data © <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    </form>
 
     <!-- Dynamic Animated Loading State -->
     <div id="loadingState" class="hidden text-center py-16 px-4">
@@ -490,6 +492,7 @@
     <div id="tripContent"></div>
     <p id="tripFeedback" role="status"></p>
   </dialog>
+  <script src="assets/citySearch.js"></script>
   <script src="assets/tripBudget.js"></script>
   <script src="assets/journey.js"></script>
   <script src="assets/maps/leaflet/leaflet.js"></script>
@@ -551,7 +554,18 @@
       });
 
       // 5. Generate Plan Button
-      document.getElementById('generateBtn').addEventListener('click', handleGeneratePlan);
+      let submitting=false;
+      document.getElementById('plannerForm').addEventListener('submit',async e=>{
+        e.preventDefault();
+        if(submitting)return;
+        submitting=true;
+        try{await handleGeneratePlan();}
+        catch{
+          const errorBox=document.getElementById('plannerError');
+          errorBox.textContent='Could not start the trip. Please reload Nomad and try again.';
+          errorBox.scrollIntoView({block:'center'});
+        }finally{submitting=false;}
+      });
 
       // 5b. Trip-length stepper + preset highlighting
       const daysInput = document.getElementById('daysInput');
@@ -575,7 +589,7 @@
         if (res.ok) {
           const locations = await res.json();
           verifiedDestinations = Array.isArray(locations) ? locations.filter(d => d && typeof d.name === 'string' && d.name.trim()) : [];
-          for(const d of verifiedDestinations)document.getElementById('tripLocations').append(new Option(d.name,d.name));
+          window.citySearch?.add(verifiedDestinations);
           for(const d of verifiedDestinations.slice(0,6)){
             const button=document.createElement('button');button.className='tool';button.textContent=d.name;
             button.onclick=()=>{document.getElementById('destInput').value=d.name;document.getElementById('destInput').dispatchEvent(new Event('input'));};
@@ -588,15 +602,17 @@
       }
     }
 
-    function checkDestinationHint(text) {
+    async function checkDestinationHint(text) {
       const hint = document.getElementById('destHint');
       const val = (text || '').toLowerCase().trim();
       if (!val) {
         hint.textContent = '';
         return;
       }
-      hint.textContent = verifiedDestinations.some(d => d.name.toLowerCase()===val)
-        ? '' : 'Include the state or country for a more precise route.';
+      const local=await window.citySearch?.ready;
+      if(document.getElementById('destInput').value.trim().toLowerCase()!==val)return;
+      const place=local?.find(val);
+      hint.textContent=place?[place.name,place.region].filter(Boolean).join(' · '):'Press Enter to plan. Add a state or country to narrow the search.';
     }
     let lastRequest;
     document.getElementById('groupSizeSelect').addEventListener('change',event=>{
@@ -632,13 +648,17 @@
       resetProgress();
       document.getElementById('plannerForm').classList.add('hidden');
       document.getElementById('resultsArea').classList.add('hidden');
-      document.getElementById('loadingState').classList.remove('hidden');
+      const loading=document.getElementById('loadingState');
+      loading.classList.remove('hidden');
+      loading.setAttribute('role','status');
+      document.querySelector('#step1 span:last-child').textContent='Finding places in '+destination+'…';
+      loading.scrollIntoView({block:'center'});
 
       try {
         const response = await fetch(`${API_BASE}/ai-planner`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(50000),
+          signal: AbortSignal.timeout(60000),
           body: JSON.stringify(lastRequest={
             destination,journey,startDate:document.getElementById('startDate').value,travelers:Number(document.getElementById('travelerCount').value),budget:document.getElementById('budgetAmount').value,
             days: parseInt(document.getElementById('daysInput').value, 10) || 3,
@@ -687,7 +707,9 @@
       el('itineraryContainer').replaceChildren(...day.activities.map(a=>{
         const card=document.createElement('article');card.className='tools';
         const key='saved-trip-'+[plan.destination,day.day,a.post_id??a.title,a.kind].join('-');
-        const check=document.createElement('input');check.type='checkbox';check.checked=!!localStorage.getItem(key);check.setAttribute('aria-label','Save '+a.title);
+        const check=document.createElement('input');check.type='checkbox';
+        try{check.checked=!!localStorage.getItem(key);}catch{check.disabled=true;}
+        check.setAttribute('aria-label','Save '+a.title);
         check.onchange=()=>check.checked?localStorage.setItem(key,JSON.stringify(a)):localStorage.removeItem(key);
         const title=document.createElement('b');title.textContent=times(a)+' · '+a.title;
         const link=document.createElement('a');link.className='tool';link.target='_blank';link.rel='noopener';link.textContent='Map';
@@ -722,6 +744,7 @@
         block.append(label,amount);el('budgetParts').append(block);
       }
       el('budgetNote').textContent=[
+        plan.itinerary.some(d=>d.allowanceBasis==='tier')?'Includes editable daily allowances based on your budget tier for meals, local rides and overnight rooms for two. Confirm prices before booking.':'',
         costs.reported?'Reported amounts count once per stop. Check group rates.':'',
         costs.unknown?costs.unknown+' unpriced items excluded.':'',
         plan.getting_there?journeyPicker.describe(plan):'Local costs only. Add a starting city to include intercity travel.'

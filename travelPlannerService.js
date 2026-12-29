@@ -172,6 +172,16 @@ async function generateTravelPlan(params,db){
   const online=web.items.filter(a=>!titles.has(research.normalize(a.title))).map(a=>({
     ...a,source:'web',nearest_location:destination,cost:null
   }));
+  // Recover from empty guide searches using named places already on the city map.
+  if(!online.length&&!local.length&&typeof params.plannerPlaces==='function'){
+    const places=await Promise.race([params.plannerPlaces(destination).catch(()=>[]),
+      new Promise(done=>setTimeout(()=>done([]),4200).unref())]);
+    const sights=places.filter(p=>p.kind==='sights').slice(0,24);
+    const food=places.filter(p=>p.kind==='food').slice(0,Math.min(days,6));
+    for(const p of [...sights,...food])online.push({title:p.name,kind:p.kind==='sights'?'Visit':'Food',
+      nearest_location:destination,source:'web',cost:null,note:p.detail});
+    if(online.length)web.status='map';
+  }
   online.sort((a,b)=>priority(b.title)-priority(a.title));
   const items=[...local,...online];
   items.forEach((a,i)=>a.ref=i);
@@ -196,6 +206,18 @@ async function generateTravelPlan(params,db){
     // Interleave sources so one group cannot fill a short trip on its own.
     const mixed=Array.from({length:Math.max(local.length,online.length)},(_,i)=>[local[i],online[i]]).flat().filter(Boolean);
     itinerary=sourceItinerary(mixed,days,(regenerateDay||1)-1);
+  }
+  // For an unpriced India itinerary, offer an editable planning allowance.
+  // Never replace a reported price or assign a ticket price to a specific venue.
+  const tiers={budget:[450,200,950],mid:[850,400,2450],luxury:[1800,950,6200]};
+  const allowance=Object.hasOwn(tiers,budgetTier)?tiers[budgetTier]:null;
+  if(!generated&&allowance&&require('./assets/citySearch').find(destination)?.country==='IN'&&tripBudget(itinerary).total==null){
+    const [meals,rides,room]=allowance;
+    for(const [i,day] of itinerary.entries()){
+      day.allowanceBasis='tier';
+      day.allowances={Food:meals*travelers,Transport:rides*travelers};
+      if((regenerateDay||i+1)<tripDays)day.allowances.Stay=room*Math.ceil(travelers/2);
+    }
   }
   const generation=generated?'groq':online.length?(local.length?'mixed':'web'):'community';
   for(const day of itinerary){

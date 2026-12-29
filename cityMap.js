@@ -1,4 +1,5 @@
 const {normalize} = require('./travelResearch');
+const localCities=require('./assets/citySearch');
 const minute=60000, hour=60*minute;
 const layers=[
   ['sights','["tourism"~"^(attraction|museum|viewpoint|zoo|gallery|theme_park|aquarium)$"]',10000,65],
@@ -70,18 +71,31 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
     return res.json();
   }
   async function resolve(city){
+    const local=localCities.find(city);
+    if(local)return local;
     return cached('city:'+normalize(city),24*hour,async()=>{
       const [raw,...parts]=city.split(/[,—]/).map(v=>v.trim()).filter(Boolean);
       if(!raw)return null;
       const aliases=new Map([['bangalore','Bengaluru'],['bombay','Mumbai'],['calcutta','Kolkata'],['allahabad','Prayagraj'],['gurgaon','Gurugram'],['madras','Chennai']]);
       const name=aliases.get(normalize(raw))||raw;
       const params=new URLSearchParams({name,count:12,language:'en',format:'json'});
-      const data=await json('https://geocoding-api.open-meteo.com/v1/search?'+params,5000);
-      const choices=(data.results||[]).filter(p=>valid(p.latitude,p.longitude)&&
+      const data=await json('https://geocoding-api.open-meteo.com/v1/search?'+params,4500).catch(()=>null);
+      const choices=(data?.results||[]).filter(p=>valid(p.latitude,p.longitude)&&
         !p.feature_code?.startsWith('PCL')&&parts.every(s=>[p.admin1,p.admin2,p.country,p.country_code].some(v=>v&&normalize(v)===normalize(s))));
       const exact=choices.filter(p=>[normalize(name),normalize(raw)].includes(normalize(p.name)));
       const place=exact.find(p=>p.country_code==='IN'&&p.feature_code?.startsWith('P'))||exact[0]||choices[0];
-      if(!place)return null;
+      if(!place){
+        // A named attraction or park may have an article and no city entry.
+        const params=new URLSearchParams({action:'query',format:'json',formatversion:2,redirects:1,
+          prop:'coordinates',titles:raw.replaceAll('|',' ').replace(/(^|\s)\p{L}/gu,c=>c.toUpperCase())});
+        const page=parts.length?null:await json('https://en.wikipedia.org/w/api.php?'+params,3200).then(d=>d.query?.pages?.[0]).catch(()=>null);
+        const pin=page?.coordinates?.[0];
+        if(pin&&valid(pin.lat,pin.lon)&&(!pin.globe||pin.globe==='earth')){
+          return {lat:pin.lat,lng:pin.lon,name:page.title,region:'',country:'',timezone:'UTC'};
+        }
+        if(!data)throw Error('Lookup offline');
+        return null;
+      }
       return {lat:place.latitude,lng:place.longitude,name:place.name,country:place.country_code||(place.country==='India'?'IN':''),region:[place.admin1,place.country].filter(Boolean).join(', '),timezone:place.timezone||'UTC'};
     });
   }
@@ -136,6 +150,12 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
     return estimate([...votes.values()].filter(r=>r.id===point.id),external);
   }
 
+  app.locals.plannerPlaces=async destination=>{
+    const city=await resolve(destination);
+    if(!city)return [];
+    const points=await nearby(city);
+    return points.places.filter(p=>p.kind==='sights'||p.kind==='food').slice(0,64);
+  };
   app.locals.journey=require('./journey').install(app,{resolve,createRateLimiter});
   app.get('/api/trip-weather',createRateLimiter('trip-weather',15,minute),async(req,res)=>{
     const input=typeof req.query.city==='string'?req.query.city.trim():'';
@@ -174,7 +194,7 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
   app.get(base,limit,async(req,res)=>{
     res.set('Cache-Control','no-store');
     prune();
-    const input=req.query.city?.trim();
+    const input=typeof req.query.city==='string'?req.query.city.trim():'';
     if(!input||input.length>100||!/\p{L}/u.test(input))return res.status(400).json({error:'Enter a city name.'});
     let city;
     try{city=await resolve(input);}catch{return res.status(503).json({error:'City lookup unavailable. Try again shortly.'});}
