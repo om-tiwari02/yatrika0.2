@@ -32,7 +32,7 @@ async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,
   const query=location.trim(), excluded={},flags=[],heatmapPoints=[],groups=new Map();
   const halfLife=+env.RECENCY_HALF_LIFE_DAYS>0?+env.RECENCY_HALF_LIFE_DAYS:7;
   const now=Date.now(), threshold=Number(env.TRUST_MIN_SCORE||60);
-  const destinations=new Map(), uploads=[], lookups=new Set();
+  const destinations=new Map(), uploads=[], lookups=new Set(), rates=new Map();
   let unknown=0;
   for(const p of db.posts){
     const place=trust.placeName(p.location);
@@ -48,6 +48,15 @@ async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,
     const age=(now-Date.parse(p.created_at))/86400000;
     if(days&&!(age>=0&&age<=days))continue;
     if(reason){excluded[reason]=(excluded[reason]||0)+1;continue;}
+    if(!overview && age>=0) {
+      const rate=String(p.hotel_price||'').match(/^(?:₹|INR|Rs\.?)?\s*([1-9][0-9,]*)\s*(?:\/|per\s+)night$/i);
+      const amount=rate&&Number(rate[1].replaceAll(',',''));
+      if(p.hotel_name?.trim()&&amount>0&&amount<10000000){
+        const hotel=research.normalize(p.hotel_name)+'|'+key;
+        if(!rates.has(hotel))rates.set(hotel,[]);
+        rates.get(hotel).push({name:p.hotel_name,amount,at:Date.parse(p.created_at)});
+      }
+    }
     if(p.ai_trust_score==null)unknown++;
     const photo=[p.media,...(Array.isArray(p.carousel_media)?p.carousel_media:[])].find(
       url=>typeof url==='string'&&/^\/api\/media\/[a-f0-9]{64}\.(?:jpe?g|png|webp)$/i.test(url));
@@ -83,7 +92,13 @@ async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,
   notifications.sort((a,b)=>(b.weight||0)-(a.weight||0));
   uploads.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
   const brief=await travelBrief(focus,web,uploads,notifications,current,env,request);
-  return {brief,current,locationName:overview?'All destinations':query,overview,days,
+  const comparisons=[];
+  for(const history of rates.values()){
+    history.sort((a,b)=>a.at-b.at);
+    const first=history[0],last=history.at(-1);
+    if(last.at-first.at>=86400000)comparisons.push({first,last});
+  }
+  return {brief,current,checkedAt:now,comparisons:comparisons.slice(0,5),locationName:overview?'All destinations':query,overview,days,
     destinations:[...destinations.values()].sort(byCount),uploads:uploads.slice(0,60),
     safetyIndex:null,trafficIndex:null,crowdIndex:null,infraRating:null,bestHours:null,
     avoidHours:null,heatmapPoints,notifications,userPostsCount:uploads.length,dataSource:brief.sources.join('+')||'none',

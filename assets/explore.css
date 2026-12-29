@@ -1,0 +1,57 @@
+#cityExplorer {margin-top:18px; background:#101010f5; border:1px solid #ffffff38; border-radius:22px}
+#cityExplorer h2 {margin:5px 0 0; font-size:clamp(25px,3vw,34px)}
+#cityExplorer .tool {border-radius:24px; font-weight:550; font-size:13px}
+.explore-head,.explore-tools,#placeLayers,.map-key,.map-links {display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+.explore-head {justify-content:space-between;gap:14px}
+#placeLayers {padding:16px 0;gap:6px}
+#placeLayers .tool {display:flex; gap:7px; align-items:center; justify-content:center}
+#placeLayers i,.map-key i {display:inline-block; width:9px;height:9px;border-radius:50%;background:var(--pin)}
+#cityStage {display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,30%);border-radius:16px;overflow:hidden;border:1px solid #ffffff25}
+#cityMap,#placeRail {height:clamp(395px,54vh,590px)}
+#cityMap {background:#d9dfdc; color:#111; isolation:isolate; z-index:0; font:14px/1.45 system-ui,sans-serif}
+#cityMap .leaflet-control-attribution {font-size:11px;color:#222;background:#fffffff5}
+#cityMap .leaflet-control-attribution a {color:#03517b}
+#cityMap .leaflet-popup-content {margin:17px;line-height:1.4;max-width:65vw}
+#cityMap .leaflet-popup-content p {margin:6px 0}
+#cityMap .leaflet-popup-content-wrapper {border-radius:17px}
+#cityMap .leaflet-popup-content-wrapper,#cityMap .leaflet-popup-tip {background:#fff;color:#171717}
+#cityMap .leaflet-popup-close-button {color:#111}
+#cityMap .leaflet-control-zoom a {color:#111}
+#cityMap .map-links a,#cityMap .map-links button {color:#111;min-height:36px;display:inline-flex;align-items:center;padding:5px 10px;font:600 12px system-ui;border:1px solid #bbb;border-radius:10px;background:#f3f3f3}
+#cityMap .map-links a:first-child,#cityMap [aria-pressed=true] {background:#111;color:#fff}
+#cityMap .map-links {gap:5px;margin-top:8px}
+#cityMap .pin-body,#cityMap .cluster-body {border-radius:50%;box-shadow:0 2px 7px #0005;display:grid;place-items:center;background:var(--pin,#151515);color:#fff;border:2px solid #fff;font:700 14px system-ui;width:100%;height:100%}
+#cityMap .pin-body svg {width:17px;height:17px}
+#cityMap .cluster-body {box-shadow:0 0 0 6px #12121228,0 3px 10px #0005}
+#cityMap .leaflet-marker-icon:focus-visible {outline:3px solid #111!important}
+#placeRail {display:flex;flex-direction:column;padding:12px;gap:8px;min-width:0;background:#111}
+#cityExplorer #mapFilter {font-size:16px;width:100%;padding:10px 12px;background:#202020;border:1px solid #ffffff30;color:white;border-radius:12px}
+#placeEntries {overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0}
+#placeEntries button {width:100%;background:transparent;padding:12px 8px;text-align:left;border:0;border-bottom:1px solid #ffffff22;color:white;display:block}
+#placeEntries button:is(:hover,[aria-current=true]) {background:#ffffff15;border-radius:9px}
+#placeEntries strong,#placeEntries small {display:block;overflow-wrap:anywhere}
+#placeEntries small {font-size:12px;margin-top:3px;color:#ccc}
+#placeEntries strong {font-size:14px}
+.map-key {gap:8px 16px;margin-top:10px;font-size:13px}
+.map-key i {margin-right:6px;background:#23cd98}
+.map-key span:nth-child(2) i{background:#ffc35c}
+.map-key span:nth-child(3) i{background:#fa645b}
+.map-key span:nth-child(4) i{background:transparent;border:1px solid currentColor}
+.map-key button {margin-left:auto}
+#mapStatus,#mapNotice,.map-notes {font-size:13px;line-height:1.55;margin-top:7px;color:#d6d6d6}
+#mapNotice:empty {display:none}
+.map-notes summary {cursor:pointer;color:white}
+.map-notes a {text-decoration:underline}
+.map-notes p {margin-top:8px}
+#cityExplorer.is-loading #cityStage {opacity:.67}
+@media(max-width:820px){
+  #cityStage {grid-template-columns:minmax(0,1fr)}
+  #cityExplorer.panel {padding:12px}
+  #cityMap {height:clamp(350px,53dvh,515px)}
+  #placeRail {height:243px}
+  #placeLayers {display:grid;grid-template-columns:repeat(3,1fr)}
+  #placeLayers .tool,.explore-tools .tool {padding:7px 6px}
+  #cityExplorer .tool {font-size:12px}
+  #cityExplorer .map-key {gap:6px 10px}
+}
+@media print {#cityExplorer {display:none}}

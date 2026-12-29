@@ -77,6 +77,21 @@
   function renderBrief() {
     const brief = data.brief;
     renderUpdates();
+    const photos=byId('dashPhotos');
+    photos.replaceChildren();
+    for(const p of data.uploads.filter(p=>p.photo).slice(0,4)){
+      const card=source(p.id,'');
+      const img=document.createElement('img');
+      img.loading='lazy';img.alt=p.place+' by @'+p.username;img.src=window.yatrikaApi+p.photo.slice(4);
+      card.append(img);photos.append(card);
+    }
+    photos.hidden=!photos.childElementCount;
+    byId('dashChecked').textContent=data.checkedAt?'Research started '+new Date(data.checkedAt).toLocaleString():'';
+    const history=byId('dashPrices');
+    history.hidden=!data.comparisons?.length;
+    const at=p=>new Date(p.at).toLocaleDateString()+' · ₹'+p.amount.toLocaleString('en-IN');
+    history.querySelector('div').replaceChildren(...(data.comparisons||[]).map(c=>element('p',c.first.name+' · '+at(c.first)+' → '+at(c.last))),
+      element('small','Traveler reports for the same listed stay. Room type and taxes may differ.'));
     byId('briefTitle').textContent = (data.overview ? 'Destination spotlight · ' : 'Travel brief · ') + brief.focus;
     byId('briefText').textContent = brief.summary;
     byId('briefNote').textContent = [
@@ -202,6 +217,7 @@
     const timeout = setTimeout(() => request.abort(), 40500);
     requested = location.trim();
     input.value = requested;
+    window.cityExplorer?.open(requested);
     byId('dashboardPlaceTitle').textContent = requested || 'All destinations';
     byId('dashResults').hidden = byId('retry').hidden = true;
     byId('dashStatus').textContent = 'Checking travel guides, recent news, weather and traveler posts…';
@@ -214,6 +230,7 @@
       const result = await res.json();
       if (pending !== request) return;
       data = result;
+      window.cityExplorer?.news(requested, result.current?.news || []);
       visible = 4;
       category = 'all';
       const excluded = renderSummary();

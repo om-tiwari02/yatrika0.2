@@ -12,6 +12,7 @@ const { gunzipSync } = require('node:zlib');
 async function fixture(options={}) {
   const env = { SESSION_SECRET: randomUUID(), MONGODB_URI: 'memory', GMAIL_USER: 'test@example.invalid',
     GMAIL_APP_PASSWORD: randomUUID(), GROQ_API_KEY: randomUUID() };
+  if(options.crowdMock)Object.assign(env,{BESTTIME_API_KEY:randomUUID(),BESTTIME_ENABLED:'true'});
   if(options.production)Object.assign(env,{NODE_ENV:'production',PUBLIC_SITE_URL:'https://yatrika.example.invalid',SUPPORT_EMAIL:'support@example.invalid'});
   if(options.creatorMock)Object.assign(env,{AADHAAR_GATEWAY_URL:'https://creator.invalid',AADHAAR_GATEWAY_TOKEN:randomUUID()});
   if(options.testWorker)env.MODEL_SERVICE_URL=options.testWorker;
@@ -52,6 +53,8 @@ async function fixture(options={}) {
   }
   const provider = {status:200,calls:0,plan:{itinerary:[{day:1,activities:[{ref:0,time:'09:00'}]}]}};
   async function mockFetch(url,optionsForFetch) {
+    if(url.startsWith('https://overpass-api.de/'))return options.mapMock?options.mapMock(new URL(url)):Response.json({}, {status:503});
+    if(url.startsWith('https://besttime.app/'))return options.crowdMock?options.crowdMock(new URL(url)):Response.json({}, {status:503});
     if(/^https:\/\/(?:news\.google\.com|(?:geocoding-api|api)\.open-meteo\.com)\//.test(url))
       return options.updatesMock?options.updatesMock(new URL(url)):Response.json({}, {status:503});
     if(/^https:\/\/en\.wiki(pedia|voyage)\.org\//.test(url))
@@ -81,6 +84,7 @@ async function fixture(options={}) {
           if(code) mail.set(m.to,code);
         }
       }) };
+      if (name === './cityMap' && options.now) return (app,deps)=>require(name)(app,{...deps,now:options.now});
       if (name === './accountRecovery' && options.now) {
         return (app, deps) => require(name)(app, {...deps, now:options.now});
       }

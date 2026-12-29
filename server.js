@@ -38,6 +38,10 @@ app.use(cors({
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ limit: '25mb', extended: true }));
 for (const folder of ['assets','fonts']) app.use('/' + folder, express.static(path.join(__dirname, folder)));
+// Only publish the map libraries' distributable files.
+for (const library of ['leaflet','leaflet.markercluster','leaflet.heat']) {
+  app.use('/maps/'+library,express.static(path.join(__dirname,'node_modules',library,'dist')));
+}
 const pages = ['index','auth','feed','dashboard','planner','businesses','community'].map(p => '/' + p + '.html');
 app.get('/exifr.js', (req,res)=>res.sendFile(path.join(__dirname,'node_modules/exifr/dist/lite.umd.js')));
 const siteAddress = process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL;
@@ -230,7 +234,7 @@ app.use('/api', (req, res, next) => {
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/users/account','/auth/login','/auth/signup','/auth/recovery','/auth/recovery/confirm','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/explore/live','/explore/report','/users/account','/auth/login','/auth/signup','/auth/recovery','/auth/recovery/confirm','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -921,6 +925,7 @@ app.get('/api/media/:name',async(req,res)=>{
 });
 
 // Posts Routes with AI Alteration & Promotion Analysis
+const clearCrowdVotes=require('./cityMap')(app,{request:fetch,env:process.env,requireAuth,createRateLimiter});
 community.install(app, {
   readDB, writeDB, current:()=>dbCache, requireAuth, requireAdmin, isAdmin,
   syncFollowCounts, findUserByUsername, createRateLimiter
@@ -1809,6 +1814,7 @@ app.delete('/api/users/account',requireAuth,createRateLimiter('close-account',5,
     try { await writeDB(db); }
     catch { return null; }
     live.revoke(user.username);
+    clearCrowdVotes(user.id);
     try { await deletion.cleanMedia(db,mediaBucket,writeDB); }
     catch { console.warn('Account media cleanup will retry on restart.'); }
     return true;

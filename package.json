@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "preflight": "node environment.js",
-    "test:browser": "node layout-test.cjs && node account-browser-test.cjs && node community-browser-test.cjs && node creator-test.cjs && node browser-test.cjs && node sos-test.cjs",
+    "test:browser": "node map-test.cjs && node layout-test.cjs && node account-browser-test.cjs && node community-browser-test.cjs && node creator-test.cjs && node browser-test.cjs && node sos-test.cjs",
     "test": "node smoke.js && node recovery-test.cjs && node community-test.cjs"
   },
   "repository": {
@@ -24,6 +24,9 @@
     "cors": "^2.8.6",
     "exifr": "^7.1.3",
     "express": "^5.2.1",
+    "leaflet": "1.9.4",
+    "leaflet.heat": "0.2.0",
+    "leaflet.markercluster": "1.5.3",
     "mongodb": "^7.9.1",
     "nodemailer": "^10.6.1",
     "sqlite3": "^6.0.1",

@@ -21,6 +21,9 @@
   <script defer src="smooth-scroll.js"></script>
 <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="assets/dashboard.css">
+  <link rel="stylesheet" href="maps/leaflet/leaflet.css">
+  <link rel="stylesheet" href="maps/leaflet.markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="assets/explore.css">
 </head>
 <body class="photo-page dashboard-page bg-transparent text-[#fdf1e1] antialiased min-h-screen flex flex-col">
   
@@ -64,10 +67,42 @@
       </div>
     </header>
 
+    <section id="cityExplorer" class="panel" aria-labelledby="exploreName" hidden>
+      <div class="explore-head">
+        <div><p class="eyebrow">Explore the city</p><h2 id="exploreName"></h2></div>
+        <div class="explore-tools">
+          <button class="tool" id="mapReset">Recenter</button>
+          <button class="tool" id="nearbyPlaces">Near me</button>
+          <button class="tool" id="heatToggle" aria-pressed="true">Crowd heat</button>
+        </div>
+      </div>
+      <div id="placeLayers" role="group" aria-label="Place categories"></div>
+      <div id="cityStage">
+        <div id="cityMap" role="region" aria-label="Interactive street map"></div>
+        <div id="placeRail">
+          <input type="search" id="mapFilter" class="glass-input" aria-label="Filter map places" placeholder="Find a place on this map">
+          <div id="placeEntries" data-lenis-prevent></div>
+        </div>
+      </div>
+      <div class="map-key">
+        <span><i></i>Quiet</span><span><i></i>Moderate</span><span><i></i>Busy</span><span><i></i>No reading</span>
+        <button class="tool" id="refreshCity">Refresh</button>
+      </div>
+      <p id="mapStatus" role="status"></p>
+      <p id="mapNotice" role="status"></p>
+      <details class="map-notes"><summary>How crowd estimates work</summary>
+        <p>YATRIKA combines voluntary crowd reports from the past hour with recent venue-specific web reports or BestTime data where available. A venue needs at least three different YATRIKA accounts for a community estimate. Each account has one active vote per venue.</p>
+        <p>Where both signals exist, each contributes half the score. One signal can stand alone. Heat reflects relative activity, not a headcount. Nearby spots can overlap. Unrated places appear without heat. The post period applies to traveler posts only.</p>
+        <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · City search by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. The list samples nearby places and may be incomplete.</p>
+      </details>
+    </section>
     <div id="dashResults" hidden>
       <section id="travelBrief" class="panel" aria-labelledby="briefTitle">
         <h2 id="briefTitle"></h2>
+        <div id="dashPhotos" hidden></div>
         <p id="briefText"></p>
+        <p id="dashChecked" class="legend"></p>
+        <details id="dashPrices" hidden><summary>Reported nightly prices over time</summary><div></div></details>
         <div class="visit-grid">
           <div><h3>Crowd outlook</h3><strong id="crowdLevel"></strong><p id="crowdReason"></p><small id="crowdBasis"></small></div>
           <div><h3>When to visit</h3><p id="visitTip"></p></div>
@@ -99,7 +134,7 @@
           <div id="placeGroups"></div>
           <p class="legend" id="weights"></p>
           <div id="pinPanel">
-            <h2>India heatmap</h2>
+            <h2>Traveler post locations</h2>
             <div id="heatmapViewport">
               <div class="geo-grid">37° N · 68° E <span>8° N · 97° E</span></div>
               <div id="heatmapOverlay"></div>
@@ -128,6 +163,10 @@
     </div>
   </main>
 
+  <script src="maps/leaflet/leaflet.js"></script>
+  <script src="maps/leaflet.markercluster/leaflet.markercluster.js"></script>
+  <script src="maps/leaflet.heat/leaflet-heat.js"></script>
+  <script src="assets/explore.js"></script>
   <script src="assets/dashboard.js"></script>
   <script src="sosEngine.js"></script>
 </body>
