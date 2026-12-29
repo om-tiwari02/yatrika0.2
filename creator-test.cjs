@@ -10,6 +10,7 @@ async function run(){
   const off = await fixture();
   try {
     const member = await off.signup('unverified');
+    assert.deepEqual(await off.api(route,undefined,member.token),{enabled:false,verified:false});
     await off.api(route+'/otp',start,null,401);
     await off.api(route+'/otp',start,member.token,503);
     await off.api(route,{...start,face_scan_verified:true},member.token,503);
@@ -45,6 +46,12 @@ async function run(){
     },user);
     const url=f.origin+'/feed.html';
     await p.goto(url);
+    await p.route('**/api/'+route,r=>r.fulfill({json:{enabled:false,verified:false}}),{times:1});
+    await p.click('#feedUpgradeProWidget button');
+    await p.getByText(/not connected to an Aadhaar OTP provider/).waitFor();
+    assert.equal(await p.isVisible('#aadhaarInput'),false);
+    await p.click('.pro-close');
+    await p.waitForSelector('#proVerifyModal',{state:'detached'});
     await p.click('#feedUpgradeProWidget button');
     await p.waitForSelector('#aadhaarInput:enabled');
     assert.equal(p.url(),url);
@@ -56,7 +63,15 @@ async function run(){
     await p.waitForSelector('#aadhaarInput:enabled');
     assert(await p.locator('#proVerifyModal').evaluate(d=>d.scrollWidth<=d.clientWidth && d.getBoundingClientRect().right<=innerWidth));
     assert.equal(p.url(),url);
-    await p.fill('#aadhaarInput',number);
+    async function pasteGrouped(value){
+      await p.locator('#aadhaarInput').evaluate((input,text)=>{
+        const clipboardData=new DataTransfer();
+        clipboardData.setData('text',text);
+        input.dispatchEvent(new ClipboardEvent('paste',{clipboardData,cancelable:true}));
+      },value);
+      assert.equal(await p.inputValue('#aadhaarInput'),value.replaceAll(' ',''));
+    }
+    await pasteGrouped(number.match(/.{4}/g).join(' '));
     const response=p.waitForResponse(r=>r.url().endsWith(route+'/otp'));
     await p.click('.pro-submit');
     const {challenge}=await (await response).json();
@@ -69,7 +84,7 @@ async function run(){
     await p.click('.pro-submit');
     await p.waitForSelector('#aadhaarError:not(:empty)');
     assert.equal(f.db().users.find(u=>u.id===user.id).is_verified_pro,false);
-    await p.fill('#aadhaarInput','012345');
+    await pasteGrouped('012 345');
     await p.click('.pro-submit');
     await p.waitForSelector('#proForm[hidden]',{state:'attached'});
     await p.click('.pro-close');

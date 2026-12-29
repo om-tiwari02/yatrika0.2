@@ -45,10 +45,10 @@ module.exports = function registerCreatorVerification(app, {
   const account = req => String(req.authUser.id);
   app.use(path, requireAuth, (req,res,next) => {
     res.set('Cache-Control','no-store');
-    if (!gateway) return unavailable(res);
+    if (!gateway && req.method !== 'GET') return unavailable(res);
     next();
   });
-  app.get(path, (req,res) => res.json({enabled:true, verified:!!req.authUser.is_verified_pro}));
+  app.get(path, (req,res) => res.json({enabled:!!gateway, verified:!!req.authUser.is_verified_pro}));
 
   app.post(path + '/otp',
     createRateLimiter('creator-ip',15,15*60000),

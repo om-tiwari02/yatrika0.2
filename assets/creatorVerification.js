@@ -9,7 +9,7 @@ window.openCreatorVerification = async function (onVerified) {
     <small>PRO CREATOR</small>
     <h2 id="proTitle">Verify your Aadhaar</h2>
     <p id="proStatus" role="status">Checking availability…</p>
-    <form id="proForm" autocomplete="off" novalidate>
+    <form id="proForm" autocomplete="off" novalidate hidden>
       <label for="aadhaarInput">Aadhaar number</label>
       <input id="aadhaarInput" type="password" autocomplete="off" inputmode="numeric"
         maxlength="12" placeholder="12 digits" aria-describedby="aadhaarError" required disabled>
@@ -40,6 +40,7 @@ window.openCreatorVerification = async function (onVerified) {
 
   function step(next = '') {
     challenge = next;
+    form.hidden = false;
     error.textContent = '';
     field.value = '';
     field.maxLength = challenge ? 6 : 12;
@@ -82,6 +83,16 @@ window.openCreatorVerification = async function (onVerified) {
   }
 
   restart.onclick = () => step();
+  // Normalize grouped numbers before maxlength can cut off trailing digits.
+  field.onpaste = event => {
+    const text = event.clipboardData?.getData('text');
+    if (!text || !/^[\d\s-]+$/.test(text)) return;
+    const digits = text.replace(/\D/g,'');
+    if (digits.length !== field.maxLength) return;
+    event.preventDefault();
+    field.value = digits;
+    error.textContent = '';
+  };
   field.oninput = () => { field.value = field.value.replace(/\D/g,''); };
   form.onsubmit = async event => {
     event.preventDefault();
@@ -115,9 +126,11 @@ window.openCreatorVerification = async function (onVerified) {
     if (!dialog.open) return;
     if (info.verified) finish();
     else if (info.enabled) step();
-    else throw Error('Aadhaar verification is unavailable.');
+    else {
+      dialog.querySelector('h2').textContent = 'Verification unavailable';
+      status.textContent = 'This app is not connected to an Aadhaar OTP provider yet. You can keep using your current profile.';
+    }
   } catch (err) {
-    status.textContent = err.message;
-    consent.hidden = true;
+    status.textContent = err instanceof TypeError ? 'Could not connect to verification. Please try again.' : err.message;
   }
 };
