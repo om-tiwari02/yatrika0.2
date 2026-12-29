@@ -78,7 +78,8 @@ const inbox=(()=>{
     };
     ws.onclose=()=>{if(ws!==socket)return;connected=false;timer=setTimeout(connect,retry);retry=Math.min(15000,retry*1.8);};
   }
-  document.addEventListener('DOMContentLoaded',()=>{
+  document.addEventListener('DOMContentLoaded',async()=>{
+    await feedSessionReady;
     const vp=window.visualViewport;
     function size(){
       const bar=el('chatSidebar');bar.style.height=(vp?.height||innerHeight)+'px';bar.style.top=(vp?.offsetTop||0)+'px';

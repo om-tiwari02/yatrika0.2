@@ -16,11 +16,22 @@ localStorage.removeItem('offline_posts');
 
 // --- Session -------------------------------------------------------------
 localStorage.removeItem('currentUser');
-let currentUser = (() => {
-  try { return JSON.parse(sessionStorage.getItem('currentUser') || 'null'); }
-  catch (err) { sessionStorage.removeItem('currentUser'); if (window.setAuthToken) window.setAuthToken(null); return null; }
-})();
-let isGuest = !currentUser || !currentUser.username || !currentUser.id || String(currentUser.id) === '0';
+let currentUser = {
+  id: 0, name: 'Guest Explorer', username: 'guest_traveler',
+  role: 'normal', is_verified_pro: false, avatar: '', bio: '', vibes: []
+};
+let isGuest = true;
+const feedToken = window.getAuthToken();
+const feedSessionReady = restoreFeedSession();
+
+// A tab restored from history must not keep the previous account's feed.
+function refreshChangedAccount() {
+  if (feedToken !== window.getAuthToken()) location.reload();
+}
+window.addEventListener('yatrika-session-change', refreshChangedAccount);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) refreshChangedAccount();
+});
 
 // --- Feed state ----------------------------------------------------------
 let allPosts = [];
@@ -54,10 +65,9 @@ let reelsObserver = null;
 // ============================================================
 // Boot
 // ============================================================
-document.addEventListener('DOMContentLoaded', () => {
-  // Start account hydration in parallel. A profile read does not need to block
-  // navigation or feed controls while MongoDB prepares the first feed response.
-  const profileReady = syncSession();
+document.addEventListener('DOMContentLoaded', async () => {
+  // Contacts, notifications and chat must start with the verified account ID.
+  await feedSessionReady;
   initUserProfile();
   initSidebarNavigation();
   initStories();
@@ -93,8 +103,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadDestinations();
   loadNotifications();
 
-  profileReady.then(() => initUserProfile());
-
   // Infinite scroll — the feed loads the next batch as you reach the end.
   window.addEventListener('scroll', () => {
     if (currentView !== 'home') return;
@@ -113,50 +121,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
 });
 
-// Keep the browser session and the platform user record aligned so that
-// likes, comments, saves and messages attach to a real account.
-async function syncSession() {
-  if (!currentUser || !currentUser.username || !currentUser.id || !window.getAuthToken()) {
-    currentUser = {
-      id: 0,
-      name: 'Guest Explorer',
-      username: 'guest_traveler',
-      role: 'normal',
-      is_verified_pro: false,
-      avatar: '',
-      bio: '',
-      vibes: []
-    };
-    isGuest = true;
-    return;
-  }
-
-  isGuest = !currentUser.id || String(currentUser.id) === '0' || currentUser.username === 'guest_traveler';
-
+async function restoreFeedSession() {
+  sessionStorage.removeItem('currentUser');
+  if (!feedToken) return;
   try {
-    const synced = await api(`/users/profile?username=${encodeURIComponent(currentUser.username)}`);
-    if (synced) {
-      currentUser = { ...currentUser, ...synced };
-      sessionStorage.setItem('currentUser', JSON.stringify({ id: currentUser.id, username: currentUser.username }));
-    }
+    const user = await api('/auth/me', {cache: 'no-store', signal: AbortSignal.timeout(8000)});
+    if (feedToken !== window.getAuthToken()) return;
+    if (!user?.id || !user.username) throw new Error('Account unavailable');
+    currentUser = user;
+    isGuest = false;
+    sessionStorage.setItem('currentUser', JSON.stringify({id: user.id, username: user.username}));
   } catch (err) {
-    if (err.status === 404) {
-      sessionStorage.removeItem('currentUser');
-      if (window.setAuthToken) window.setAuthToken(null);
-      currentUser = {
-        id: 0,
-        name: 'Guest Explorer',
-        username: 'guest_traveler',
-        role: 'normal',
-        is_verified_pro: false,
-        avatar: '',
-        bio: '',
-        vibes: []
-      };
-      isGuest = true;
-      return;
-    }
-    console.warn('Session sync failed, continuing with local session:', err);
+    // Only a rejected session signs the user out. A failed connection is retryable.
+    if (err.status === 401 || !window.getAuthToken()) return;
+    const banner = document.getElementById('guestLoginBanner');
+    banner.querySelector('strong').textContent = 'Could not load your account';
+    banner.querySelector('.flex-1 span').textContent = 'Check your connection and try again.';
+    const retry = banner.querySelector('a');
+    retry.textContent = 'Retry';
+    retry.href = location.href;
   }
 }
 
@@ -273,9 +256,8 @@ function initUserProfile() {
   const logoutBtn = document.getElementById('menuLogout');
   if (logoutBtn) {
     logoutBtn.onclick = () => {
-      sessionStorage.removeItem('currentUser');
-      if (window.setAuthToken) window.setAuthToken(null);
-      window.location.href = 'auth.html';
+      window.setAuthToken(null);
+      window.location.replace('index.html');
     };
   }
 
@@ -2585,6 +2567,7 @@ async function showUserProfileModal(username) {
 
   viewedUserProfile = user;
   const privacy = document.getElementById('profilePrivacy');
+  document.getElementById('menuLogout').classList.toggle('hidden', isGuest || !isOwn);
   privacy.classList.toggle('hidden', isGuest);
   privacy.textContent = isOwn ? 'Privacy & safety' : 'Block traveler';
   privacy.onclick = () => communityPanel.profile(isOwn ? null : user.username);

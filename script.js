@@ -247,9 +247,37 @@
     'नीचे जाएँ','अपनी यात्रा की शुरुआत फ़ीड से करें।',
     'तस्वीरें, होटल, सवारी, रास्ते और खाना सीधे यात्रियों से जानें।',
     'स्थानीय व्यवसायों के लिए भी।','यात्रियों की पोस्ट से रुझान जानें और अपने होटल, रेस्तरां या सवारी की सेवा जोड़ें।'];
+  const accountLink = menu.querySelector('[data-account-link]');
+  const storyLink = feedPanel.querySelector('.note-button');
+  function renderAccountLinks() {
+    const signedIn = Boolean(window.getAuthToken());
+    const label = signedIn ? 'Feed' : 'Sign Up';
+    const text = root.lang === 'hi' ? navTranslations[label] : label;
+    accountLink.href = storyLink.href = signedIn ? 'feed.html' : 'auth.html?mode=signup';
+    accountLink.textContent = text;
+    storyLink.lastElementChild.textContent = text;
+  }
+
+  async function refreshAccountLinks() {
+    renderAccountLinks();
+    if (!window.getAuthToken()) return;
+    try {
+      // The shared API client clears rejected sessions, but keeps them on network errors.
+      await fetch(window.yatrikaApi + '/auth/me', { method: 'HEAD', cache: 'no-store' });
+      renderAccountLinks();
+    } catch { /* Keep the saved session while offline. */ }
+  }
+
+  window.addEventListener('yatrika-session-change', refreshAccountLinks);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshAccountLinks();
+  });
+  refreshAccountLinks();
+
   function setLanguage(hi) {
     root.lang = hi ? 'hi' : 'en';
     navLabels.forEach(([el, label]) => { el.textContent = hi ? navTranslations[label] || label : label; });
+    renderAccountLinks();
     labels.forEach((el,i) => { el.innerHTML = hi ? hindi[i] : english[i]; });
     language.textContent = hi ? 'EN' : 'हिंदी';
     language.setAttribute('aria-label', hi ? 'Switch to English' : 'Switch to Hindi');

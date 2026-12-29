@@ -25,8 +25,18 @@
       for (const key of Object.keys(localStorage)) if (key.startsWith('saved-trip-')) localStorage.removeItem(key);
     }
     if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    else {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem('currentUser');
+    }
   }
+
+  // Other tabs share the token but each has its own transient user pointer.
+  window.addEventListener('storage', function (event) {
+    if (event.storageArea !== localStorage || (event.key !== TOKEN_KEY && event.key !== null)) return;
+    sessionStorage.removeItem('currentUser');
+    window.dispatchEvent(new Event('yatrika-session-change'));
+  });
 
   window.getAuthToken = getAuthToken;
   window.setAuthToken = setAuthToken;
@@ -47,7 +57,8 @@
     }
 
     return nativeFetch(input, options).then(function (response) {
-      if (response.status === 401 && token) setAuthToken(null);
+      if (response.status === 401 && token && token === getAuthToken() &&
+          options.headers.get('Authorization') === 'Bearer ' + token) setAuthToken(null);
       return response;
     });
   };

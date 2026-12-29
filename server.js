@@ -864,6 +864,13 @@ require('./creatorVerification')(app, {
   readDB, writeDB, findUserById, publicUser
 });
 
+// Restore the account from the signed session, including in a new browser tab.
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  if (req.method === 'HEAD') return res.end();
+  res.json(publicUser(req.authUser, dbCache));
+});
+
 app.post('/api/auth/login', loginRateLimit, async (req, res) => {
   const { username, password } = req.body;
   if (typeof username !== 'string' || typeof password !== 'string' || username.length > 254 || password.length > 512) return res.status(400).json({error:'Enter your username and password.'});

@@ -4,7 +4,7 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 
 ## 1 · Account access and trust
 
-- [x] Make Log In visible from the homepage and signup. Keep guest browsing and return links to the business portal.
+- [x] Show Sign Up on the homepage for guests, with Log In on the same page as signup. Show Feed for returning members and restore their account in new tabs. Keep guest browsing and business portal return links.
 - [x] Recover a verified account by email. Test expiration, wrong codes, resend, replay, storage errors, session invalidation and fresh login.
 - [x] Limit the creator OTP preview to local development. With no approved gateway, show an unavailable state on hosted pages. Verify no badge or identity data is created by a demo.
 - [x] Explain the WhatsApp handoff before SOS. Test simulated permission denial, voice support, cancellation and offline fallback.
