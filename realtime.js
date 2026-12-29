@@ -53,5 +53,12 @@ module.exports=function realtime(authenticate){
     },25000);
     timer.unref();server.once('close',()=>{clearInterval(timer);wss.close()});
   }
-  return {notify,attach,nearby};
+  function revoke(username){
+    for(const ws of clients)if(ws.user?.username===username){
+      ws.user=null;
+      ws.area=null;
+      ws.close(1008,'Log in again');
+    }
+  }
+  return {notify,attach,nearby,revoke};
 };

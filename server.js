@@ -73,6 +73,7 @@ app.use((req, res, next) => {
 function issueSessionToken(user) {
   const payload = {
     uid: String(user.id),
+    version: user.session_version || 0,
     iat: Date.now(),
     exp: Date.now() + SESSION_TTL_MS
   };
@@ -96,6 +97,8 @@ function readSessionToken(req) {
         !crypto.timingSafeEqual(providedBytes, expectedBytes)) return null;
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
     if (!payload.uid || !payload.exp || payload.exp < Date.now()) return null;
+    const user = dbCache && findUserById(dbCache, payload.uid);
+    if (!user || (payload.version ?? 0) !== (user.session_version || 0)) return null;
     return payload;
   } catch (err) {
     return null;
@@ -107,7 +110,7 @@ function readSessionToken(req) {
 app.use('/api', (req, res, next) => {
   req.body ||= {};
   if (typeof req.body !== 'object' || Array.isArray(req.body) || Object.values(req.query).some(v => typeof v !== 'string' || v.length > 2048)) return res.status(400).json({ error: 'Invalid request.' });
-  if (/^\/auth\/(login|signup)(\/|$)/i.test(req.path)) return next();
+  if (/^\/auth\/(login|signup|recovery)(\/|$)/i.test(req.path)) return next();
   const session = readSessionToken(req);
   if (session && dbCache) {
     const user = (dbCache.users || []).find(u => String(u.id) === session.uid);
@@ -183,7 +186,7 @@ function requireAdmin(req, res, next) {
 }
 
 // Mutations always need a session except for auth, public analytics and SOS.
-const AUTH_FREE_PATHS = [/^\/auth\/(signup|signup\/verify|login)$/, /^\/dashboard\//, /^\/ai-planner$/, /^\/sos\/trigger$/];
+const AUTH_FREE_PATHS = [/^\/auth\/(signup|signup\/verify|login|recovery|recovery\/confirm)$/, /^\/dashboard\//, /^\/ai-planner$/, /^\/sos\/trigger$/];
 app.use('/api', (req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
   if (AUTH_FREE_PATHS.some(pattern => pattern.test(req.path))) return next();
@@ -217,7 +220,7 @@ app.use('/api', (req, res, next) => {
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/auth/login','/auth/signup','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/auth/login','/auth/signup','/auth/recovery','/auth/recovery/confirm','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -233,6 +236,7 @@ app.use('/api', (req, res, next) => {
     };
     res.once('finish', finish);
     res.once('close', finish);
+    if (req.authUser && !readSessionToken(req)) return res.status(401).json({error:'Please log in again.'});
     next();
   });
 });
@@ -569,11 +573,20 @@ function enrich(saved,post,media){
 }
 
 // Auth Routes. An account is persisted only after its email address is verified.
-async function sendSignupOtp(email, code) {
+async function sendAccountEmail(email, code, purpose = 'signup') {
   const gmailUser = String(process.env.GMAIL_USER || '').trim();
   const gmailAppPassword = String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
-  const text = `Your verification code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`;
-  const html = `<div style="font-family:Arial,sans-serif;color:#17211b;max-width:520px;margin:auto;padding:28px"><p style="letter-spacing:.16em;text-transform:uppercase;color:#98703a;font-size:12px">Know a Spot</p><h1 style="font-size:24px">Verify your email</h1><p>Enter this code to finish creating your account:</p><p style="font-size:32px;font-weight:700;letter-spacing:.35em;padding:16px 0">${code}</p><p style="color:#667066">This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>`;
+  const changed = purpose === 'changed';
+  const title = changed ? 'Password changed' : purpose === 'reset' ? 'Reset your password' : 'Verify your email';
+  const subject = 'YATRIKA · ' + title;
+  const note = changed
+    ? 'Your YATRIKA password was changed and previous sessions were signed out. If this was unexpected, reset your password from the Log In page.'
+    : 'This code expires in 10 minutes. Keep it private. If you did not request this email, ignore it.';
+  const text = changed ? note : title + ' · ' + code + '. ' + note;
+  const html = `<div style="font-family:Arial,sans-serif;color:#111;max-width:520px;margin:auto;padding:28px">
+    <p style="letter-spacing:.16em">YATRIKA</p><h1 style="font-size:24px">${title}</h1>
+    ${changed ? '' : '<p style="font-size:32px;letter-spacing:.35em">' + code + '</p>'}
+    <p>${note}</p></div>`;
 
   if (gmailUser || gmailAppPassword) {
     if (!gmailUser || !gmailAppPassword) {
@@ -590,7 +603,7 @@ async function sendSignupOtp(email, code) {
       await transporter.sendMail({
         from: { name: 'Know a Spot', address: gmailUser },
         to: email,
-        subject: 'Your Know a Spot verification code',
+        subject,
         text,
         html
       });
@@ -624,7 +637,7 @@ async function sendSignupOtp(email, code) {
     body: JSON.stringify({
       from,
       to: [email],
-      subject: 'Your YATRIKA verification code',
+      subject,
       text,
       html
     })
@@ -726,7 +739,7 @@ app.post('/api/auth/signup', signupRateLimit, async (req, res) => {
   let passwordHash;
   try {
     passwordHash = await hashPassword(password);
-    await sendSignupOtp(cleanEmail, code);
+    await sendAccountEmail(cleanEmail, code);
   } catch (err) {
     console.error('Signup verification email failed', err.code || err.statusCode || 'provider unavailable');
     return res.status(err.statusCode === 503 ? 503 : 502).json({error: 'Could not send the verification email. Please try again later.'});
@@ -819,6 +832,11 @@ app.post('/api/auth/signup/verify', verifyOtpRateLimit, async (req, res) => {
     email_verified: true,
     token: issueSessionToken(newUser)
   });
+});
+
+require('./accountRecovery')(app, {
+  createRateLimiter, queuedMutation, readDB, writeDB, sendAccountEmail, hashPassword,
+  revoke: live.revoke, ttl: OTP_TTL_MS, cooldown: OTP_RESEND_WAIT_MS, maxAttempts: OTP_MAX_ATTEMPTS
 });
 
 require('./creatorVerification')(app, {

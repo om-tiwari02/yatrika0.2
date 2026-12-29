@@ -220,6 +220,7 @@
         <!-- SIGN IN FORM -->
         <form id="signInForm" class="auth-form">
           
+          <p id="recoverySuccess" role="status" hidden>Password changed. Log in with your new password.</p>
           <div id="loginErrorMsg" class="hidden mb-3 p-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-xs text-red-300"></div>
 
           <div class="input-field-wrap">
@@ -232,6 +233,7 @@
           <div class="input-field-wrap">
             <div class="flex justify-between items-center mb-1">
               <label for="signin-password">Password</label>
+              <button type="button" id="forgotPassword" class="recovery-link" aria-haspopup="dialog">Forgot password?</button>
             </div>
             <div class="ig-input-box">
               <input type="password" id="signin-password" required placeholder="Enter password" autocomplete="current-password" class="ig-input">
@@ -265,6 +267,30 @@
     </div>
   </div>
 
+  <dialog id="recoveryDialog" aria-labelledby="recoveryTitle">
+    <button type="button" class="recovery-close" aria-label="Close password recovery">×</button>
+    <h2 id="recoveryTitle">Reset password</h2>
+    <p id="recoveryHint" role="status">Enter the email you used to sign up.</p>
+    <form id="recoveryForm" method="dialog">
+      <label for="recoveryEmail">Email address</label>
+      <input id="recoveryEmail" class="ig-input" type="email" maxlength="254" autocomplete="email" required autofocus>
+      <fieldset id="recoveryFields" hidden disabled>
+        <label for="recoveryCode">Six-digit email code</label>
+        <input id="recoveryCode" class="ig-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <label for="newPassword">New password (at least 8 characters)</label>
+        <input id="newPassword" class="ig-input" type="password" minlength="8" maxlength="512" autocomplete="new-password" required>
+        <label for="confirmNewPassword">Confirm new password</label>
+        <input id="confirmNewPassword" class="ig-input" type="password" minlength="8" maxlength="512" autocomplete="new-password" required>
+      </fieldset>
+      <p id="recoveryError" role="alert"></p>
+      <button type="submit" id="recoverySubmit" class="ig-auth-btn">Send code</button>
+      <div id="recoveryOptions" hidden>
+        <button type="button" class="recovery-link" id="editRecoveryEmail">Change email</button>
+        <button type="button" class="recovery-link" id="resendRecovery">Resend code</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="assets/recovery.js"></script>
   <script src="assets/creatorVerification.js"></script>
   <script src="sosEngine.js"></script>
   <script src="auth.js"></script>

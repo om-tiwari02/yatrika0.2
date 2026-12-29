@@ -31,7 +31,7 @@
     var url = typeof input === 'string' ? input : (input && input.url) || '';
     var target = new URL(url, location.href);
     if (target.origin !== new URL(window.yatrikaApi).origin || !target.pathname.startsWith('/api/')) return nativeFetch(input, init);
-    if (/^\/api\/auth\/(signup|login)(\/|$)/.test(target.pathname)) return nativeFetch(input, init);
+    if (/^\/api\/auth\/(signup|login|recovery)(\/|$)/.test(target.pathname)) return nativeFetch(input, init);
 
     var token = getAuthToken();
     var options = init;

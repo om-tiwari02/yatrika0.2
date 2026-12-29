@@ -75,8 +75,15 @@ async function fixture(options={}) {
       if (name === 'fs') return { existsSync: () => false };
       if (name === 'mongodb') return { MongoClient, GridFSBucket };
       if (name === 'nodemailer') return { createTransport: () => ({
-        sendMail: async m => mail.set(m.to, m.text.match(/\d{6}/)[0])
+        sendMail: async m => {
+          if(options.mailError?.(m))throw Error('Mock email unavailable');
+          const code=m.text.match(/\d{6}/)?.[0];
+          if(code) mail.set(m.to,code);
+        }
       }) };
+      if (name === './accountRecovery' && options.now) {
+        return (app, deps) => require(name)(app, {...deps, now:options.now});
+      }
       if (name === './travelPlannerService') return load('travelPlannerService.js');
       return require(name);
     };

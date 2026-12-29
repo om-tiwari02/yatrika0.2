@@ -608,3 +608,19 @@ button {
   line-height: 1.5;
   margin-top: 14px;
 }
+
+/* Account recovery */
+.recovery-link, .recovery-close { background: transparent; border: none; color: #fff; font: inherit; cursor: pointer; }
+.recovery-link { font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.recovery-link:disabled { color: #aaa; text-decoration: none; }
+#recoveryDialog { margin: auto; position: fixed; inset: 0; padding: 28px; width: min(420px, 94vw); max-height: 92dvh; overflow: auto; background: #111; color: white; border: 1px solid #444; border-radius: 22px; }
+#recoveryDialog::backdrop { background: #000b; }
+#recoveryDialog h2 { font: 500 28px/1.2 Georgia,serif; padding-right: 30px; }
+.recovery-close { position: absolute; top: 12px; right: 12px; font-size: 26px; }
+#recoveryDialog p, #recoverySuccess { font-size: 14px; line-height: 1.45; margin: 12px 0; color: #ddd; }
+#recoveryDialog label { display: block; margin: 14px 0 6px; font-size: 13px; }
+#recoveryDialog fieldset { border: none; min-width: 0; padding: 0; margin: 0; }
+#recoveryDialog .ig-input { padding: 12px; font-size: 16px; }
+#recoveryDialog .ig-input:read-only { color: #ccc !important; }
+#recoveryDialog #recoveryError { color: #ffb4b4; }
+#recoveryOptions:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 8px; }
