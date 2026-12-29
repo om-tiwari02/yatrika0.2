@@ -197,7 +197,7 @@ function requireAdmin(req, res, next) {
 }
 
 // Mutations always need a session except for auth, public analytics and SOS.
-const AUTH_FREE_PATHS = [/^\/auth\/(signup|signup\/verify|login|recovery|recovery\/confirm)$/, /^\/dashboard\//, /^\/ai-planner$/, /^\/sos\/trigger$/];
+const AUTH_FREE_PATHS = [/^\/auth\/(signup|signup\/verify|login|recovery|recovery\/confirm)$/, /^\/dashboard\//, /^\/(ai-planner|journey)$/, /^\/sos\/trigger$/];
 app.use('/api', (req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
   if (AUTH_FREE_PATHS.some(pattern => pattern.test(req.path))) return next();
@@ -234,7 +234,7 @@ app.use('/api', (req, res, next) => {
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/explore/live','/explore/report','/users/account','/auth/login','/auth/signup','/auth/recovery','/auth/recovery/confirm','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/explore/live','/explore/report','/users/account','/auth/login','/auth/signup','/auth/recovery','/auth/recovery/confirm','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/journey','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -1610,10 +1610,14 @@ app.post('/api/ai-planner', plannerRateLimit, async (req, res) => {
         (req.body.tripDays!=null&&(!Number.isInteger(req.body.tripDays)||req.body.tripDays<1||req.body.tripDays>14))||
         (req.body.regenerateDay!=null&&(!Number.isInteger(req.body.regenerateDay)||req.body.regenerateDay<1||req.body.regenerateDay>14))||
         (req.body.budget && !/^\d{1,9}(?:\.\d{1,2})?$/.test(String(req.body.budget)))) return res.status(400).json({error:'Enter a destination and a trip length of 1 to 14 days.'});
-    const plan = await travelPlanner.generateTravelPlan({ ...req.body, destination: destination.trim(), days:+days, budget:String(req.body.budget || ''), groqApiKey:'' }, db);
+    const journey=await app.locals.journey(req.body.journey,destination.trim(),req.body.travelers,req.body.budget);
+    const localBudget=req.body.budget&&journey?Math.max(0,Number(req.body.budget)-journey.total):req.body.budget;
+    const plan = await travelPlanner.generateTravelPlan({ ...req.body,journey,destination:destination.trim(),days:+days,
+      budget:localBudget==null?'':String(localBudget),groqApiKey:'' },db);
     res.json(plan);
   } catch (err) {
     if(err.code==='BUSY')return res.status(503).json({error:'The planner is busy. Try again in a minute.'});
+    if(err.code==='JOURNEY')return res.status(400).json({error:err.message});
     if(err.code==='BAD_PLAN'||err.name==='TimeoutError')return res.status(503).json({error:'Could not find enough details to plan this trip. Add a state or country, or try again shortly.'});
     console.warn('Planner request failed', err.name);
     res.status(503).json({ error: 'The planner is temporarily unavailable. Please try again shortly.' });

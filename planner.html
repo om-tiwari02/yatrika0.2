@@ -260,9 +260,10 @@
     }
   </style>
 <link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="maps/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/maps/leaflet/leaflet.css">
 <link rel="stylesheet" href="assets/trips.css">
 <link rel="manifest" href="manifest.webmanifest">  <link rel="stylesheet" href="assets/appearance.css">
+  <link rel="stylesheet" href="assets/journey.css">
   <script src="assets/appearance.js"></script>
 </head>
 <body class="text-white antialiased min-h-screen flex flex-col overflow-x-hidden">
@@ -291,7 +292,12 @@
     <div class="tools" id="quickDestTags"></div>
     <p id="plannerError" role="alert"></p>
     <div class="glass-card p-5 sm:p-6 md:p-8 rounded-3xl shadow-2xl mb-16 sm:mb-20 border border-white/10" id="plannerForm">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 mb-6 journey-grid">
+        <div>
+          <label class="field-label block mb-2" for="originInput">Starting city</label>
+          <input id="originInput" class="glass-input w-full" maxlength="100" placeholder="Where are you leaving from?" autocomplete="off">
+          <p class="journey-hint">Already there? Leave blank for local costs only.</p>
+        </div>
         <!-- Destination -->
         <div class="md:col-span-1">
           <label for="destInput" class="field-label block mb-2">Destination <span class="text-sky-400">*</span></label>
@@ -302,6 +308,14 @@
           <datalist id="tripLocations"></datalist><div id="destHint" class="text-xs text-sky-300 mt-2 min-h-[18px] leading-snug"></div>
         </div>
 
+        <div>
+          <label for="travelMode" class="field-label block mb-2">Main transport</label>
+          <select id="travelMode" class="glass-input w-full">
+            <option value="local">Local costs only</option>
+            <option value="train">Train</option><option value="bus">Bus</option>
+            <option value="car">Own car</option><option value="flight">Flight</option>
+          </select>
+        </div>
         <!-- Duration -->
         <div>
           <label for="daysInput" class="field-label block mb-2">Trip Length (Days)</label>
@@ -333,6 +347,28 @@
         <label class="field-label">Travelers<input type="number" min="1" max="50" required value="4" id="travelerCount" class="glass-input"></label>
         <label class="field-label">Group budget in ₹ (optional)<input type="number" min="0" max="999999999" id="budgetAmount" class="glass-input" placeholder="Total for the trip"></label>
       </div>
+      <section id="journeyPicker" hidden aria-labelledby="fareHeading">
+        <header><h3 id="fareHeading">Travel to your destination</h3>
+          <select id="journeyDirection" class="glass-input" aria-label="Trip direction">
+            <option value="return">Round trip</option>
+            <option value="one">One way</option>
+          </select>
+        </header>
+        <div class="journey-fields">
+          <label>Transport budget for the group (₹)
+            <input class="glass-input" type="number" id="journeyLimit" min="1" max="100000000" placeholder="Optional spending limit">
+          </label>
+          <label><span id="fareUnit">Known one-way fare per person (₹)</span>
+            <input class="glass-input" type="number" id="knownFare" min="1" max="1000000" step="0.01" placeholder="Optional fare override">
+          </label>
+        </div>
+        <p id="journeyStatus" role="status"></p>
+        <div id="fareChoices" role="radiogroup" aria-label="Estimated transport costs for the group"></div>
+        <p id="fareBalance" aria-live="polite"></p>
+        <div class="journey-links"><button id="refreshFares" type="button" class="tool">Compare fares</button>
+          <a id="checkRoute" target="_blank" rel="noopener noreferrer"></a></div>
+        <p class="journey-hint" id="fareDisclaimer"></p>
+      </section>
       <!-- Advanced Preferences Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-6 border-t border-white/10 mb-7">
         <div>
@@ -432,6 +468,7 @@
           <div id="budgetParts"></div>
           <p id="budgetNote"></p>
           <p id="perPerson"></p>
+          <div id="selectedJourney" hidden></div>
         </section>
         <div class="tools" id="dayTabsContainer"></div>
         <p id="dailySpend"></p>
@@ -454,7 +491,8 @@
     <p id="tripFeedback" role="status"></p>
   </dialog>
   <script src="assets/tripBudget.js"></script>
-  <script src="maps/leaflet/leaflet.js"></script>
+  <script src="assets/journey.js"></script>
+  <script src="assets/maps/leaflet/leaflet.js"></script>
   <script src="assets/trips.js"></script>
   <script src="sosEngine.js"></script>
   <script>
@@ -540,7 +578,7 @@
           for(const d of verifiedDestinations)document.getElementById('tripLocations').append(new Option(d.name,d.name));
           for(const d of verifiedDestinations.slice(0,6)){
             const button=document.createElement('button');button.className='tool';button.textContent=d.name;
-            button.onclick=()=>{document.getElementById('destInput').value=d.name;checkDestinationHint(d.name);};
+            button.onclick=()=>{document.getElementById('destInput').value=d.name;document.getElementById('destInput').dispatchEvent(new Event('input'));};
             document.getElementById('quickDestTags').append(button);
           }
           checkDestinationHint(document.getElementById('destInput').value);
@@ -574,6 +612,8 @@
 
       document.getElementById('plannerError').textContent='';
       if(!document.getElementById('travelerCount').reportValidity()||!document.getElementById('budgetAmount').reportValidity()||!document.getElementById('daysInput').reportValidity())return;
+      const journey=await journeyPicker.selected();
+      if(journey===false)return;
       setDays(document.getElementById('daysInput').value);
       const stepElements = ['step1', 'step2', 'step3', 'step4'].map(id => document.getElementById(id));
       const resetProgress = () => stepElements.forEach((step, index) => {
@@ -600,7 +640,7 @@
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(50000),
           body: JSON.stringify(lastRequest={
-            destination,startDate:document.getElementById('startDate').value,travelers:Number(document.getElementById('travelerCount').value),budget:document.getElementById('budgetAmount').value,
+            destination,journey,startDate:document.getElementById('startDate').value,travelers:Number(document.getElementById('travelerCount').value),budget:document.getElementById('budgetAmount').value,
             days: parseInt(document.getElementById('daysInput').value, 10) || 3,
             budgetTier: document.getElementById('budgetTierSelect').value,
             groupSize: document.getElementById('groupSizeSelect').value,
@@ -635,7 +675,7 @@
       const all=plan.itinerary.flatMap(d=>d.activities);
       const times=a=>a.time+(a.end_time?'–'+a.end_time:'');
       const price=a=>a.cost!=null?money(a.cost)+' reported':a.estimated_cost!=null?'Est. '+money(a.estimated_cost):'Price unavailable';
-      const costs=tripBudget(plan.itinerary);
+      const costs=tripBudget(plan.itinerary,plan.getting_there);
       plan.total=costs.total;
       plan.unknown_costs=costs.unknown;
       plan.budget_estimate=costs;
@@ -673,19 +713,21 @@
       el('budgetLabel').textContent=plan.total==null?'Costs unavailable':
         (partial?'Partial estimate':'Trip estimate')+' · '+money(plan.total)+' for '+people+(people===1?' traveler':' travelers')+comparison;
       const categories={Visit:'Visits',Food:'Meals',Transport:'Local travel',Stay:'Lodging'};
+      if(plan.getting_there)categories.Intercity='Intercity travel';
       el('budgetParts').replaceChildren();
       if(plan.total!=null)for(const [kind,label] of Object.entries(categories)){
         const block=document.createElement('div'),amount=document.createElement('strong');
         const available=all.some(a=>a.kind===kind&&(a.cost??a.estimated_cost)!=null)||plan.itinerary.some(d=>d.allowances?.[kind]!=null);
-        amount.textContent=available||!partial?money(costs.by_kind[kind]):'Unknown';
+        amount.textContent=kind==='Intercity'||available||!partial?money(costs.by_kind[kind]):'Unknown';
         block.append(label,amount);el('budgetParts').append(block);
       }
       el('budgetNote').textContent=[
         costs.reported?'Reported amounts count once per stop. Check group rates.':'',
         costs.unknown?costs.unknown+' unpriced items excluded.':'',
-        'Local costs only. Travel to and from the destination is excluded. Confirm rates before booking.'
+        plan.getting_there?journeyPicker.describe(plan):'Local costs only. Add a starting city to include intercity travel.'
       ].filter(Boolean).join(' ');
       const extras=Object.entries(day.allowances||{}).filter(([,v])=>v>0).map(([k,v])=>categories[k]+' '+money(v));
+      journeyPicker.summary(plan,budget);
       el('dailySpend').textContent='Day '+day.day+' · '+money(costs.daily[index])+
         (extras.length?' · Includes additional estimates for '+extras.join(', '):'');
       el('budgetBar').hidden=!budget||plan.total==null;el('budgetBar').max=budget||1;el('budgetBar').value=plan.total||0;

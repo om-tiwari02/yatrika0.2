@@ -1,0 +1,24 @@
+.journey-hint,#journeyStatus,#fareBalance,#selectedJourney{font-size:14px;line-height:1.55;letter-spacing:normal;text-transform:none}
+.journey-hint{color:var(--text-secondary);margin-top:7px}
+#journeyPicker{border:1px solid var(--line);border-radius:20px;padding:clamp(14px,2.2vw,24px);margin:0 0 26px;background:#8881}
+#journeyPicker header,.journey-links{display:flex;align-items:center;gap:10px 18px;justify-content:space-between;flex-wrap:wrap}
+#fareHeading{font:500 clamp(21px,3vw,28px)/1.2 Georgia,serif;letter-spacing:-.02em}
+#journeyPicker #journeyDirection{width:auto;min-width:160px}
+.journey-fields,#fareChoices{display:grid;gap:12px;margin:18px 0;grid-template-columns:repeat(auto-fit,minmax(min(196px,100%),1fr))}
+.journey-fields label{display:grid;align-content:end;gap:7px;font-size:14px}
+#fareChoices:empty,#fareBalance:empty{display:none}
+#fareChoices label{position:relative;display:grid;align-content:start;gap:6px;cursor:pointer;border:1px solid #8887;border-radius:15px;background:#8881;padding:16px 12px 16px 40px;transition:background .15s}
+#fareChoices label:has(input:checked){border-color:currentColor;background:#8882;box-shadow:0 0 0 1px currentColor}
+#fareChoices label:has(input:disabled){opacity:.64;cursor:not-allowed}
+#fareChoices input[type=radio]{position:absolute;left:13px;top:19px;margin:0;width:16px;height:16px;accent-color:var(--text-primary)}
+#fareChoices strong{font-weight:600;font-size:15px}
+#fareChoices span{font-size:17px;font-variant-numeric:tabular-nums}
+#fareChoices small{font-size:13px;line-height:1.35}
+.journey-links{margin-top:12px;justify-content:flex-start}
+.journey-links a,#selectedJourney a{font-size:14px;color:inherit;display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+#selectedJourney{border-top:1px solid var(--line);padding-top:12px;margin-top:10px}
+#journeyStatus,#fareBalance{font-weight:500;margin:10px 0}
+#tourBudget #budgetParts{grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr))}
+@media print{#selectedJourney a{display:none}}
+
+@media(min-width:1024px){#plannerForm .journey-grid>div:last-child{grid-column:span 2}}

@@ -56,6 +56,7 @@ const tripTools=(()=>{
     for(const [id,key] of Object.entries({destInput:'destination',travelerCount:'travelers',daysInput:'days',budgetAmount:'budget',groupSizeSelect:'groupSize',budgetTierSelect:'budgetTier',travelStyleSelect:'travelStyle',interestsInput:'interests',startDate:'startDate'})){
       $(id).value=lastRequest[key]??'';
     }
+    journeyPicker.restore(trip.plan.getting_there);
     syncDayPresets();dialog.close();
     $('plannerForm').classList.add('hidden');$('resultsArea').classList.remove('hidden');
     $('planStatus').textContent=trip.unavailable?.length?'Some source posts are unavailable. Confirm those stops before traveling.':'';

@@ -10,6 +10,9 @@
       const box=document.createElement('section');
       box.append(node('h2',item.plan.destination),node('p','Saved version · '+new Date(item.updated).toLocaleString()));
       if(item.date)box.append(node('p','Departure · '+item.date));
+      const route=item.plan.getting_there;
+      if(route)box.append(node('p',route.origin+' → '+item.plan.destination+' · '+route.name+' · '+
+        (route.direction==='return'?'Round trip':'One way')+' · ₹'+route.total.toLocaleString('en-IN')+' for the group'));
       if(item.plan.total!=null)box.append(node('p','Trip estimate · ₹'+item.plan.total.toLocaleString('en-IN')));
       for(const day of item.plan.itinerary){
         box.append(node('h3','Day '+day.day));

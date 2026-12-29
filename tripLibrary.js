@@ -21,7 +21,8 @@ function itinerary(input){
     for(const kind of kinds)if(amount(d.allowances?.[kind])!==null)allowances[kind]=amount(d.allowances[kind]);
     return {day:i+1,generation:text(d.generation,30),activities,allowances};
   });
-  return {destination:text(input.destination),travelers:input.travelers,itinerary:days,total:budget(days).total};
+  const getting_there=require('./journey').saved(input.getting_there,input.travelers);
+  return {destination:text(input.destination),travelers:input.travelers,itinerary:days,getting_there,total:budget(days,getting_there).total};
 }
 
 module.exports=function install(app,{readDB,writeDB,requireAuth,findUserByUsername,findUserById,createRateLimiter}){
@@ -87,7 +88,7 @@ module.exports=function install(app,{readDB,writeDB,requireAuth,findUserByUserna
     }
     try{trip.plan=itinerary(req.body.plan);}catch{return res.status(400).json({error:'Check your trip days, times and places.'});}
     const options=req.body.preferences||{};
-    trip.preferences={destination:trip.plan.destination,travelers:trip.plan.travelers,days:trip.plan.itinerary.length,
+    trip.preferences={journey:trip.plan.getting_there,destination:trip.plan.destination,travelers:trip.plan.travelers,days:trip.plan.itinerary.length,
       interests:text(options.interests,500),budget:String(amount(Number(options.budget))||''),
       startDate:/^\d{4}-\d\d-\d\d$/.test(options.startDate)&&Number.isFinite(Date.parse(options.startDate))?options.startDate:'',
       budgetTier:text(options.budgetTier,50),groupSize:text(options.groupSize,50),travelStyle:text(options.travelStyle,50)};

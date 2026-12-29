@@ -1,5 +1,5 @@
 // Compute from line items on both server and client, including after replacing a day.
-function tripBudget(days) {
+function tripBudget(days,journey) {
   let reported=0,estimated=0,priced=0,unknown=0;
   const byKind={Visit:0,Food:0,Stay:0,Transport:0};
   const daily=days.map(day=>{
@@ -18,6 +18,11 @@ function tripBudget(days) {
     for(const [kind,value] of Object.entries(day.allowances||{}))add(kind,value,true);
     return hasPrice?subtotal/100:null;
   });
+  if(journey&&Number.isFinite(journey.total)){
+    const cents=Math.round(journey.total*100);
+    estimated+=cents;priced++;
+    byKind.Intercity=cents;
+  }
   return {total:priced?(reported+estimated)/100:null,reported:reported/100,estimated:estimated/100,unknown,daily,
     by_kind:Object.fromEntries(Object.entries(byKind).map(([k,v])=>[k,v/100]))};
 }

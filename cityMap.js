@@ -136,6 +136,7 @@ module.exports=function installCityMap(app,{request,env,requireAuth,createRateLi
     return estimate([...votes.values()].filter(r=>r.id===point.id),external);
   }
 
+  app.locals.journey=require('./journey').install(app,{resolve,createRateLimiter});
   app.get('/api/trip-weather',createRateLimiter('trip-weather',15,minute),async(req,res)=>{
     const input=typeof req.query.city==='string'?req.query.city.trim():'';
     if(!input||input.length>100)return res.status(400).json({error:'Choose a city.'});

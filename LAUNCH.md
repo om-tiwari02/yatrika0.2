@@ -39,6 +39,12 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 - [x] Dashboard gets destination photos, a visual crowd estimate, visit windows, recent weather and news, data timestamps and historical prices only when comparable observations exist. Distinguish estimates from measurements.
 - [x] Directory gets photo galleries, reviews with moderation, hours, availability timestamps, directions and owner analytics. Require owner checks before showing a verified badge. Never seed production with fake listings.
 
+### Nomad travel estimates
+
+- [x] Collect starting city, destination, main transport, one-way or round trip, traveler count and optional group transport limit. Reserve the travel estimate before planning local activities. Include it once in the saved total and equal shares.
+- [x] Compare bus and train classes by estimated group price. Disable options whose midpoint exceeds the lower of the trip and transport budgets. Flag when the upper estimate exceeds that limit.
+- [ ] Before presenting any route as bookable, integrate an authorized operator feed for date-specific routes, availability and fares. This is optional for an estimates-only launch. Current ranges are planning assumptions based on approximate distances in India. A known fare overrides the estimate. Flights need an entered fare. The car option estimates fuel only.
+
 ### Map and crowd data
 
 Search for a city on the dashboard. Streets come from [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/), places from [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) and city coordinates from [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api). Plan production capacity and check usage terms before scaling. Verified local listings with public coordinates are added within 13 km of the city center. Edits require renewed verification.

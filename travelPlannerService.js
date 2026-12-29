@@ -182,7 +182,7 @@ async function generateTravelPlan(params,db){
     'Use specific sights. Never invent source IDs or URLs. Guide rates may be old; use them as context, not confirmed quotes. '+
     'Prices are approximate whole INR for the entire group of travelers, never per person. Include numeric inr on EVERY activity for admission, meal, transport or lodging. Use 0 only when free. Existing cost counts once and will be preserved. '+
     'Each day give extraMeals and extraLocalTravel for meals and local rides NOT included at scheduled stops, and overnight for rooms if not already scheduled. No intercity travel to the destination. No overnight stay or Stay activity on the final day. '+
-    'Budget is for the whole trip. Aim within it without forcing unrealistic prices. When regenerating return one day numbered 1 representing regenerateDay of tripDays. '+
+    'Budget covers only the stay and activities at the destination after intercity fares have been reserved. Aim within it without forcing unrealistic prices. When regenerating return one day numbered 1 representing regenerateDay of tripDays. '+
     (allowIdeas?'If needed, add plausible sightseeing ideas as {"ref":null,"title":"attraction name","time":"10:00","minutes":60,"inr":100}. If the destination is unknown return an empty itinerary.':'Use only integer refs from items.');
   const payload={destination,days,tripDays,travelers,budget:params.budget,budgetTier,groupSize,travelStyle,interests,regenerateDay,
     priceContext:web.prices||[],date:/^\d{4}-\d\d-\d\d$/.test(params.startDate)?params.startDate:new Date().toISOString().slice(0,10),
@@ -204,7 +204,7 @@ async function generateTravelPlan(params,db){
     day.guides=web.sources.slice(0,3).map(({title,url})=>({title,url}));
   }
   const all=itinerary.flatMap(d=>d.activities);
-  const budget=tripBudget(itinerary);
+  const budget=tripBudget(itinerary,params.journey);
   const total=budget.total;
   const names=[...new Set(all.map(a=>a.influencer).filter(Boolean))],pros=[...new Set(all.filter(a=>a.verified).map(a=>a.influencer))];
   const sources=[...(generated?['groq']:[]),...all.map(a=>a.source),...(web.sources.length?['web']:[])];
@@ -217,6 +217,6 @@ async function generateTravelPlan(params,db){
     sources_used:[...new Set(sources)],sources_summary:summary,
     stay_options:all.filter(a=>a.kind==='Stay').map(a=>({...a,name:a.title,price_per_night:a.cost??a.estimated_cost})),
     food:all.filter(a=>a.kind==='Food').map(a=>({...a,name:a.title})),spots:all.filter(a=>a.kind==='Visit').map(a=>({...a,name:a.title})),
-    snapshot:null,getting_there:null,local_transport:null,budget_estimate:budget,tips:[]};
+    snapshot:null,getting_there:params.journey||null,local_transport:null,budget_estimate:budget,tips:[]};
 }
 module.exports={generateTravelPlan,saveGroqKey,getGroqKeyStatus,searchPlatformPosts};

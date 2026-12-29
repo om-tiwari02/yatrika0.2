@@ -10,6 +10,8 @@
     'Plan a trip':'यात्रा बनाएँ','Alerts':'सूचनाएँ','Latest':'नया','Explore':'खोजें','Clips':'क्लिप','Saved':'सहेजे गए',
     'Plan your trip':'अपनी यात्रा बनाएँ','My Trips':'मेरी यात्राएँ','Collections':'संग्रह','Offline trips':'ऑफ़लाइन यात्राएँ',
     'Choose your trip length, interests and budget for a day-by-day route.':'हर दिन का कार्यक्रम बनाने के लिए अवधि, रुचियाँ और बजट चुनें।',
+    'Starting city':'शुरुआती शहर','Main transport':'यात्रा का साधन','Train':'ट्रेन','Bus':'बस','Own car':'अपनी कार','Flight':'उड़ान',
+    'Show map & insights':'नक्शा और जानकारी','One way':'एक तरफ़','Round trip':'आना-जाना','Compare fares':'किराये की तुलना करें',
     'Destination':'गंतव्य','Group budget in ₹ (optional)':'कुल बजट ₹ में (वैकल्पिक)','Travelers':'यात्री','Group Type':'समूह',
     'Travel Style':'यात्रा का प्रकार','Start date (optional)':'शुरू होने की तारीख (वैकल्पिक)','Specific Interests':'खास रुचियाँ',
     'Budget Tier':'बजट का स्तर','Trip Length (Days)':'यात्रा की अवधि (दिन)','Quick':'जल्दी चुनें','Generate Itinerary':'यात्रा बनाएँ',
