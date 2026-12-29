@@ -925,6 +925,7 @@ app.get('/api/media/:name',async(req,res)=>{
 });
 
 // Posts Routes with AI Alteration & Promotion Analysis
+require('./streetTiles').install(app,{request:fetch,createRateLimiter});
 const clearCrowdVotes=require('./cityMap')(app,{businesses:()=>dbCache.businesses,request:fetch,env:process.env,requireAuth,createRateLimiter});
 require('./tripLibrary')(app,{readDB,writeDB,requireAuth,findUserByUsername,findUserById,createRateLimiter});
 community.install(app, {

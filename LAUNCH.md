@@ -47,6 +47,8 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 
 ### Map and crowd data
 
+If street tiles fail to load, the dashboard switches to server-rendered [OpenFreeMap](https://openfreemap.org/) tiles. Use **Switch map** to change layers or open `dashboard.html?place=Jaipur&map=alternate` to start with the alternate layer. Keep the map attribution visible. The alternate layer requires outbound HTTPS to `tiles.openfreemap.org` from the Node server. No location permission is required for city search.
+
 Search for a city on the dashboard. Streets come from [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/), places from [Overpass](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) and city coordinates from [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api). Plan production capacity and check usage terms before scaling. Verified local listings with public coordinates are added within 13 km of the city center. Edits require renewed verification.
 
 - Keep BESTTIME_API_KEY on the server. Set BESTTIME_ENABLED=true to opt in. Rotate exposed credentials before deployment. The map can run without a key.

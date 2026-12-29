@@ -36,8 +36,16 @@ async function run(){
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     await p.route('**/*',r=>r.request().url().startsWith(f.origin+'/')?r.continue():r.fulfill({status:204,body:''}));
+    let denied=0,backup=0;
+    await p.route('https://tile.openstreetmap.org/**',r=>{denied++;return r.abort('failed');});
+    await p.route('**/api/streets/**',r=>{
+      backup++;
+      return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><path d="M0 0 L256 256" stroke="black"/></svg>'});
+    });
     await p.addInitScript(t=>localStorage.knowASpotToken=t,members[0].token);
     await p.goto(f.origin+'/dashboard.html');
+    await p.waitForSelector('#cityMap img.leaflet-tile-loaded[src*="/api/streets/"]');
+    assert(denied&&backup,'failed standard tiles must switch to alternate streets');
     await p.fill('#placeSearchInput','Manali');
     await p.waitForFunction(()=>document.getElementById('exploreName').innerText.includes('Himachal Pradesh'));
     assert.equal(lookups,1,'preview does not request places');
@@ -57,10 +65,19 @@ async function run(){
     await p.click('#searchPlaceBtn');
     await p.waitForFunction(()=>document.querySelector('#exploreName').textContent.includes('Maharashtra'));
     await p.waitForFunction(src=>[...document.querySelectorAll('#cityMap .leaflet-tile')].some(t=>t.src!==src),firstTile);
+    await p.fill('#mapFilter','Jaipur');
+    await p.press('#mapFilter','Enter');
+    await p.waitForFunction(()=>document.querySelector('#exploreName').textContent.includes('Rajasthan'));
+    await p.waitForSelector('#placeEntries button');
+    await p.fill('#mapFilter','City Museum');
+    await p.press('#mapFilter','Enter');
+    await p.waitForSelector('.leaflet-popup');
+    assert.match(await p.innerText('.leaflet-popup'),/City Museum/);
+    assert.equal((await fetch(f.origin+'/api/streets/5/90/14.svg')).status,400);
     assert.deepEqual(errors,[]);
     now+=3601000;
     assert.equal((await api(path)).places[0].crowd.reports,0);
-    console.log('PASS map controls, source blending, aggregation, report expiry, mobile layout and optional live readings');
+    console.log('PASS blocked tile recovery, map search, place selection, aggregation, report expiry and live readings');
   }finally{await browser.close(); f.server.close();}
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

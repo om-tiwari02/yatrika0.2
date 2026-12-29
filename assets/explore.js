@@ -9,7 +9,7 @@ window.cityExplorer=(()=>{
     shops:['Shops','#ba3571','M5 8h14l2 13H3ZM9 10V6a3 3 0 0 1 6 0v4']
   };
   let map,clusters,heat,controller,city,query='',layer='all',points=[],markers=new Map(),news=[],origin,near,checked=0;
-  let provider,partial,expiry,centerPin,tileErrors=0;
+  let provider,partial,expiry,centerPin,streets;
   function node(tag,text,cls){
     const el=document.createElement(tag);
     if(text!=null)el.textContent=text;
@@ -25,18 +25,15 @@ window.cityExplorer=(()=>{
   function makeMap(){
     if(map)return;
     const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-    map=L.map('cityMap',{scrollWheelZoom:false,zoomAnimation:motion,fadeAnimation:motion,markerZoomAnimation:motion,maxZoom:19,minZoom:2});
-    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-      maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
-    });
-    tiles.on('tileerror',()=>{if(++tileErrors===3)$('mapNotice').textContent='Some street tiles could not load. The place list is still available.';});
-    tiles.addTo(map);
-    map.on('focus',()=>map.scrollWheelZoom.enable()).on('blur',()=>map.scrollWheelZoom.disable());
+    map=L.map('cityMap',{scrollWheelZoom:true,dragging:true,touchZoom:true,keyboard:true,zoomAnimation:motion,fadeAnimation:motion,markerZoomAnimation:motion,maxZoom:19,minZoom:2});
+    streets=mountStreets(map);
     clusters=L.markerClusterGroup?L.markerClusterGroup({maxClusterRadius:39,disableClusteringAtZoom:17,animate:motion,
       iconCreateFunction:c=>L.divIcon({className:'map-group',iconSize:[38,38],html:'<span class="cluster-body">'+c.getChildCount()+'</span>'})}):L.layerGroup();
     map.addLayer(clusters);
     map.attributionControl.setPosition('bottomleft');
     if(window.ResizeObserver)new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('cityMap'));
+    window.addEventListener('pageshow',()=>map.invalidateSize({pan:false}));
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)map.invalidateSize({pan:false});});
   }
   function status(msg){$('mapStatus').textContent=msg;}
   function active(){
@@ -171,7 +168,26 @@ window.cityExplorer=(()=>{
     map.setView([22.6,79],innerWidth<550?4:5,{animate:false});
     status('Choose a city above or search for any destination.');
   }
-  $('mapFilter').oninput=render;
+  $('mapFilter').oninput=()=>{
+    if(!city)return;
+    render();
+    const term=$('mapFilter').value.trim();
+    if(term&&!active().length){
+      const search=button('Search for “'+term+'” on the map ↗',()=>window.loadPlaceAnalytics(term));
+      $('placeEntries').replaceChildren(search);
+    }
+  };
+  $('mapSearch').onsubmit=async e=>{
+    e.preventDefault();
+    const text=$('mapFilter').value.trim();
+    if(!text)return;
+    const matches=active();
+    const place=matches.find(p=>folded(p.name)===folded(text));
+    const local=await window.citySearch?.ready;
+    if($('mapFilter').value.trim()!==text)return;
+    if(!place&&(local?.find(text)||!matches.length))window.loadPlaceAnalytics(text);
+    else select(place||matches[0]);
+  };
   $('heatToggle').onclick=e=>{
     const b=e.currentTarget;b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
     if(map)drawHeat();
@@ -197,7 +213,7 @@ window.cityExplorer=(()=>{
       map.setView(here,14);render();notice.textContent='Sorted by straight-line distance. Recenter to clear your position.';
     },deny,{timeout:8500});
   };
-  $('refreshCity').onclick=()=>open(query,true);
+  $('refreshCity').onclick=()=>{streets?.retry();open(query,true);};
   async function open(name,refresh=false,preview=false){
     controller?.abort();clearInterval(expiry);
     panel.hidden=false;panel.classList.remove('is-loading','locating');
@@ -211,7 +227,11 @@ window.cityExplorer=(()=>{
       $('mapStatus').replaceChildren(link);
       return;
     }
-    if(!window.L){status('The map library did not load. Reload to try again.');return;}
+    if(!window.L){
+      $('tileStatus').textContent='The map library could not load.';
+      $('openStreetLink').href='https://www.openstreetmap.org/search?query='+encodeURIComponent(name||'India');
+      $('cityStage').hidden=true;status('Use the full map link or reload this page.');return;
+    }
     const task=controller=new AbortController();
     function reset(){
       points=[];city=null;origin=null;near?.remove();heat?.remove();heat=null;
@@ -231,7 +251,9 @@ window.cityExplorer=(()=>{
       if(!map.getZoom())map.setView([22.6,79],4,{animate:false});
       map.invalidateSize();
     }catch{
-      status('Could not start the map. Reload this page to retry.');
+      $('cityStage').hidden=true;
+      $('tileStatus').textContent='Could not start the map.';
+      status('Use the full map link or reload this page.');
       return;
     }
     $('exploreName').textContent=name;
@@ -248,7 +270,7 @@ window.cityExplorer=(()=>{
     }
     try{
       // Get the center independently of network-only POI and crowd requests.
-      const cities=await window.citySearch?.ready;
+      const cities=await Promise.race([window.citySearch?.ready,new Promise(done=>setTimeout(done,1200))]);
       const local=cities?.find(name);
       const center=local?{city:local}:await get(url+'&center=1');
       if(controller!==task)return;
@@ -281,7 +303,10 @@ window.cityExplorer=(()=>{
     }catch(e){
       if(controller!==task)return;
       panel.classList.remove('locating');
-      if(!city)$('cityStage').hidden=true;
+      if(!city){
+        $('placeEntries').replaceChildren(node('p','Try a city with its state or country.'));
+        map.invalidateSize({pan:false});
+      }
       status((e.name==='TypeError'?'Could not connect to the map service.':e.message)+' Use Refresh to retry.');
       if(!city&&location.port!=='3000'&&['localhost','127.0.0.1'].includes(location.hostname)){
         const link=node('a','Open dashboard on port 3000','tool');

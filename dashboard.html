@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="assets/dashboard.css">
   <link rel="stylesheet" href="assets/maps/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/maps/leaflet.markercluster/MarkerCluster.css">
-  <link rel="stylesheet" href="assets/explore.css">
+  <link rel="stylesheet" href="assets/explore.css?v=streets3">
   <link rel="stylesheet" href="assets/appearance.css">
   <script src="assets/appearance.js"></script>
 </head>
@@ -69,7 +69,8 @@
       </div>
     </header>
 
-    <section id="cityExplorer" class="panel" aria-labelledby="exploreName" hidden>
+    <section id="cityExplorer" class="panel" aria-labelledby="exploreName">
+      <noscript>Enable JavaScript to use the interactive map.</noscript>
       <div class="explore-head">
         <div><p class="eyebrow">Explore the city</p><h2 id="exploreName"></h2></div>
         <div class="explore-tools">
@@ -78,13 +79,20 @@
           <button class="tool" id="heatToggle" aria-pressed="true">Crowd heat</button>
         </div>
       </div>
+      <div class="street-status"><button class="tool" id="switchStreets" type="button" hidden>Switch map</button>
+        <p id="tileStatus" role="status">Opening map…</p>
+        <a id="openStreetLink" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open full map ↗</a>
+      </div>
       <p id="mapStatus" role="status"></p>
       <p id="mapNotice" role="status"></p>
       <div id="placeLayers" role="group" aria-label="Place categories"></div>
       <div id="cityStage">
         <div id="cityMap" data-lenis-prevent role="region" aria-label="Interactive street map"></div>
         <div id="placeRail">
-          <input type="search" id="mapFilter" class="glass-input" aria-label="Filter map places" placeholder="Find a place on this map">
+          <form id="mapSearch">
+            <input type="search" enterkeyhint="search" id="mapFilter" class="glass-input" aria-label="Search place or city" maxlength="100" placeholder="Place or another city">
+            <button type="submit" class="tool" aria-label="Search map">Go</button>
+          </form>
           <div id="placeEntries" data-lenis-prevent></div>
         </div>
       </div>
@@ -165,8 +173,9 @@
   <script src="assets/maps/leaflet.markercluster/leaflet.markercluster.js"></script>
   <script src="assets/maps/leaflet.heat/leaflet-heat.js"></script>
   <script src="assets/citySearch.js"></script>
-  <script src="assets/explore.js?v=city2"></script>
-  <script src="assets/dashboard.js?v=city2"></script>
+  <script src="assets/streets.js"></script>
+  <script src="assets/explore.js?v=streets3"></script>
+  <script src="assets/dashboard.js?v=streets3"></script>
   <script src="sosEngine.js"></script>
 </body>
 </html>

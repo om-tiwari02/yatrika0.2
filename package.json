@@ -21,6 +21,7 @@
   },
   "homepage": "https://github.com/om-tiwari02/bro-said-he-knows-a-spot-#readme",
   "dependencies": {
+    "@mapbox/vector-tile": "3.0.0",
     "cors": "^2.8.6",
     "exifr": "^7.1.3",
     "express": "^5.2.1",
@@ -29,6 +30,7 @@
     "leaflet.markercluster": "1.5.3",
     "mongodb": "^7.9.1",
     "nodemailer": "^10.6.1",
+    "pbf": "5.2.1",
     "sqlite3": "^6.0.1",
     "ws": "^8.23.4"
   },
