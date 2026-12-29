@@ -1,0 +1,104 @@
+button.display-settings,.nav-tools button.display-settings{
+  display:inline-grid;place-items:center;min-height:44px;width:44px;min-width:44px;flex-shrink:0;padding:0;
+  color:inherit;border:0;background:transparent;border-radius:50%;cursor:pointer
+}
+button.display-settings:hover{background:#8882}
+.auth-cards-column{position:relative}
+.auth-cards-column>.display-settings{position:absolute;right:0;top:-8px}
+.auth-cards-column .back-link{min-height:32px}
+#displayDialog{
+  position:fixed;inset:0;margin:auto;width:min(336px,92vw);padding:16px 20px 24px;
+  font:15px/1.35 system-ui,sans-serif;background:#161616;color:#fff;border:1px solid #8886;
+  border-radius:20px;box-shadow:0 20px 80px #0004
+}
+#displayDialog::backdrop{background:#0009}
+#displayDialog>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#displayDialog>div+div{margin-top:12px}
+#displayDialog button{color:inherit;border-radius:14px;min-height:44px;min-width:44px;border:1px solid #8888;background:none;font:inherit;cursor:pointer}
+#displayDialog div:first-child button{font-size:22px;border:none}
+#displayDialog button[aria-pressed]{flex:1}
+#displayDialog button[aria-pressed=true]{color:#101010;background:white}
+#displayDialog :focus-visible,button.display-settings:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:680px){
+  body>.glass-nav>div:first-child{position:relative;width:100%;justify-content:center}
+  body>.glass-nav .display-settings{position:absolute;right:-6px}
+  .feed-head button.display-settings{margin-inline:-8px -6px}
+  .feed-head,.feed-head nav{gap:9px}
+  .nav-tools{gap:3px}
+}
+@media(max-width:370px){
+  .feed-head .feed-brand{font-size:22px}
+  .feed-head nav{gap:6px}
+  .feed-head nav a{font-size:12px}
+  .feed-head{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .double-tap-heart.animate{animation:none!important;transform:none;opacity:1}
+}
+html[data-theme=light] #displayDialog{background:white;color:#111}
+html[data-theme=light] #displayDialog button[aria-pressed=true]{background:#111;color:white}
+html[data-theme=light] body:not(:has(.site-header)){
+  color-scheme:light;--ink:#fafafa;--paper:#151515;--bg-primary:#f7f7f7;--bg-secondary:#f3f3f3;--bg-card:white;--card-bg:white;--card-border:#ddd;
+  --text-primary:#121212;--text-secondary:#333;--text-muted:#555;--accent:#131313;--accent-hover:#333;--input-bg:#f4f4f4;
+  --gold:#121212;--forest:#fff;--accent-bg:#eee;--card-hover-border:#aaa;--line:#0003;
+  color:#121212;background-color:var(--bg-primary)
+}
+html[data-theme=light] body :focus-visible{outline:2px solid #276ab7!important;outline-offset:2px}
+html[data-theme=light] :is(.site-footer,.site-footer a,.site-footer nav a){color:#111;background-color:#fff}
+html[data-theme=light] .hero-actions a:first-child{color:white;background:#141414}
+html[data-theme=light] .hero-actions a:last-child{color:#111;background:#fff}
+html[data-theme=light] body>nav.glass-nav{background:#fffffff7;color:#111;border-color:#0002}
+html[data-theme=light] body>nav.glass-nav :is(a,span){color:#111;background:none;-webkit-text-fill-color:currentColor;border-color:#0002}
+html[data-theme=light] body>nav.glass-nav button:not(.display-settings){background:#111;color:white}
+html[data-theme=light] :is(.auth-page-wrapper .ig-auth-card,.dashboard,.ig-auth-card .ig-brand-name,.auth-form label){color:#111;--muted:#515151;--accent:#141414}
+html[data-theme=light] :is(.ig-auth-card .ig-input,.auth-form .ig-input){color:#151515;background:#f4f4f4;border-color:#ccc}
+html[data-theme=light] .ig-auth-card .ig-tab{color:#515151}
+html[data-theme=light] .ig-auth-card .ig-tab.active{color:#111;border-color:#111}
+html[data-theme=light] :is(.ig-auth-card .ig-auth-btn,.app-container .guest-login-btn){color:white;background:#111}
+html[data-theme=light] .ig-auth-btn span{color:white}
+html[data-theme=light] body.photo-page::before{background-image:linear-gradient(#0002,#0003),var(--scene)}
+html[data-theme=light] body>.glass-nav+main :is(.glass-card,.panel),
+html[data-theme=light] body.photo-page .dashboard #cityExplorer,
+html[data-theme=light] .directory-page :is(#registerModal,#menuModal) .glass-card{
+  background:#ffffffef;color:#141414;border:1px solid #0002;box-shadow:0 6px 32px #0001
+}
+html[data-theme=light] body>.glass-nav+main :is(.intro,.trip-shortcuts):not(.glass-card *){
+  color:#fff;text-shadow:0 1px 4px #000
+}
+html[data-theme=light] :is(.glass-card,.dashboard .panel,#tripDialog) :is([class*="text-white"],[class*="text-[#"],.text-sky-300,.text-sky-400,.text-amber-300,.text-blue-400,.text-emerald-300,.text-gray-400,.intro,.intro p,.intro span,a:not(.tool),label,pre){color:#242424}
+html[data-theme=light] :is(.glass-card,.panel) :is(.visit-grid>div,#uploadList a,pre,[class*="bg-black/"],[class*="bg-white/"]){background-color:#f5f5f5;border-color:#ddd}
+html[data-theme=light] :is(.glass-card,.panel,.app-container,#tripDialog,.ig-auth-card) :is(input:not([type=checkbox]),textarea,select,.glass-input,.tool,.cat-tab,.action-step,.view-menu-btn),
+html[data-theme=light] body>.glass-nav+main :is(.glass-input,.tool,.glass-input option,.tool option),
+html[data-theme=light] :is(#cityExplorer #mapFilter,#listingReviews select,#listingReviews textarea){
+  color:#181818;background:#f5f5f5;border-color:#c8c8c8;text-shadow:none
+}
+html[data-theme=light] :is(.glass-card,.panel,.app-container,.ig-auth-card,#tripDialog) :is(input,textarea)::placeholder,
+html[data-theme=light] body>.glass-nav+main .glass-input::placeholder{color:#666}
+html[data-theme=light] body>.glass-nav+main :is(.btn-primary,.tool.primary,.tool[aria-pressed=true],#searchPlaceBtn,#openRegisterModalBtn2,.cat-tab.tab-active,#libraryButton,#saveTrip),
+html[data-theme=light] :is(.app-container,.glass-card,#tripDialog) .tool.primary{background:#111;color:white;border-color:#111}
+html[data-theme=light] :is(.glass-card,.panel) :is(.btn-primary,#openRegisterModalBtn2) span{color:inherit}
+html[data-theme=light] :is(#tripDialog,#placeRail,#cityStage){color-scheme:light;color:#111;background:#fff;border-color:#ddd}
+html[data-theme=light] :is(#tripDialog p,#tripDialog label,#tripDialog small,#dayWeather,#dayMapCaption,#perPerson,#placeEntries button,#placeEntries button small,#mapStatus,.map-notes,.map-key){color:#333;border-color:#ddd}
+html[data-theme=light] #placeEntries button:is(:hover,[aria-current=true]){background:#eee}
+html[data-theme=light] .app-container :is(.feed-head a,.guest-login-banner strong,.story-label,.feed-tabs button,.post-username,.post-location-tag,.field-note-card,.post-caption,.post-likes-count,.post-action-bar button:not(.liked),.post-tags,.comment-row,.post-menu-btn,.bottom-nav-item,.feed-empty-state,.author-title-row,.feed-right-sidebar h3){color:#181818}
+html[data-theme=light] .app-container :is(.guest-login-banner,.current-user-widget,.suggestions-card,.feed-right-sidebar>.glass-panel,.field-note-card,.post-comment-preview,.mobile-bottom-nav,.stories-tray-container,.feed-empty-state,.post-verified-badge,.spot-guide-wrap,.follow-pill-btn,.post-action-bar){background:white;border-color:#ddd;color:#111}
+html[data-theme=light] .app-container :is(.guest-login-banner,.feed-right-sidebar,.post-comment-preview,.spot-guide-wrap,.story-bubble,.stories-tray-container,.post-caption-wrap) [class*="text-white"]{color:#444}
+html[data-theme=light] .app-container :is(.feed-tabs button:hover,.feed-tabs button.active,.bottom-nav-item.active:not(.bottom-nav-profile),.bottom-nav-create){background:#eee;color:#111;border-color:#111}
+html[data-theme=light] body:has(>header .wordmark) :is(a,p,summary,li,small,h1,h2){color:#222}
+html[data-theme=light] body:has(>header .wordmark) :is(article,section,details,nav a){background:#fff;color:#111;border-color:#ddd}
+
+html[data-theme=light] :is(.glass-nav+main,.app-container,.glass-card,#cityExplorer) .glass-input{color:#111!important;box-shadow:none}
+html[data-theme=light] body .glass-nav+main .glass-input::placeholder{color:#606060!important}
+html[data-theme=light] .glass-card .intro h1{color:#141414}
+html[data-theme=light] .glass-nav+main :is(.step-btn,.day-preset,.quick-dest-btn,.btn-ghost,#filterBizBtn){background:#eee;color:#111;border-color:#bbb}
+html[data-theme=light] .glass-nav+main .day-preset.is-active{background:#111;color:white}
+html[data-theme=light] .glass-nav+main :is(.day-preset,.step-btn,.quick-dest-btn,#filterBizBtn):hover{background:#ddd;color:#000}
+html[data-theme=light] .app-container :is(.glass-panel,.guest-login-banner,.field-note-card),html[data-theme=light] .ig-auth-card{box-shadow:0 4px 20px #00000009}
+html[data-theme=light] .app-container .guest-login-banner .guest-login-btn{background:#111;color:white}
+html[data-theme=light] #tripFeedback{background:white;color:#222}
+html[data-theme=light] .glass-card .business-links a{background:#f4f4f4;border-color:#ccc;color:#111}
+html[data-theme=light] .app-container .feed-head nav a:hover{text-decoration:underline;color:#000}
+html[data-theme=light] .app-container .action-icon-btn.liked{color:#c92338}
+html[data-theme=light] .dashboard .dash-notes{background:#ffffffeb;border-radius:14px;text-shadow:none;color:#222;padding:10px 14px;margin:12px auto}
+html[data-theme=light] .app-container .guest-login-banner .guest-login-btn:hover{background:#333}

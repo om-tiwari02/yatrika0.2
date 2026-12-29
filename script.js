@@ -263,8 +263,12 @@
       card.setAttribute('aria-label', original.querySelector('h3').textContent);
     });
   }
-  language.onclick = () => setLanguage(root.lang !== 'hi');
+  language.onclick = () => {
+    setLanguage(root.lang !== 'hi');
+    try{localStorage.yatrikaLanguage=root.lang;}catch{}
+  };
   setupSightSlider();
+  try{if(localStorage.yatrikaLanguage==='hi')setLanguage(true);}catch{}
   update();
   // Browser restores scroll after the initial script on back/forward navigation.
   window.addEventListener('pageshow',()=>{initialized=false;updateSightSlider();requestTick();});

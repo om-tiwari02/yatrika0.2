@@ -743,7 +743,7 @@ window.sendStoryReaction = async function (symbol) {
 // ============================================================
 async function loadPosts() {
   const feedContainer = document.getElementById('feedContainer');
-  if(feedContainer)feedContainer.innerHTML='<div class="feed-loading" role="status">Loading spots…</div>';
+  if(feedContainer)feedContainer.innerHTML='<div class="feed-loading" role="status"><div><i></i><span>Loading spots…</span></div><div></div><div><i></i><i></i></div></div>';
 
   try {
     allPosts = await api(`/posts?user_id=${currentUser.id}`) || [];
@@ -821,7 +821,7 @@ function renderFeed(query = '') {
   lastFilteredCount = filtered.length;
 
   if (filtered.length === 0) {
-    feedContainer.innerHTML = buildEmptyState();
+    feedContainer.insertAdjacentHTML('beforeend',buildEmptyState());
     bindEmptyStateActions();
     return;
   }
@@ -834,48 +834,22 @@ function renderFeed(query = '') {
 }
 
 function buildEmptyState() {
-  if (currentFilter === 'saved') {
-    return `
-      <div class="glass-panel rounded-2xl feed-empty-state">
-        <span class="text-4xl">◇</span>
-        <h3 class="font-bold text-sm text-white">No saved spots yet</h3>
-        <p class="text-xs text-white/70 max-w-sm leading-relaxed">
-          Tap the bookmark icon on any spot to keep it here for later.
-        </p>
-      </div>`;
-  }
-  if (currentFilter === 'verified') {
-    return `
-      <div class="glass-panel rounded-2xl feed-empty-state">
-        <span class="text-4xl">✓</span>
-        <h3 class="font-bold text-sm text-white">No verified spots yet</h3>
-        <p class="text-xs text-white/70 max-w-sm leading-relaxed">
-          Verified Pro Creators have not published a spot yet. Check back soon.
-        </p>
-      </div>`;
-  }
-  if (searchQuery) {
-    return `
-      <div class="glass-panel rounded-2xl feed-empty-state">
-        <span class="text-4xl">⌕</span>
-        <h3 class="font-bold text-sm text-white">No spots match "${escapeHtml(searchQuery)}"</h3>
-        <p class="text-xs text-white/70 max-w-sm leading-relaxed">
-          Try a different place, a creator name or a hashtag.
-        </p>
-      </div>`;
-  }
-  return `
-    <div class="glass-panel rounded-2xl feed-empty-state">
-      <span class="text-4xl">＋</span>
-      <h3 class="font-bold text-sm text-white">No spots yet</h3>
-      <p class="text-xs text-white/70 max-w-sm leading-relaxed">
-        Share the first secret spot with the community.
-      </p>
-      <button class="mt-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#d2a35c] text-[#070c0a] hover:bg-[#e6c78e] transition-colors" id="emptyCreateBtn">Create a spot</button>
-    </div>`;
+  const empty=searchQuery?'search':currentFilter;
+  const [path,title,hint]=({
+    saved:['M6 4h12v17l-6-4-6 4z','No saved spots yet','Tap the bookmark on a post to save it for your next trip.'],
+    verified:['M12 2l8 4v6q0 6-8 10-8-4-8-10V6z M8 12l3 3 5-6','No verified spots yet','See the latest spots while you wait for a Pro Creator to post.'],
+    search:['M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 15l5 6','No spots match “'+searchQuery+'”','Try another place, creator or hashtag.']
+  })[empty]||['M3 18l5-8 3 4 4-7 6 11zM5 5h.1','No spots yet','Share a place you love and help another traveler plan a visit.'];
+  const latest=['search','saved','verified'].includes(empty);
+  return `<div class="glass-panel rounded-2xl feed-empty-state">
+    <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>
+    <h3>${escapeHtml(title)}</h3><p>${hint}</p>
+    <button class="tool primary" id="${latest?'emptyLatestBtn':'emptyCreateBtn'}">${latest?'Browse latest':'Create a spot'}</button>
+  </div>`;
 }
 
 function bindEmptyStateActions() {
+  document.getElementById('emptyLatestBtn')?.addEventListener('click',()=>document.getElementById('navHome').click());
   const btn = document.getElementById('emptyCreateBtn');
   if (btn) {
     btn.addEventListener('click', () => {
@@ -899,6 +873,10 @@ function createPostElement(post) {
   const remainingComments = comments.slice(2);
   const isOwner = post.isOwner || post.username === currentUser.username;
   const relativeTime = getRelativeTime(post.created_at);
+  const posted=new Date(post.created_at);
+  const dateLabel=Number.isFinite(+posted)?posted.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+  const costs=[['Stay',post.hotel_price],['Food',post.food_price],['Travel',post.route_cost]]
+    .filter(([,cost])=>cost).map(([kind,cost])=>'<span>'+kind+' · '+escapeHtml(cost)+'</span>').join('');
 
   const commentsHtml = previewComments.map(c => `
     <div class="comment-row">
@@ -924,7 +902,7 @@ function createPostElement(post) {
           <div class="author-title-row">
             <span class="post-username cursor-pointer hover:underline" onclick="window.openUserProfile(${safeInlineString(post.username)})">${escapeHtml(post.username)}</span>
             ${isPro ? `<span class="post-verified-badge" title="Creator verification status">Pro Creator</span>` : ''}
-            <span class="text-[10px] text-white/40 flex-shrink-0">• ${relativeTime}</span>
+            <time class="post-age" title="${escapeHtml(dateLabel)}">${relativeTime}</time>
           </div>
           ${post.location ? `<span class="post-location-tag" data-loc="${encodeURIComponent(post.location)}">&#x2316; ${escapeHtml(cleanLocationDisplay(post.location))}</span>` : ''}
         </div>
@@ -942,7 +920,8 @@ function createPostElement(post) {
 
     <div class="post-media-container" id="media-box-${post.id}">
       <div class="post-media-stage" id="media-stage-${post.id}" data-filter="${escapeHtml(post.filter_css || 'none')}">${mediaMarkup(mediaList[0], post.filter_css || 'none')}</div>
-      <div class="double-tap-heart" id="heart-burst-${post.id}">♥</div>
+      ${mediaList.length?'<button type="button" class="expand-media" aria-label="Open full screen"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg></button>':''}
+      <div class="double-tap-heart" aria-hidden="true" id="heart-burst-${post.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12z"/></svg></div>
 
       <div class="post-ai-badge-pill" data-postid="${post.id}" title="Click to view AI trust audit">
         ${post.is_ai_altered
@@ -961,6 +940,7 @@ function createPostElement(post) {
       ` : ''}
     </div>
 
+    ${costs?'<div class="post-prices">'+costs+'</div>':''}
     <div class="post-action-bar">
       <div class="action-buttons-left">
         <button class="action-icon-btn ${post.isLiked ? 'liked' : ''}" aria-pressed="${!!post.isLiked}" id="like-btn-${post.id}" data-postid="${post.id}" title="Like">
@@ -1120,18 +1100,7 @@ function attachPostCardListeners(card, post) {
   const postId = post.id;
 
   const mediaBox = card.querySelector(`#media-box-${postId}`);
-  mediaBox.addEventListener('dblclick', () => handleDoubleTapLike(postId));
-
-  let lastTouchTime = 0;
-  mediaBox.addEventListener('touchend', (e) => {
-    const currentTime = new Date().getTime();
-    const tapLength = currentTime - lastTouchTime;
-    if (tapLength < 320 && tapLength > 0) {
-      handleDoubleTapLike(postId);
-      e.preventDefault();
-    }
-    lastTouchTime = currentTime;
-  });
+  bindPhotoViewer(card,mediaBox,post);
 
   card.querySelectorAll('.carousel-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -1216,6 +1185,8 @@ function handleDoubleTapLike(postId) {
     heart.classList.remove('animate');
     void heart.offsetWidth;
     heart.classList.add('animate');
+    clearTimeout(heart.hideTimer);
+    heart.hideTimer=setTimeout(()=>heart.classList.remove('animate'),850);
   }
   const likeBtn = document.getElementById(`like-btn-${postId}`);
   if (likeBtn && !likeBtn.classList.contains('liked')) {

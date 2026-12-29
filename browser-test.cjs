@@ -52,6 +52,11 @@ async function run(){
  assert.match(post.media,/^\/api\/media\//);assert.equal((await fetch(f.origin+post.media)).status,200);
  console.log('PASS model-off publish + GridFS retrieval');
  await p.waitForSelector('#post-'+post.id);
+ await p.click('#post-'+post.id+' .expand-media');
+ await p.click('.spot-viewer [aria-label="Zoom photo"]');
+ await p.waitForSelector('.viewer-stage.zoomed img');
+ await p.keyboard.press('Escape');
+ await p.waitForSelector('.spot-viewer',{state:'detached'});
  await p.locator('#post-'+post.id+' .post-media-img').dblclick();
  await p.waitForSelector('#like-btn-'+post.id+'.liked svg');
  await p.click('#save-btn-'+post.id);await p.waitForSelector('#save-btn-'+post.id+'.saved svg');
