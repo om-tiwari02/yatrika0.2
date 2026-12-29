@@ -167,6 +167,8 @@ const tripTools=(()=>{
     $('destInput').value=city.slice(0,200);
     $('interestsInput').value=stop.slice(0,500);
     $('destInput').dispatchEvent(new Event('input'));
+    $('destInput').focus({preventScroll:true});
+    $('destInput').scrollIntoView({block:'center',behavior:'instant'});
   }
   function editStop(plan,index,i){
     const stops=plan.itinerary[index].activities,a=stops[i];

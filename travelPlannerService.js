@@ -159,18 +159,26 @@ async function generateTravelPlan(params,db){
   const travelers=params.travelers??({solo:1,couple:2,friends:4,family:4}[groupSize]||1);
   const tripDays=regenerateDay?(params.tripDays||regenerateDay):days;
   const web=await research.search(destination,fetch);
-  const local=choices(searchPlatformPosts(destination,db)).slice(0,36);
+  // Both map selections and collections arrive in the editable interests field.
+  // Rank only candidates already visible to this traveler for this destination.
+  const requested=new Set(String(interests||'').split(',').map(s=>research.normalize(s)).filter(Boolean));
+  const priority=title=>Number(requested.has(research.normalize(title||'')));
+  const preference=post=>Math.max(...[post.must_visit_name,post.hotel_name,post.food_place,post.location].map(priority));
+  const posts=[...searchPlatformPosts(destination,db)];
+  if(requested.size)posts.sort((a,b)=>preference(b)-preference(a));
+  const local=choices(posts).sort((a,b)=>priority(b.title)-priority(a.title)).slice(0,36);
   // Avoid repeating a community stop as a separate web activity.
   const titles=new Set(local.map(a=>research.normalize(a.title)));
   const online=web.items.filter(a=>!titles.has(research.normalize(a.title))).map(a=>({
     ...a,source:'web',nearest_location:destination,cost:null
   }));
+  online.sort((a,b)=>priority(b.title)-priority(a.title));
   const items=[...local,...online];
   items.forEach((a,i)=>a.ref=i);
   const allowIdeas=items.length<days*2;
   const system='Plan an efficient trip. Return JSON {"itinerary":[{"day":1,"activities":[{"ref":0,"time":"09:00","minutes":75,"inr":350}],"extraMeals":600,"extraLocalTravel":300,"overnight":2200}]}. '+
     'Return exactly days consecutive days numbered from 1. Use 1 to 8 different valid IDs daily. Aim for 3 to 5 stops with realistic starts HH:MM, durations in minutes and travel gaps. '+
-    'Include at least one community AND one web stop in the trip when both exist. Group nearby sights, avoid repeats, respect interests, pace and budget tier. '+
+    'Include at least one community AND one web stop in the trip when both exist. Prefer exact matches for places the traveler selected in interests, when feasible. Group nearby sights, avoid repeats, respect interests, pace and budget tier. '+
     'Use specific sights. Never invent source IDs or URLs. Guide rates may be old; use them as context, not confirmed quotes. '+
     'Prices are approximate whole INR for the entire group of travelers, never per person. Include numeric inr on EVERY activity for admission, meal, transport or lodging. Use 0 only when free. Existing cost counts once and will be preserved. '+
     'Each day give extraMeals and extraLocalTravel for meals and local rides NOT included at scheduled stops, and overnight for rooms if not already scheduled. No intercity travel to the destination. No overnight stay or Stay activity on the final day. '+
