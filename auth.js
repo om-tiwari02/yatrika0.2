@@ -52,23 +52,22 @@ function initAuthTabs() {
   const goToSignInBtn = document.getElementById('goToSignInBtn');
   const goToSignUpBtn = document.getElementById('goToSignUpBtn');
 
-  function switchToSignUp() {
-    if (tabSignUp) tabSignUp.classList.add('active');
-    if (tabSignIn) tabSignIn.classList.remove('active');
-    if (signUpForm) signUpForm.classList.add('active');
-    if (signInForm) signInForm.classList.remove('active');
+  const subtitle = document.querySelector('.ig-brand-subtitle');
+  const signupText = subtitle.textContent;
+  function showAuthForm(login) {
+    tabSignUp.classList.toggle('active', !login);
+    tabSignIn.classList.toggle('active', login);
+    tabSignUp.setAttribute('aria-pressed', String(!login));
+    tabSignIn.setAttribute('aria-pressed', String(login));
+    signUpForm.classList.toggle('active', !login);
+    signInForm.classList.toggle('active', login);
+    subtitle.textContent = login ? 'Log in to see your saved spots and messages.' : signupText;
+    document.title = (login ? 'Log In' : 'Sign Up') + ' | YATRIKA';
     const card = document.querySelector('.ig-auth-card');
     if (card) card.scrollTop = 0;
   }
-
-  function switchToSignIn() {
-    if (tabSignIn) tabSignIn.classList.add('active');
-    if (tabSignUp) tabSignUp.classList.remove('active');
-    if (signInForm) signInForm.classList.add('active');
-    if (signUpForm) signUpForm.classList.remove('active');
-    const card = document.querySelector('.ig-auth-card');
-    if (card) card.scrollTop = 0;
-  }
+  function switchToSignUp() { showAuthForm(false); }
+  function switchToSignIn() { showAuthForm(true); }
 
   if (tabSignUp) tabSignUp.addEventListener('click', switchToSignUp);
   if (tabSignIn) tabSignIn.addEventListener('click', switchToSignIn);
