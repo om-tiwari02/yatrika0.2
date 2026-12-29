@@ -12,6 +12,7 @@ const { gunzipSync } = require('node:zlib');
 async function fixture(options={}) {
   const env = { SESSION_SECRET: randomUUID(), MONGODB_URI: 'memory', GMAIL_USER: 'test@example.invalid',
     GMAIL_APP_PASSWORD: randomUUID(), GROQ_API_KEY: randomUUID() };
+  if(options.production)env.NODE_ENV='production';
   if(options.creatorMock)Object.assign(env,{AADHAAR_GATEWAY_URL:'https://creator.invalid',AADHAAR_GATEWAY_TOKEN:randomUUID()});
   if(options.testWorker)env.MODEL_SERVICE_URL=options.testWorker;
   if(options.smsMock)Object.assign(env,{TWILIO_ACCOUNT_SID:'mock',TWILIO_AUTH_TOKEN:'mock',

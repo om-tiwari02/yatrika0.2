@@ -69,6 +69,17 @@ window.openCreatorVerification = async function (onVerified) {
   }
 
   // This preview has no provider challenge and never calls the verification API.
+  async function showPreviewOrUnavailable() {
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    if (local) {
+      const response = await fetch(window.yatrikaApi + '/capabilities', {signal:controller.signal});
+      if (response.ok && (await response.json()).creatorPreview === true && dialog.open) return showDemo();
+    }
+    dialog.querySelector('h2').textContent = token ? 'Verification unavailable' : 'Log in to continue';
+    status.textContent = token ? 'Creator verification is currently unavailable. Your account is unchanged.' :
+      'You need a YATRIKA account to verify your creator profile.';
+  }
+
   function showDemo() {
     const title = dialog.querySelector('h2');
     title.textContent = 'Try a demo OTP';
@@ -173,13 +184,13 @@ window.openCreatorVerification = async function (onVerified) {
   };
 
   try {
-    if (!token) return showDemo();
+    if (!token) return await showPreviewOrUnavailable();
     if (!window.isSecureContext || location.protocol === 'file:') throw Error('Verification requires a secure connection.');
     const info = await request('');
     if (!dialog.open) return;
     if (info.verified) finish();
     else if (info.enabled) step();
-    else showDemo();
+    else await showPreviewOrUnavailable();
   } catch (err) {
     status.textContent = err instanceof TypeError ? 'Could not connect to verification. Please try again.' : err.message;
   }

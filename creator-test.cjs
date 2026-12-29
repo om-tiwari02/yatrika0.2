@@ -7,6 +7,10 @@ const number = '2'.repeat(11)+'7';
 const start = {aadhaar_no:number,consent:true};
 
 async function run(){
+  const hosted = await fixture({production:true});
+  try {
+    assert.equal((await hosted.api('capabilities')).creatorPreview, false);
+  } finally { hosted.server.close(); }
   const off = await fixture();
   try {
     const member = await off.signup('unverified');

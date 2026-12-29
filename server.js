@@ -510,7 +510,11 @@ function startModels(){
 }
 const voiceEnabled=(process.env.ENABLE_WHISPER==='true'||(useLocal&&!process.env.ENABLE_WHISPER))&&!!process.env.GROQ_API_KEY;
 const sosMessaging = require('./sosMessaging')(process.env,fetch);
-app.get('/api/capabilities',(req,res)=>res.json({models:inference.enabled,voice:voiceEnabled,sms:sosMessaging.sms}));
+app.get('/api/capabilities',(req,res)=>res.set('Cache-Control','no-store').json({
+  models:inference.enabled, voice:voiceEnabled, sms:sosMessaging.sms,
+  creatorPreview: process.env.NODE_ENV !== 'production' && process.env.RENDER !== 'true' &&
+    ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+}));
 app.post('/api/sos/contacts', requireAuth,
   createRateLimiter('contact-ip',24,3600000),
   createRateLimiter('contact-account',12,3600000,r=>r.authUser.id),
