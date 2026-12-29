@@ -1,4 +1,4 @@
-// feed.js • Field Notes social discovery module for "bro said he knows a spot"
+// feed.js • Field Notes social discovery module for "YATRIKA"
 // ------------------------------------------------------------------
 // Every value rendered here comes from the platform API. There is no
 // fabricated feed content: no seeded destinations, no hardcoded trending
@@ -2762,7 +2762,7 @@ function initShareModal() {
     waBtn.onclick = () => {
       const post = allPosts.find(p => String(p.id) === String(activeSharePostId));
       const text = encodeURIComponent(
-        `Check out this spot: ${post?.location || 'Secret Spot'} on "bro said he knows a spot"! ${buildShareUrl(activeSharePostId)}`
+        `Check out this spot: ${post?.location || 'Secret Spot'} on "YATRIKA"! ${buildShareUrl(activeSharePostId)}`
       );
       window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
       modal.classList.add('hidden');
@@ -2780,7 +2780,7 @@ function initShareModal() {
         try {
           await navigator.share({
             title: post?.location || 'Secret Spot',
-            text: post?.description || 'Secret spot recommendation on bro said he knows a spot',
+            text: post?.description || 'Secret spot recommendation on YATRIKA',
             url
           });
         } catch (e) { /* the user dismissed the share sheet */ }

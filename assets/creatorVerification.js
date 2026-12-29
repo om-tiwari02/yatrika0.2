@@ -13,7 +13,7 @@ window.openCreatorVerification = async function (onVerified) {
       <label for="aadhaarInput">Aadhaar number</label>
       <input id="aadhaarInput" type="password" autocomplete="off" inputmode="numeric"
         maxlength="12" placeholder="12 digits" aria-describedby="aadhaarError" required disabled>
-      <p class="pro-consent">By selecting Send OTP, you consent to sharing your Aadhaar with the verification provider for this badge. Yatrika keeps a hash to prevent duplicate profiles. Verification is optional.</p>
+      <p class="pro-consent">By selecting Send OTP, you consent to sharing your Aadhaar with the verification provider for this badge. YATRIKA keeps a hash to prevent duplicate profiles. Verification is optional.</p>
       <p id="aadhaarError" role="alert"></p>
       <button class="pro-submit" type="submit" disabled>Send OTP</button>
       <button class="pro-restart" type="button" hidden>Use a different number or request a new OTP</button>

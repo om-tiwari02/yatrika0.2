@@ -652,7 +652,7 @@ class SOSEngine {
       return;
     }
     const coords=this.currentLocation;
-    const message=['Yatrika SOS. I need help. Please contact me.',
+    const message=['YATRIKA SOS. I need help. Please contact me.',
       coords?'My location: https://www.google.com/maps?q='+coords.lat+','+coords.lng:'Location unavailable.',
       this.transcript?'Speech transcript: '+this.transcript:''].filter(Boolean).join('\n');
     const encoded=encodeURIComponent(message);

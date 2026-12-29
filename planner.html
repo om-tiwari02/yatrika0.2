@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nomad - Yatika</title>
+  <title>Nomad - YATRIKA</title>
   <script src="apiClient.js"></script>
   <link rel="stylesheet" href="assets/utilities.css">
   <link rel="stylesheet" href="assets/lenis.css">
@@ -278,7 +278,7 @@
   <!-- Navigation -->
   <nav class="sticky top-0 z-50 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 glass-nav">
     <div class="flex items-center gap-3 min-w-0">
-      <a href="index.html" class="font-ogg text-lg sm:text-xl tracking-tight heading-gradient hover:opacity-90 transition-opacity whitespace-nowrap">Yatika</a>
+      <a href="index.html" class="font-ogg text-lg sm:text-xl tracking-tight heading-gradient hover:opacity-90 transition-opacity whitespace-nowrap">YATRIKA</a>
       <span class="hidden md:inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-400/10 text-sky-300 border border-sky-400/30 whitespace-nowrap">AI Itinerary v2</span>
     </div>
     <div class="flex items-center justify-end gap-3 sm:gap-5">
@@ -609,7 +609,7 @@
         document.getElementById('resultsArea').scrollIntoView();
       } catch (err) {
         const errorBox=document.getElementById('plannerError');
-        errorBox.textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.name==='TypeError'?'Cannot reach Nomad. Open this page from your running Yatika server.':err.message;
+        errorBox.textContent=err.name==='TimeoutError'?'Request timed out. Please retry.':err.name==='TypeError'?'Cannot reach Nomad. Open this page from your running YATRIKA server.':err.message;
         document.getElementById('loadingState').classList.add('hidden');
         document.getElementById('plannerForm').classList.remove('hidden');
         errorBox.scrollIntoView({block:'center'});

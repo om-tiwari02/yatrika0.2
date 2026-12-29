@@ -620,7 +620,7 @@ async function sendSignupOtp(email, code) {
     body: JSON.stringify({
       from,
       to: [email],
-      subject: 'Your Know a Spot verification code',
+      subject: 'Your YATRIKA verification code',
       text,
       html
     })

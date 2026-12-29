@@ -232,20 +232,23 @@
   document.addEventListener('click', e => { if (!toggle.contains(e.target)) showMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') showMenu(false); });
   const language = document.querySelector('.language-switcher');
-  const labels = document.querySelectorAll('.site-nav a,.menu-toggle,.sight-kicker,.sight-card h3,.sight-card p,.hero-title,.intro-copy p,.hero-tags span,.scroll-cue span,.story-panel h2,.story-panel p,.facts dd,.note-button span:last-child');
+  const labels = document.querySelectorAll('.menu-toggle,.sight-kicker,.sight-card h3,.sight-card p,.intro-copy p,.hero-tags span,.scroll-cue span,.story-panel h2,.story-panel p,.facts dd');
   const english = Array.from(labels, el => el.innerHTML);
-  const hindi = ['फ़ीड','साइन अप','लॉग इन','एआई प्लानर','डैशबोर्ड','व्यापार','मेन्यू',
+  const navTranslations = {'Feed':'फ़ीड','Sign Up':'साइन अप','Log In':'लॉग इन','Dashboard':'डैशबोर्ड','Business Portal':'व्यापार','Explore the feed':'फ़ीड देखें','Open business tools':'व्यापार पोर्टल खोलें'};
+  const navLabels = Array.from(document.querySelectorAll('.site-nav a,.note-button span:last-child'), el => [el, el.textContent.trim()]);
+  const hindi = ['मेन्यू',
     'बनाएँ','जगह साझा करें','अपनी यात्रा की तस्वीर और जगह की जानकारी साझा करें।',
     'ठहरें','होटल और होमस्टे','अपने ठहरने की जगह, अनुभव और संपर्क की जानकारी दें।',
     'सफ़र','यातायात','सवारी, किराया और संपर्क की जानकारी साझा करें।',
     'योजना','रास्ता','अपनी यात्रा का रास्ता और खर्च बताएं।',
     'खाना','स्थानीय व्यंजन','रेस्तरां, खाने और दाम की जानकारी साझा करें।',
-    'यार, एक जगह पता है','हर यात्रा में कोई दोस्त पहले वहाँ जा चुका होता है। अपनी जगह, ठहरने और रास्ते की जानकारी बाँटें।',
+    'हर यात्रा में कोई दोस्त पहले वहाँ जा चुका होता है। अपनी जगह, ठहरने और रास्ते की जानकारी बाँटें।',
     'यात्री','स्थानीय सुझाव','यात्रा की योजना','नीचे जाएँ','अपनी यात्रा की शुरुआत फ़ीड से करें।',
-    'तस्वीरें, होटल, सवारी, रास्ते और खाना सीधे यात्रियों से जानें।','फ़ीड देखें',
-    'स्थानीय व्यवसायों के लिए भी।','यात्रियों की पोस्ट से रुझान जानें और अपने होटल, रेस्तरां या सवारी की सेवा जोड़ें।','व्यापार पोर्टल खोलें'];
+    'तस्वीरें, होटल, सवारी, रास्ते और खाना सीधे यात्रियों से जानें।',
+    'स्थानीय व्यवसायों के लिए भी।','यात्रियों की पोस्ट से रुझान जानें और अपने होटल, रेस्तरां या सवारी की सेवा जोड़ें।'];
   function setLanguage(hi) {
     root.lang = hi ? 'hi' : 'en';
+    navLabels.forEach(([el, label]) => { el.textContent = hi ? navTranslations[label] || label : label; });
     labels.forEach((el,i) => { el.innerHTML = hi ? hindi[i] : english[i]; });
     language.textContent = hi ? 'EN' : 'हिंदी';
     language.setAttribute('aria-label', hi ? 'Switch to English' : 'Switch to Hindi');
