@@ -4,8 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>YATRIKA</title>
-  <meta name="description" content="A cinematic three-screen scroll story for a community travel-discovery app." />
-  <link rel="icon" href="data:," />
+  <link rel="icon" type="image/svg+xml" href="assets/yatrika.svg">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="Discover real travel stories, local businesses and places to visit. Plan your next trip with Nomad.">
+  <meta property="og:site_name" content="YATRIKA">
+  <meta property="og:title" content="YATRIKA">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Discover real travel stories, local businesses and places to visit. Plan your next trip with Nomad.">
+  <meta property="og:image" content="/assets/dashboard-bridge.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <script src="apiClient.js"></script>
   <link rel="stylesheet" href="assets/utilities.css">
   <link rel="stylesheet" href="assets/lenis.css">
@@ -104,11 +111,10 @@
 
         <section class="intro-copy" aria-label="App overview">
           <p>Every real trip has a friend who already went. Post the spot, the stay, the ride, and the route — so the next traveler doesn't have to guess.</p>
-          <div class="hero-tags" aria-label="App highlights">
-            <span>Real travelers</span>
-            <span>Local tips</span>
-            <span>Trip planning</span>
-          </div>
+          <nav class="hero-actions" aria-label="Start exploring">
+            <a href="feed.html">Explore YATRIKA</a>
+            <a href="planner.html">Plan a Trip</a>
+          </nav>
         </section>
 
         <a href="#bridge" class="scroll-cue"><span>Scroll to explore</span> ↓</a>
@@ -129,6 +135,14 @@
       </div>
     </section>
   </main>
+  <footer class="site-footer">
+    <a class="site-logo" href="#cinema">YATRIKA</a>
+    <nav aria-label="Resources">
+      <a href="community.html#privacy">Privacy</a>
+      <a href="community.html#guidelines">Community guidelines</a>
+      <a href="community.html#support">Help &amp; appeals</a>
+    </nav>
+  </footer>
   <script src="sosEngine.js"></script>
 </body>
 </html>

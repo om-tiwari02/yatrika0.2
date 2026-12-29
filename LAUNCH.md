@@ -17,7 +17,8 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 
 ## 2 · Interface and private beta
 
-- [ ] Add a favicon, share metadata, direct Explore YATRIKA and Plan a Trip actions, support footer and branded error pages. Check the scroll story, menus, language switch and reduced motion.
+- [x] Add a favicon, share metadata, direct Explore YATRIKA and Plan a Trip actions, support footer and branded error pages. Check the scroll story, menus and language switch.
+- [ ] Verify final public sharing previews and check reduced motion across all modules.
 - [ ] Improve feed loading placeholders, empty states, card metadata, icons, double-tap feedback, swipe and zoom viewer. Respect reduced motion and keyboard access.
 - [ ] Make light mode optional across modules. Test focus, contrast, text scaling, touch targets, slow networks, image sizes and video loading.
 - [ ] Run beta checks. Invite testers only after the owner confirms the environment, public contact, moderation owner and test accounts.

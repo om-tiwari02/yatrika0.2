@@ -88,7 +88,7 @@
     setVar("--sights-enter-x", (1 - cards) * motion * 36 + "vw");
     setVar("--sights-visibility", cards > 0 ? "visible" : "hidden");
     setVar("--sights-controls-opacity", cards);
-    for (const [element, visible] of [[sightsControls, cards], [track, cards], [businessPanel, bazaar], [feedPanel, feed], [cue, intro]]) {
+    for (const [element, visible] of [[sightsControls, cards], [track, cards], [businessPanel, bazaar], [feedPanel, feed], [cue, intro], [introCopy, intro]]) {
       if (element.inert !== (visible < .5)) element.inert = visible < .5;
     }
     sightsControls.classList.toggle("is-ready", cards > .5);
@@ -219,6 +219,7 @@
   if (prevBtn) prevBtn.addEventListener("click", () => moveSightSlider(-1));
   if (nextBtn) nextBtn.addEventListener("click", () => moveSightSlider(1));
 
+  const introCopy = document.querySelector('.intro-copy');
   const cue = document.querySelector('.scroll-cue');
   const businessPanel = document.querySelector('.story-panel-bazaar');
   const feedPanel = document.querySelector('.story-panel-bridge');
@@ -232,10 +233,10 @@
   document.addEventListener('click', e => { if (!toggle.contains(e.target)) showMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') showMenu(false); });
   const language = document.querySelector('.language-switcher');
-  const labels = document.querySelectorAll('.menu-toggle,.sight-kicker,.sight-card h3,.sight-card p,.intro-copy p,.hero-tags span,.scroll-cue span,.story-panel h2,.story-panel p,.facts dd');
+  const labels = document.querySelectorAll('.menu-toggle,.sight-kicker,.sight-card h3,.sight-card p,.intro-copy p,.scroll-cue span,.story-panel h2,.story-panel p,.facts dd');
   const english = Array.from(labels, el => el.innerHTML);
-  const navTranslations = {'Feed':'फ़ीड','Sign Up':'साइन अप','Log In':'लॉग इन','Dashboard':'डैशबोर्ड','Business Portal':'व्यापार','Explore the feed':'फ़ीड देखें','Open business tools':'व्यापार पोर्टल खोलें'};
-  const navLabels = Array.from(document.querySelectorAll('.site-nav a,.note-button span:last-child'), el => [el, el.textContent.trim()]);
+  const navTranslations = {'Feed':'फ़ीड','Sign Up':'साइन अप','Log In':'लॉग इन','Dashboard':'डैशबोर्ड','Business Portal':'व्यापार','Explore the feed':'फ़ीड देखें','Explore YATRIKA':'YATRIKA देखें','Plan a Trip':'यात्रा की योजना','Privacy':'गोपनीयता','Community guidelines':'सामुदायिक दिशानिर्देश','Help & appeals':'मदद और अपील','Open business tools':'व्यापार पोर्टल खोलें'};
+  const navLabels = Array.from(document.querySelectorAll('.site-nav a,.note-button span:last-child,.hero-actions a,.site-footer nav a'), el => [el, el.textContent.trim()]);
   const hindi = ['मेन्यू',
     'बनाएँ','जगह साझा करें','अपनी यात्रा की तस्वीर और जगह की जानकारी साझा करें।',
     'ठहरें','होटल और होमस्टे','अपने ठहरने की जगह, अनुभव और संपर्क की जानकारी दें।',
@@ -243,7 +244,7 @@
     'योजना','रास्ता','अपनी यात्रा का रास्ता और खर्च बताएं।',
     'खाना','स्थानीय व्यंजन','रेस्तरां, खाने और दाम की जानकारी साझा करें।',
     'हर यात्रा में कोई दोस्त पहले वहाँ जा चुका होता है। अपनी जगह, ठहरने और रास्ते की जानकारी बाँटें।',
-    'यात्री','स्थानीय सुझाव','यात्रा की योजना','नीचे जाएँ','अपनी यात्रा की शुरुआत फ़ीड से करें।',
+    'नीचे जाएँ','अपनी यात्रा की शुरुआत फ़ीड से करें।',
     'तस्वीरें, होटल, सवारी, रास्ते और खाना सीधे यात्रियों से जानें।',
     'स्थानीय व्यवसायों के लिए भी।','यात्रियों की पोस्ट से रुझान जानें और अपने होटल, रेस्तरां या सवारी की सेवा जोड़ें।'];
   function setLanguage(hi) {

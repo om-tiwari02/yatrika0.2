@@ -48,7 +48,19 @@ app.use(express.urlencoded({ limit: '25mb', extended: true }));
 for (const folder of ['assets','fonts']) app.use('/' + folder, express.static(path.join(__dirname, folder)));
 const pages = ['index','auth','feed','dashboard','planner','businesses','community'].map(p => '/' + p + '.html');
 app.get('/exifr.js', (req,res)=>res.sendFile(path.join(__dirname,'node_modules/exifr/dist/lite.umd.js')));
-app.get(['/', ...pages, '/entities.js', '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
+const siteAddress = process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL;
+const siteOrigin = siteAddress && URL.canParse(siteAddress) && new URL(siteAddress).protocol==='https:' ? new URL(siteAddress).origin : null;
+app.get(['/', ...pages], async (req,res)=>{
+  const file = req.path==='/' ? 'index.html' : req.path.slice(1).toLowerCase().replace(/\/$/,'');
+  const source = path.join(__dirname,file);
+  if (!siteOrigin) return res.sendFile(source);
+  const html = await require('node:fs/promises').readFile(source,'utf8');
+  const url = siteOrigin + (file==='index.html' ? '/' : '/'+file);
+  res.type('html').send(html
+    .replace('content="/assets/dashboard-bridge.jpg"', 'content="'+siteOrigin+'/assets/dashboard-bridge.jpg"')
+    .replace('</head>', '<link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'"></head>'));
+});
+app.get(['/entities.js', '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
   res.sendFile(path.join(__dirname, req.path === '/' ? 'index.html' : req.path.slice(1)));
 });
 
@@ -259,7 +271,7 @@ app.all('/.well-known/appspecific/com.chrome.devtools.json', (req, res) => {
 });
 
 app.get('/favicon.ico', (req, res) => {
-  res.status(204).end();
+  res.sendFile(path.join(__dirname,'assets','yatrika.svg'));
 });
 
 app.get('/api/public-info',(req,res)=>{
@@ -2117,10 +2129,13 @@ app.get('/api/destinations', (req, res) => {
 });
 
 app.use('/api', (req,res) => res.status(404).json({error: 'Route not found.'}));
-app.use((req,res) => res.status(404).send('<h1>Page not found</h1><a href="/">Return home</a>'));
+app.use((req,res) => res.status(404).sendFile(path.join(__dirname,'assets','error.html')));
 app.use((err,req,res,next) => {
   if (res.headersSent) return next(err);
   const status = err.status === 413 ? 413 : err.status === 400 ? 400 : 500;
+  if (!req.path.startsWith('/api/') && req.accepts('html')) {
+    return res.status(status).sendFile(path.join(__dirname,'assets','error.html'));
+  }
   res.status(status).json({error: status === 413 ? 'Upload too large.' : status === 400 ? 'Invalid request.' : 'Request failed. Please try again.'});
 });
 
