@@ -53,6 +53,37 @@ async function run(){
     assert.deepEqual(resolved.history.map(h=>h.status),['hidden','restored']);
     assert(!JSON.stringify(resolved).includes(b.email));
     console.log('PASS moderator permissions, report deduplication, hide, restore and audit history');
+
+    const password = require('node:crypto').randomUUID();
+    const email = 'departing@example.invalid';
+    const confirmUsername = 'departing';
+    await api('auth/signup',{name:'Traveler',username:confirmUsername,email,password});
+    const account = await api('auth/signup/verify',{email,code:f.mail.get(email)});
+    const photo = x=>'data:image/jpeg;base64,'+Buffer.from([255,216,255,x]).toString('base64');
+    const unique = await api('posts',{location:'Delhi',media:photo(1)},account.token);
+    const shared = await api('posts',{location:'Goa',media:photo(2)},account.token);
+    await api('stories',{spot:'Delhi',media:photo(2)},b.token);
+    const oldURL=f.origin+(await api('posts/'+unique.id)).media;
+    const retained=f.origin+(await api('posts/'+shared.id)).media;
+    assert.equal((await fetch(oldURL)).status,200);
+    await api('messages',{to_username:'owner',text:'Test'},account.token);
+    await api('users/follow',{following_username:'owner'},account.token);
+    await api(path+'/like',{},account.token);
+    await api(path+'/comment',{text:'Hello'},account.token);
+    const close = (pass,status)=>api('users/account',{confirmUsername,password:pass},account.token,status,'DELETE');
+    await close(password+'wrong',403);
+    f.failNext();
+    await close(password,503);
+    assert.equal((await fetch(oldURL)).status,200);
+    await close(password,200);
+    await f.reconnect();
+    assert.equal((await fetch(oldURL)).status,404);
+    assert.equal((await fetch(retained)).status,200);
+    assert(!JSON.stringify(f.db()).includes(confirmUsername));
+    await api('posts/saved',undefined,account.token,401);
+    await api('auth/login',{username:email,password},null,401);
+    await api(path);
+    console.log('PASS deletion reauthentication, storage rollback, shared media and session invalidation');
   }finally{f.server.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

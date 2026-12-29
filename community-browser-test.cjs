@@ -14,14 +14,35 @@ async function run(){
       p.on('pageerror',err=>errors.push(err.message));
       await p.route('**/*',r=>r.request().url().startsWith(f.origin+'/')?r.continue():r.abort());
       await p.addInitScript(u=>{
+        if (location.pathname!=='/feed.html') return;
         sessionStorage.currentUser=JSON.stringify({id:u.id,username:u.username});
         localStorage.knowASpotToken=u.token;
       },user);
       await p.goto(f.origin+'/feed.html');
       return p;
     }
+    const password=require('node:crypto').randomUUID();
+    const email='sample@example.invalid';
+    await f.api('auth/signup',{email,password,username:'sample',name:'Sample'});
+    const sample=await f.api('auth/signup/verify',{email,code:f.mail.get(email)});
+    const d=await visit(sample);
+    await d.click('#mobNavProfile');
+    await d.click('#profilePrivacy');
+    await button(d,'Delete account').click();
+    await d.fill('#confirmAccount','sample');
+    await d.fill('#confirmPassword','wrong password');
+    await button(d,'Permanently delete account').click();
+    await d.getByText('Check your username and current password.').waitFor();
+    await d.fill('#confirmPassword',password);
+    await button(d,'Permanently delete account').click();
+    await d.waitForURL('**/index.html');
+    assert(await d.evaluate(()=>!localStorage.getItem('knowASpotToken')));
+    await d.goto(f.origin+'/community.html#account');
+    await d.waitForSelector('#account h2');
+    await d.close();
+    console.log('PASS mobile account deletion, credential checks, logout and privacy page');
     const p=await visit(member);
-    const button=(page,name)=>page.locator('#communityDialog').getByRole('button',{name,exact:true});
+    function button(page,name) { return page.locator("#communityDialog").getByRole("button",{name,exact:true}); }
     await p.click('.post-menu-btn');
     await p.click('#sheetReportBtn');
     await p.fill('#communityDialog textarea','Needs review');

@@ -1,0 +1,20 @@
+@font-face { font-family: Ogg; src: url('../fonts/OggText-Medium.woff2') format('woff2'); font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #080808; color: #fff; font: 16px/1.65 system-ui, sans-serif; }
+header, main { width: min(740px,90vw); margin: auto; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid #333; }
+a { color: white; text-underline-offset: 4px; overflow-wrap: anywhere; }
+a:hover { color: #ccc; }
+header a, nav a { text-decoration: none; }
+main { padding: clamp(36px,6vw,76px) 0 98px; }
+.wordmark, h1, h2 { font: 500 24px/1.12 Ogg, Georgia, serif; letter-spacing: -.03em; }
+h1 { font-size: clamp(42px,7vw,74px); margin: 12px 0 18px; }
+h2 { font-size: clamp(30px,4vw,42px); margin: 0 0 25px; }
+h3 { font-size: 18px; margin: 26px 0 0; }
+p, li { margin: 10px 0; color: #ccc; }
+.section { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .16em; }
+nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+nav a { border-radius: 50px; border: 1px solid #555; padding: 11px 17px; font-size: 14px; }
+nav a:hover, nav a:focus-visible, nav a:first-child { color: #000; background: #fff; }
+section { margin-top: 40px; padding-top: 36px; border-top: 1px solid #333; }
+ul { padding-left: 22px; }

@@ -12,10 +12,14 @@
 #communityDialog :is(p,summary) { color: #ccc; font-size: 14px; line-height: 1.5; margin: 8px 0; }
 #communityDialog summary { cursor: pointer; }
 #communityDialog :is(article,.community-row) { border-top: 1px solid #333; padding: 14px 0; }
-#communityDialog :is(select,textarea) { width: 100%; font-size: 16px; background: #1d1d1d; border-radius: 10px; padding: 12px; border: 1px solid #444; margin: 8px 0; }
+#communityDialog :is(input,select,textarea) { width: 100%; font-size: 16px; background: #1d1d1d; border-radius: 10px; padding: 12px; border: 1px solid #444; margin: 8px 0; }
 #communityDialog .primary { background: white; color: #080808; font-weight: 650; }
 #communityDialog .tool { margin: 4px 6px 4px 0; }
 #communityDialog :is(img,video) { max-width: 100%; max-height: 36dvh; object-fit: contain; }
 #communityStatus:empty { display: none; }
 #communityDialog #communityStatus { color: white; }
 #profilePrivacy { font-size: 12px; border-radius: 22px; }
+#communityDialog .danger { border-color: #904040; color: #ffabab; }
+#communityDialog a.tool { display: inline-flex; align-items: center; }
+#communityDialog h3 { margin-top: 16px; }
+#communityDialog input { display: block; }

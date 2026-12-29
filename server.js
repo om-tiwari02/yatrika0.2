@@ -46,7 +46,7 @@ app.use(cors({
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ limit: '25mb', extended: true }));
 for (const folder of ['assets','fonts']) app.use('/' + folder, express.static(path.join(__dirname, folder)));
-const pages = ['index','auth','feed','dashboard','planner','businesses'].map(p => '/' + p + '.html');
+const pages = ['index','auth','feed','dashboard','planner','businesses','community'].map(p => '/' + p + '.html');
 app.get('/exifr.js', (req,res)=>res.sendFile(path.join(__dirname,'node_modules/exifr/dist/lite.umd.js')));
 app.get(['/', ...pages, '/entities.js', '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
   res.sendFile(path.join(__dirname, req.path === '/' ? 'index.html' : req.path.slice(1)));
@@ -208,6 +208,7 @@ app.use('/api', (req, res, next) => {
 // The message read-state endpoint also writes and must share the same queue.
 let stateMutationQueue = Promise.resolve();
 const community = require('./community');
+const deletion = require('./accountDeletion');
 const visibleDB = req => community.visible(readDB(),req.authUser?.username);
 const live=require('./realtime')(token=>{
   if(typeof token!=='string')return null;
@@ -225,7 +226,7 @@ app.use('/api', (req, res, next) => {
   const writes = ['GET','HEAD'].includes(req.method)
     ? ['/messages/thread','/stories'].includes(route)
     : ['POST','PUT','PATCH','DELETE'].includes(req.method) &&
-      !['/auth/login','/auth/signup','/auth/recovery','/auth/recovery/confirm','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
+      !['/users/account','/auth/login','/auth/signup','/auth/recovery','/auth/recovery/confirm','/auth/verify-professional/otp','/auth/verify-professional','/messages','/messages/delivered','/models/warm','/suggest','/voice','/sos/contacts','/sos/trigger','/dashboard/analyze-place','/ai-planner','/config/groq-key'].includes(route);
   if (!writes) return next();
 
   const previous = stateMutationQueue;
@@ -259,6 +260,11 @@ app.all('/.well-known/appspecific/com.chrome.devtools.json', (req, res) => {
 
 app.get('/favicon.ico', (req, res) => {
   res.status(204).end();
+});
+
+app.get('/api/public-info',(req,res)=>{
+  const email=String(process.env.SUPPORT_EMAIL||'').trim();
+  res.json({supportEmail:/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) ? email : null});
 });
 
 app.get('/api/health', async (req, res) => {
@@ -376,6 +382,7 @@ async function connectMongoStore() {
     }
   }
   if (loadedId) await protectOriginal(dbCache);
+  if (loadedId && dbCache.pending_media_removal?.length) await deletion.cleanMedia(dbCache,mediaBucket,writeDB);
   if (loadedId && String(loadedId) !== String(state?.fileId)) {
     console.warn('Active MongoDB snapshot was unreadable; loaded the latest valid recovery snapshot.');
   }
@@ -888,9 +895,13 @@ async function storeMedia(value) {
   }
   return '/api/media/' + filename;
 }
+// A committed snapshot is immutable. Rebuild the media index only on change.
+const publicMedia = new WeakMap();
 app.get('/api/media/:name',async(req,res)=>{
   const filename = req.params.name;
   if (!/^[a-f0-9]{64}\.(png|jpeg|webp|mp4|webm)$/.test(filename)) return res.sendStatus(404);
+  if (!publicMedia.has(dbCache)) publicMedia.set(dbCache,deletion.mediaNames(dbCache,true));
+  if (!publicMedia.get(dbCache).has(filename) && !isAdmin(req.authUser)) return res.sendStatus(404);
   const [file] = await mediaBucket.find({filename}).limit(1).toArray();
   if (!file) return res.sendStatus(404);
   let start=0, end=file.length;
@@ -901,7 +912,7 @@ app.get('/api/media/:name',async(req,res)=>{
     if (match[2]) end=Math.min(end,+match[2]+1);
     res.status(206).set('Content-Range','bytes '+start+'-'+(end-1)+'/'+file.length);
   }
-  res.set({'Content-Type':file.metadata.mime,'Content-Length':String(end-start),'Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff','Cache-Control':'private,max-age=3600'});
+  res.set({'Content-Type':file.metadata.mime,'Content-Length':String(end-start),'Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff','Cache-Control':'private,no-store'});
   await pipeline(mediaBucket.openDownloadStream(file._id,{start,end}),res);
 });
 
@@ -1759,7 +1770,7 @@ app.post('/api/sos/trigger', sosRateLimit, async (req,res) => {
       db.sos_alerts ||= [];
       if(client_id&&db.sos_alerts.some(a=>a.client_id===client_id&&a.username===username))return null;
       const score=Number(data.dangerScore);
-      const record={id:Date.now(),client_id,username,coordinates,
+      const record={id:Date.now(),client_id,user_id:req.authUser?.id??null,username,coordinates,
         location:coordinates?lat+', '+lng:'Unknown Location',
         dangerScore:Number.isFinite(score)?Math.max(0,Math.min(100,score)):0,
         timestamp:new Date().toISOString()};
@@ -1777,6 +1788,30 @@ app.post('/api/sos/trigger', sosRateLimit, async (req,res) => {
     console.error('Error handling SOS trigger:', err);
     res.status(500).json({ error: 'Failed to process SOS alert' });
   }
+});
+
+app.delete('/api/users/account',requireAuth,createRateLimiter('close-account',5,15*60000,r=>r.authUser.id),async(req,res)=>{
+  const {password,confirmUsername}=req.body;
+  const user=req.authUser;
+  if (confirmUsername!==user.username || typeof password!=='string' || password.length>512 ||
+      !await verifyPassword(password,user.password)) {
+    return res.status(403).json({error:'Check your username and current password.'});
+  }
+  const removed=await queuedMutation(async()=>{
+    if (!readSessionToken(req)) return false;
+    const db=readDB();
+    deletion.removeAccount(db,user);
+    syncFollowCounts(db);
+    try { await writeDB(db); }
+    catch { return null; }
+    live.revoke(user.username);
+    try { await deletion.cleanMedia(db,mediaBucket,writeDB); }
+    catch { console.warn('Account media cleanup will retry on restart.'); }
+    return true;
+  });
+  if (removed===null) return res.status(503).json({error:'Account deletion could not be saved. Please retry.'});
+  if (!removed) return res.status(401).json({error:'Please log in again.'});
+  res.json({status:'deleted'});
 });
 
 // Keep registered users' profile details in sync with their active session.
@@ -2036,7 +2071,7 @@ app.post('/api/messages',async(req,res)=>{
   const recipient=findUserByUsername(dbCache,to_username);
   if(!recipient)return res.status(404).json({error:'Recipient not found'});
   const result = await enqueueMessage(db=>{
-    if (!readSessionToken(req) || community.blocked(db,from_username,recipient.username)) return {data:null};
+    if (!readSessionToken(req) || !findUserById(db,recipient.id) || community.blocked(db,from_username,recipient.username)) return {data:null};
     const messages=ensureCollection(db,'messages');
     const duplicate=client_id&&messages.find(m=>m.from_username===from_username&&m.client_id===client_id);
     if(duplicate)return {data:duplicate};

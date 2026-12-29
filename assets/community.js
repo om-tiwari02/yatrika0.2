@@ -28,10 +28,16 @@ const communityPanel = (() => {
     return button;
   };
   dialog.querySelector('header button').onclick = () => dialog.close();
-  dialog.addEventListener('close',()=>{ generation++; body.replaceChildren(); });
+  const previews = new Set();
+  function clearBody() {
+    for (const url of previews) URL.revokeObjectURL(url);
+    previews.clear();
+    body.replaceChildren();
+  }
+  dialog.addEventListener('close',()=>{ generation++; clearBody(); });
   function open(label) {
     title.textContent = label;
-    body.replaceChildren();
+    clearBody();
     status.textContent = '';
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
@@ -57,6 +63,58 @@ const communityPanel = (() => {
       },true));
   }
 
+  function deleteAccount() {
+    open('Delete account?');
+    body.append(node('p','This permanently removes your profile, posts, stories, messages, listings, saved posts and SOS records from the active service. Other people will lose your shared conversations.'),
+      node('p','Backup copies and data already shared with third parties may remain. This cannot be undone.'));
+    const form=node('form');
+    form.method='dialog';
+    const username=node('input');
+    username.autocomplete='username';
+    username.id='confirmAccount';
+    username.required=true;
+    const label=node('label','Type your username ('+currentUser.username+')');
+    label.htmlFor=username.id;
+    const password=node('input');
+    password.type='password';
+    password.required=true;
+    password.id='confirmPassword';
+    password.autocomplete='current-password';
+    const passLabel=node('label','Current password');
+    passLabel.htmlFor=password.id;
+    const submit=node('button','Permanently delete account','tool danger');
+    submit.type='submit';
+    form.append(label,username,passLabel,password,action('Cancel',()=>profile()),submit);
+    body.append(form);
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if (submit.disabled) return;
+      if (username.value.trim()!==currentUser.username) {
+        status.textContent='Type your username exactly as shown.';
+        username.focus();
+        return;
+      }
+      submit.disabled=true;
+      status.textContent='Deleting your account…';
+      try {
+        await api('/users/account',{method:'DELETE',body:JSON.stringify({confirmUsername:username.value.trim(),password:password.value})});
+        const key='sos-contacts-'+currentUser.id;
+        localStorage.removeItem(key);
+        localStorage.removeItem(key+'-location');
+        sessionStorage.removeItem('outbox-'+currentUser.id);
+        sessionStorage.removeItem('currentUser');
+        sessionStorage.removeItem('safetyModeActive');
+        localStorage.removeItem('safetyModeActive');
+        window.setAuthToken(null);
+        location.replace('index.html');
+      } catch (err) {
+        password.value='';
+        submit.disabled=false;
+        status.textContent=err.message;
+      }
+    };
+  }
+
   async function profile(target) {
     if (target) {
       open('Block @'+target+'?');
@@ -73,6 +131,9 @@ const communityPanel = (() => {
       const settings = await api('/community/settings');
       if (view !== generation) return;
       status.textContent = '';
+      const privacy=node('a','Privacy and community guidelines','tool');
+      privacy.href='community.html';
+      body.append(privacy);
       if (settings.moderator) body.append(action('Review reports',()=>queue(),true));
       body.append(node('h3','Blocked travelers'));
       if (!settings.blocked.length) body.append(node('p','No blocked travelers. To block someone, open their profile.'));
@@ -84,6 +145,7 @@ const communityPanel = (() => {
         }));
         body.append(row);
       }
+      body.append(action('Delete account',deleteAccount));
     } catch (err) { if (view===generation) status.textContent = err.message; }
   }
 
@@ -105,12 +167,19 @@ const communityPanel = (() => {
         card.append(node('h3',row.post.location),node('p',row.post.description));
         const src = row.post.media;
         if (src && (/^https:\/\//i.test(src) || src.startsWith('/api/media/') || /^data:(image|video)\//.test(src))) {
-          const preview = action('Preview media',()=>{
+          const preview = action('Preview media',async()=>{
             const video = /\.(mp4|webm)(\?|$)|^data:video/i.test(src);
             const media = node(video?'video':'img');
             if (video) media.controls = true;
             else { media.alt = 'Reported spot'; media.referrerPolicy = 'no-referrer'; }
-            media.src = src;
+            if (row.post.hidden && src.startsWith('/api/media/')) {
+              const response = await fetch(window.yatrikaApi + src.slice(4));
+              if (!response.ok) throw Error('Media unavailable.');
+              const blob = await response.blob();
+              if (view !== generation) return;
+              media.src = URL.createObjectURL(blob);
+              previews.add(media.src);
+            } else media.src = src;
             preview.replaceWith(media);
           });
           card.append(preview);

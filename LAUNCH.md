@@ -11,7 +11,8 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 - [ ] Test on physical Android and iPhone with consenting testers and controlled contact numbers.
 - [x] Add blocking for messages, interactions and notifications. Add a role-restricted queue for reports with review history. Test non-admin denial.
 - [ ] Set ADMIN_USER_IDS for the first moderator. Add a support address for appeals and confirm who monitors it.
-- [ ] Document actual retention, location, media, external providers and account controls. Publish reviewed privacy and community pages. Add reauthenticated deletion covering user content, media, trips and sessions, with backup retention disclosed.
+- [x] Document active storage, backup retention, location, media and external providers. Add reauthenticated account deletion with shared media protection.
+- [ ] Review the privacy notice and original backup retention before public launch. Include future account-linked trips in deletion during milestone 3. Current planner selections are device-local.
 - [ ] Verify mail delivery on staging, backup and restore, access controls, upload bounds, rate limits and model outage behavior. Keep the current snapshot server on one writer until shared storage and queues are implemented.
 
 ## 2 · Interface and private beta
