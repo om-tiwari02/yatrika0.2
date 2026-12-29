@@ -47,6 +47,29 @@
     return total;
   }
 
+  function renderBrief() {
+    const brief = data.brief;
+    const labels = {groq:'Groq AI', web:'Web research', community_posts:'Community'};
+    byId('briefSources').textContent = brief.sources.map(key=>labels[key]).join(' · ') || 'Travel research';
+    byId('briefTitle').textContent = (data.overview ? 'Destination spotlight · ' : 'Travel brief · ') + brief.focus;
+    byId('briefText').textContent = brief.summary;
+    const links = byId('briefLinks');
+    links.replaceChildren();
+    for (const {title,url} of brief.links) {
+      const link = element('a', title+' ↗');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      links.append(link);
+    }
+    brief.posts.forEach((p,i)=>links.append(source(p.id,'Traveler post '+(i+1))));
+    byId('briefNote').textContent = [
+      brief.sources.includes('groq') ? '' : 'AI summary unavailable.',
+      brief.web_status === 'unavailable' ? 'Web search unavailable.' : brief.web_status === 'empty' ? 'No matching web guides.' : '',
+      'Check current conditions before traveling.'
+    ].filter(Boolean).join(' ');
+  }
+
   function renderUploads() {
     const uploads = byId('uploadList');
     uploads.replaceChildren();
@@ -160,12 +183,12 @@
     pending?.abort();
     const request = new AbortController();
     pending = request;
-    const timeout = setTimeout(() => request.abort(), 15000);
+    const timeout = setTimeout(() => request.abort(), 40500);
     requested = location.trim();
     input.value = requested;
     byId('dashboardPlaceTitle').textContent = requested || 'All destinations';
     byId('dashResults').hidden = byId('retry').hidden = true;
-    byId('dashStatus').textContent = 'Loading reports…';
+    byId('dashStatus').textContent = 'Searching travel guides and reviewing posts with Groq…';
     try {
       const res = await fetch(window.yatrikaApi + '/dashboard/analyze-place', {
         method: 'POST', headers: {'Content-Type':'application/json'}, signal: request.signal,
@@ -178,13 +201,16 @@
       visible = 4;
       category = 'all';
       const excluded = renderSummary();
+      renderBrief();
       renderUploads();
       renderPlaces();
       renderNotifications();
-      byId('dashColumns').hidden = !data.userPostsCount;
+      byId('dashColumns').hidden = byId('communityAdvisories').hidden = !data.userPostsCount;
+      document.querySelector('#dashResults .metrics').hidden = !data.userPostsCount;
+      document.querySelector('#dashResults .dash-notes').hidden = !data.userPostsCount && !excluded;
       byId('dashStatus').textContent = data.userPostsCount ? '' : excluded ?
         'All matching posts were excluded. Open the exclusion details below.' :
-        'No posts found. Try another place or a longer period.';
+        'No posts for this place and period. The brief uses the other available sources.';
       byId('dashResults').hidden = false;
     } catch (error) {
       if (pending !== request) return;

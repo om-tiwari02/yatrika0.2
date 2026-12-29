@@ -80,7 +80,7 @@
 *Files: `planner.html`, `travelPlannerService.js`*
 - **Personalized Itinerary Engine**: Configurable parameters for destination, starting city, trip duration (1-14 days), budget tier (*Budget, Moderate, Luxury*), vibe profile, pacing, and group dynamics.
 - The server uses `GROQ_API_KEY` from the environment or local `.env`. The default model is `qwen/qwen3.8-27b`.
-- Groq suggests times for eligible community items. The server validates references and uses a community schedule if the provider is unavailable. Unknown costs stay out of the subtotal.
+- Every itinerary and day regeneration searches Wikivoyage and Wikipedia using the destination name. Groq combines web findings with eligible traveler posts and trip preferences. Activities link to a guide or a post. Extra AI-only ideas are labeled. Only reported numeric costs enter the subtotal.
 - **Travel Toolkit**:
   - Comprehensive estimated budget breakdown (stay, transit, food, activities).
   - Dynamic interactive packing checklist with categorized toggles.
@@ -88,6 +88,7 @@
 
 ### 5. Tourism & Hazard Analytics Dashboard
 *Files: `dashboard.html`, `assets/dashboard.js`, `assets/dashboard.css`, `dashboardService.js`*
+- Each dashboard request searches the same sites and uses Groq to write one destination brief. The overview focuses on the most-posted place in the selected period, or India when no posts qualify. The date filter, metrics, advisories and heatmap cover community activity only.
 - The overview shows eligible posts by place with up to 60 recent source previews. Search a destination or select a period to narrow the results. Expand the exclusion count to see why posts were omitted.
 - The India heatmap appears when posts include coordinates inside the supported bounds. Reports without coordinates still appear in the list.
 - The advisories section filters safety, traffic, weather and construction reports and links to source posts.
@@ -219,7 +220,7 @@ The backend operates on `http://localhost:3000` (or configured port). All endpoi
 ### AI Travel Planner & Groq
 | Method | Endpoint | Description | Request Body Payload |
 |---|---|---|---|
-| `POST` | `/api/ai-planner` | Generate structured AI itinerary | `{ destination, startingCity, days, budget, vibe, pace, travelers }` |
+| `POST` | `/api/ai-planner` | Build an itinerary from web research and available posts | `{ destination, days, budget, budgetTier, groupSize, travelStyle, interests }` |
 | `GET` | `/api/destinations` | List destinations with active posts | — |
 | `GET` | `/api/config/groq-key` | Check if Groq API key is set | — |
 | `POST` | `/api/config/groq-key` | Save Groq API key securely to `.env` | `{ apiKey }` |
@@ -227,7 +228,7 @@ The backend operates on `http://localhost:3000` (or configured port). All endpoi
 ### Hazard Dashboard, Businesses & SOS
 | Method | Endpoint | Description | Request Body Payload |
 |---|---|---|---|
-| `POST` | `/api/dashboard/analyze-place` | Get posts, places, advisories and heatmap points | `{ location }` or `{ scope: 'all' }` with optional `days` of 0, 1, 7 or 30 |
+| `POST` | `/api/dashboard/analyze-place` | Get a researched travel brief, posts, places, advisories and heatmap points | `{ location }` or `{ scope: 'all' }` with optional `days` of 0, 1, 7 or 30 |
 | `GET` | `/api/businesses` | List verified businesses | Query: `?category=&location=&search=` |
 | `POST` | `/api/businesses` | Register a new business | `{ name, category, location, phone, website, price_range, image, description, menu_items }` |
 | `DELETE` | `/api/businesses/:id` | Remove a business listing | — |
@@ -313,7 +314,7 @@ MONGODB_URI="mongodb+srv://<username>:<password>@<cluster-host>/?retryWrites=tru
 MONGODB_DB_NAME="know_a_spot"
 ```
 
-> **Note**: If `GROQ_API_KEY` is not provided, the AI Planner automatically switches to the built-in offline intelligence engine, generating high-fidelity itineraries from cached travel patterns and platform community spots without crashing.
+> If Groq is unavailable, the planner and dashboard use available web results and eligible posts. If web search fails, AI-only suggestions are labeled. When no usable itinerary can be built, the planner asks for a clearer destination or a retry.
 
 Signup verification sends a six-digit code to the address entered in the signup form. Set `GMAIL_USER` and `GMAIL_APP_PASSWORD`, then restart the server. Create a Google App Password after enabling 2-Step Verification; Google explains the requirements in [Gmail Help](https://support.google.com/mail/answer/185833). Use an App Password, never your regular Gmail password. Signup remains blocked until email delivery and code verification both succeed.
 

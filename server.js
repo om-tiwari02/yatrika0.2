@@ -1551,7 +1551,7 @@ function syncFollowCounts(db) {
 const travelPlanner = require('./travelPlannerService');
 const dashboardService = require('./dashboardService');
 
-app.post('/api/dashboard/analyze-place', async (req, res) => {
+app.post('/api/dashboard/analyze-place', createRateLimiter('dashboard',24,60000,req=>req.authUser?.id||req.ip), async (req, res) => {
   try {
     const { location, scope, days = 0 } = req.body || {};
     const overview = scope === 'all';
@@ -1578,9 +1578,8 @@ app.post('/api/ai-planner', plannerRateLimit, async (req, res) => {
     const plan = await travelPlanner.generateTravelPlan({ ...req.body, destination: destination.trim(), days:+days, budget:String(req.body.budget || ''), groqApiKey:'' }, db);
     res.json(plan);
   } catch (err) {
-    if(err.code==='NO_POSTS')return res.status(404).json({error:'No eligible community posts for this destination yet.'});
     if(err.code==='BUSY')return res.status(503).json({error:'The planner is busy. Try again in a minute.'});
-    if(err.code==='BAD_PLAN'||err.name==='TimeoutError')return res.status(503).json({error:'Could not build a reliable plan in time. Please retry.'});
+    if(err.code==='BAD_PLAN'||err.name==='TimeoutError')return res.status(503).json({error:'Could not find enough details to plan this trip. Add a state or country, or try again shortly.'});
     console.warn('Planner request failed', err.name);
     res.status(503).json({ error: 'The planner is temporarily unavailable. Please try again shortly.' });
   }

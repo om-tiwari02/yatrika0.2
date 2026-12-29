@@ -77,3 +77,10 @@
   #uploadList div:first-child {grid-column:1/-1}
   #uploadList span {grid-column:1/-1;margin-left:0}
 }
+
+#travelBrief {margin-top:18px;border-color:#e7bf7b40;overflow-wrap:anywhere}
+#travelBrief h2 {margin:8px 0 10px}
+#briefText {max-width:96ch;line-height:1.68}
+#briefLinks:not(:empty) {display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+#briefLinks a {padding:6px 11px;color:var(--accent);border:1px solid #e7bf7b40;border-radius:16px;font-size:13px}
+#briefLinks a:hover,#briefLinks a:focus-visible {background:#e7bf7b15;text-decoration:underline}

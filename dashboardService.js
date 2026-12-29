@@ -1,6 +1,5 @@
-// Place analytics derived exclusively from real traveler posts stored in MongoDB.
-// Nothing here is curated, hardcoded or simulated: every notification and heatmap
-// point below originates from a post a traveler actually uploaded.
+// Research informs the travel brief. Counts, reports and map pins stay post-only.
+const research=require('./travelResearch');
 
 const INDIA_BOUNDS = { minLon: 68, maxLon: 97, minLat: 8, maxLat: 37 };
 
@@ -76,14 +75,54 @@ async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,
       }else flags.push({...flag,status:'Unverified'});
     }
   }
-  const notifications=await Promise.all(flags);
-  notifications.sort((a,b)=>(b.weight||0)-(a.weight||0));
   const byCount=(a,b)=>b.count-a.count;
+  const places=[...groups.values()].sort(byCount);
+  const focus=overview?places[0]?.place||'India':query;
+  const [notifications,web]=await Promise.all([Promise.all(flags),research.search(focus,request)]);
+  notifications.sort((a,b)=>(b.weight||0)-(a.weight||0));
   uploads.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
-  return {locationName:overview?'All destinations':query,overview,days,
+  const brief=await travelBrief(focus,web,uploads,notifications,env,request);
+  return {brief,locationName:overview?'All destinations':query,overview,days,
     destinations:[...destinations.values()].sort(byCount),uploads:uploads.slice(0,60),
     safetyIndex:null,trafficIndex:null,crowdIndex:null,infraRating:null,bestHours:null,
-    avoidHours:null,heatmapPoints,notifications,userPostsCount:uploads.length,dataSource:'community_posts',
-    excluded,unknown,places:[...groups.values()].sort(byCount),halfLife};
+    avoidHours:null,heatmapPoints,notifications,userPostsCount:uploads.length,dataSource:brief.sources.join('+')||'none',
+    excluded,unknown,places,halfLife};
+}
+async function travelBrief(focus,web,uploads,notifications,env,request){
+  const posts=uploads.filter(p=>trust.matches({location:p.place},focus)).slice(0,8);
+  if(!posts.length)posts.push(...uploads.slice(0,6));
+  const sources=web.sources.slice(0,6);
+  const data={destination:focus,
+    community:posts.map((p,i)=>({ref:i,place:p.place,excerpt:research.clean(p.excerpt),date:p.created_at})),
+    reports:notifications.filter(n=>posts.some(p=>p.id===n.postId)).slice(0,4).map(n=>({
+      topic:n.category,status:n.status,reported:n.created_at})),
+    web:sources.map(({title,note},i)=>({ref:i,title,note})),
+    highlights:web.items.filter(i=>i.kind==='Visit').slice(0,8).map(i=>i.title)};
+  const prompt='Write one concise visitor briefing for the destination as JSON {"summary":"...","posts":[0],"web":[0]}. '+
+    'Combine relevant community experiences and guide research in 3 to 5 sentences. Give a realistic visiting sequence with named places and practical advice. '+
+    'Cite the zero-based refs actually used in the two separate arrays, at least one per available group. Use [] for missing groups. '+
+    'Do not invent posts, quotes, current conditions, prices, live alerts, safety judgments or opening hours. No URLs or markdown. '+
+    'If no sources are available, suggest general ideas from your knowledge only for a known destination. Return an empty summary for unknown places.';
+  const check=(refs,rows)=>Array.isArray(refs)&&(!rows.length||refs.length)&&refs.every(i=>Number.isInteger(i)&&rows[i]);
+  const result=await research.generate(env,request,prompt,data,obj=>{
+    if(typeof obj?.summary!=='string'||obj.summary.trim().length<30||obj.summary.length>1300||
+      !check(obj.posts,posts)||!check(obj.web,sources))return null;
+    return obj;
+  });
+  const select=(refs,rows)=>refs?[...new Set(refs)].map(i=>rows[i]).slice(0,5):rows.slice(0,3);
+  const links=select(result?.web,sources).map(({url,title})=>({url,title}));
+  const evidence=select(result?.posts,posts).map(({id,place})=>({id,place}));
+  const stops=web.items.filter(a=>a.kind==='Visit').slice(0,4);
+  if(!result)for(const stop of stops){
+    const url=stop.url.split('#')[0];
+    const s=web.sources.find(x=>x.url===url);
+    if(s&&!links.some(x=>x.url===url))links.push({title:s.title,url});
+  }
+  const ideas=stops.length?'Places to explore around '+focus+' include '+stops.map(x=>x.title).join(', ')+'.':
+    links.length?'Explore '+focus+' using the linked travel guides.':'';
+  const fallback=[ideas,evidence.length?'Review the traveler reports below for local context.':''].filter(Boolean).join(' ');
+  return {focus,summary:result?.summary.trim()||fallback||'No reliable details found. Try a nearby city or add the state or country.',
+    links,posts:evidence,web_status:web.status,
+    sources:[...(result?['groq']:[]),...(links.length?['web']:[]),...(evidence.length?['community_posts']:[])]};
 }
 module.exports={generatePlaceAnalytics};

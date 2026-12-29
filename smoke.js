@@ -51,6 +51,8 @@ async function fixture(options={}) {
   }
   const provider = {status:200,calls:0,plan:{itinerary:[{day:1,activities:[{ref:0,time:'09:00'}]}]}};
   async function mockFetch(url,optionsForFetch) {
+    if(/^https:\/\/en\.wiki(pedia|voyage)\.org\//.test(url))
+      return options.searchMock?options.searchMock(new URL(url)):Response.json({query:{pages:[]}});
     if(options.creatorMock && url.startsWith('https://creator.invalid/')){
       assert.equal(optionsForFetch.headers.Authorization,'Bearer '+env.AADHAAR_GATEWAY_TOKEN);
       return options.creatorMock(new URL(url).pathname, JSON.parse(optionsForFetch.body));
@@ -188,7 +190,7 @@ async function smoke() {
     assert.equal(JSON.parse(f.provider.last).model,'qwen/qwen3.8-27b');
     assert.equal(JSON.parse(f.provider.last).reasoning_effort,'none');
     console.log('PASS altered photo excluded from planner prompt and dashboard');
-    await api('ai-planner',{destination:'Unknown',days:1},null,404);
+    await api('ai-planner',{destination:'Unknown',days:1},null,503);
     f.provider.plan={itinerary:[]};
     const start=f.provider.calls;
     assert.equal((await api('ai-planner',{destination:'Jaipur',days:1})).generation,'community');
@@ -239,4 +241,58 @@ async function smoke() {
     console.log('PASS', f.count(), 'HTTP requests against isolated fixtures');
   } finally { f.server.close(); }
 }
-if (require.main === module) smoke().catch(err => { console.error(err); process.exitCode = 1; });
+async function researchSmoke(){
+  const searched=[];
+  let outage=false;
+  const f=await fixture({searchMock:url=>{
+    searched.push(url.hostname);
+    if(outage)throw Error('Simulated search outage');
+    const page=url.hostname.includes('wikivoyage')
+      ?{title:'Jaipur',extract:'Jaipur in India.\n== See ==\n1 Amber Fort. Historic site.\n2 City Palace. Palace in Jaipur.'}
+      :{title:'Hawa Mahal',extract:'A palace in Jaipur.'};
+    return Response.json({query:{pages:[page]}});
+  }});
+  try{
+    const {api,provider}=f;
+    const destination='Jaipur';
+    for(const withPost of [false,true]){
+      if(withPost){
+        const user=await f.signup('researcher');
+        await api('posts',{location:destination,description:'Garden walk',must_visit_name:'Central Park',media:'https://example.invalid/photo.jpg'},user.token);
+      }
+      provider.plan={summary:'Walk through the city and explore Amber Fort and the nearby sights.',posts:withPost?[0]:[],web:[0]};
+      const report=await api('dashboard/analyze-place',{location:destination});
+      assert.equal(report.userPostsCount,Number(withPost));
+      assert.deepEqual(report.brief.sources,withPost?['groq','web','community_posts']:['groq','web']);
+      assert.equal(report.brief.posts.length,Number(withPost));
+      assert.equal(report.heatmapPoints.length,0);
+      assert(provider.last.includes('Amber Fort'));
+      assert.equal(provider.last.includes('Garden walk'),withPost);
+      provider.plan={itinerary:[{day:1,activities:[{ref:0,time:'09:00'},{ref:1,time:'11:00'}]}]};
+      const plan=await api('ai-planner',{destination,days:1});
+      assert.equal(plan.has_platform_post,withPost);
+      assert.equal(plan.generation,'groq');
+      assert.equal(plan.total,null);
+      assert.equal(plan.itinerary[0].activities[1].source,'web');
+      assert.match(plan.itinerary[0].activities[1].url,/^https:\/\/en\.wikivoyage\.org\/wiki\/Jaipur/);
+      assert(provider.last.includes('Hawa Mahal'));
+      assert.equal(provider.last.includes('Central Park'),withPost);
+    }
+    assert.equal(searched.length,8);
+    assert.equal(provider.calls,4);
+    provider.status=429;
+    const fallback=await api('ai-planner',{destination,days:1});
+    assert.equal(fallback.generation,'mixed');
+    assert(fallback.sources_used.includes('web')&&fallback.sources_used.includes('community_post'));
+    provider.status=200;
+    outage=true;
+    provider.plan={itinerary:[{day:1,activities:[{ref:null,time:'09:00',title:'Museum walk',cost:500,post_id:1,url:'https://example.invalid'}]}]};
+    const idea=await api('ai-planner',{destination:'Pune',days:1});
+    const activity=idea.itinerary[0].activities[0];
+    assert.equal(activity.source,'ai_suggestion');
+    assert(!activity.url&&!activity.post_id);
+    assert.equal(activity.cost,null);
+    console.log('PASS two web searches and Groq for both pages with and without posts, source links and provider outages');
+  }finally{f.server.close();}
+}
+if (require.main === module) smoke().then(researchSmoke).catch(err => { console.error(err); process.exitCode = 1; });

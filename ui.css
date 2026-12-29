@@ -194,7 +194,8 @@ body .mobile-bottom-nav{padding-bottom:max(env(safe-area-inset-bottom),8px)}
 #itineraryContainer article{justify-content:space-between;gap:8px}
 #itineraryContainer .save-activity{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
 #itineraryContainer .save-activity input{width:20px;height:20px;min-width:0;min-height:0;flex:none;margin:0;appearance:auto;cursor:pointer}
-#itineraryContainer .activity-details{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;color:#d0dad5}
+#planGuides a,#itineraryContainer .activity-details a:not(.tool){color:#a5dafa;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+#itineraryContainer .activity-details{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;color:#d0dad5}
 #resultsArea .trip-summary{font:24px Georgia,serif;color:#efd09e;margin:24px 0 8px}
 
 /* The document scrolls the posts. The sticky desktop rail scrolls independently. */

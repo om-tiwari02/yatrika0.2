@@ -32,7 +32,7 @@
     <header class="glass-card">
       <div class="dash-header">
         <div>
-          <p class="eyebrow">Community travel reports</p>
+          <p class="eyebrow">Destination research</p>
           <h1 class="font-ogg" id="dashboardPlaceTitle">All destinations</h1>
         </div>
         <form id="placeForm">
@@ -40,7 +40,7 @@
             <input id="placeSearchInput" type="search" list="destinationOptions" maxlength="200" class="glass-input" placeholder="Search a city or place">
           </label>
           <datalist id="destinationOptions"></datalist>
-          <label for="range">Period
+          <label for="range">Post period
             <select class="tool" id="range">
               <option value="0">All time</option><option value="1">24 hours</option>
               <option value="7">7 days</option><option value="30">30 days</option>
@@ -56,7 +56,14 @@
     </header>
 
     <div id="dashResults" hidden>
-      <div class="metrics">
+      <section id="travelBrief" class="panel" aria-labelledby="briefTitle">
+        <p class="eyebrow" id="briefSources"></p>
+        <h2 id="briefTitle"></h2>
+        <p id="briefText"></p>
+        <div id="briefLinks" aria-label="Research sources"></div>
+        <p id="briefNote" class="legend"></p>
+      </section>
+      <div class="metrics" aria-label="Community activity">
         <div class="glass-card">Posts<strong id="valPostsCount"></strong></div>
         <div class="glass-card">Places<strong id="placeCount"></strong></div>
         <div class="glass-card">Alerts<strong id="flagCount"></strong></div>
@@ -89,7 +96,7 @@
         </section>
       </div>
 
-      <section class="panel">
+      <section class="panel" id="communityAdvisories">
         <h2>Community advisories</h2>
         <div class="tools" id="notifFilterPills" aria-label="Filter advisories">
           <button class="notif-pill tool" data-cat="all" aria-pressed="true">All</button>
