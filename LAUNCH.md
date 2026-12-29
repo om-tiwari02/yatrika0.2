@@ -9,7 +9,8 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 - [x] Limit the creator OTP preview to local development. With no approved gateway, show an unavailable state on hosted pages. Verify no badge or identity data is created by a demo.
 - [x] Explain the WhatsApp handoff before SOS. Test simulated permission denial, voice support, cancellation and offline fallback.
 - [ ] Test on physical Android and iPhone with consenting testers and controlled contact numbers.
-- [ ] Add blocking for messages, interactions and notifications. Add a role-restricted queue for reports with review history and appeal contact. Exercise non-admin denial.
+- [x] Add blocking for messages, interactions and notifications. Add a role-restricted queue for reports with review history. Test non-admin denial.
+- [ ] Set ADMIN_USER_IDS for the first moderator. Add a support address for appeals and confirm who monitors it.
 - [ ] Document actual retention, location, media, external providers and account controls. Publish reviewed privacy and community pages. Add reauthenticated deletion covering user content, media, trips and sessions, with backup retention disclosed.
 - [ ] Verify mail delivery on staging, backup and restore, access controls, upload bounds, rate limits and model outage behavior. Keep the current snapshot server on one writer until shared storage and queues are implemented.
 

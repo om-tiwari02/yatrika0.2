@@ -117,6 +117,7 @@ async function fixture(options={}) {
     await api('auth/signup/verify', { email, code }, null, 400);
     const loggedIn = await api('auth/login', { username, password });
     assert.equal(user.id, loggedIn.id);
+    if (username === options.moderator) env.ADMIN_USER_IDS=String(user.id);
     return loggedIn;
   }
   return { origin, server, signup, api, mail, provider,reconnect:connectMongoStore,

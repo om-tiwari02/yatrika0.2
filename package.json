@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node smoke.js && node recovery-test.cjs"
+    "test": "node smoke.js && node recovery-test.cjs && node community-test.cjs"
   },
   "repository": {
     "type": "git",

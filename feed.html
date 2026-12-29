@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="feed.css">
   <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="assets/creatorVerification.css">
+  <link rel="stylesheet" href="assets/community.css">
 </head>
 <body class="antialiased">
 
@@ -556,6 +557,12 @@
   <script src="exifr.js"></script>
   <script src="entities.js"></script><script src="composer.js"></script>
   <script src="assets/creatorVerification.js"></script>
+  <dialog id="communityDialog" aria-labelledby="communityTitle">
+    <header><h2 id="communityTitle"></h2><button type="button" aria-label="Close" autofocus>×</button></header>
+    <div id="communityBody"></div>
+    <p id="communityStatus" role="status"></p>
+  </dialog>
+  <script src="assets/community.js"></script>
   <script src="feed.js"></script><script src="live.js"></script>
 
   <!-- Search and explore drawer used by the bottom navigation -->
@@ -614,6 +621,7 @@
               <span id="modalProfileBadge" class="post-verified-badge hidden">✓ Pro</span>
               <button id="modalProfileFollowBtn" class="follow-pill-btn ml-2">Follow</button>
               <button id="modalProfileMessageBtn" class="px-3.5 py-1 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10 22 2 14 22 10 14zM10 14 22 2"/></svg> Message</button>
+              <button type="button" id="profilePrivacy" class="tool hidden">Privacy</button>
               <button id="modalProfileEditBtn" class="hidden px-3.5 py-1 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-6 2zM14 6l4 4"/></svg> Edit Profile</button>
               <button type="button" data-verify-creator id="modalProfileUpgradeBtn" class="hidden px-3.5 py-1 rounded-full text-xs font-bold bg-[#d2a35c]/20 border border-[#d2a35c]/40 text-[#d2a35c] hover:bg-[#d2a35c] hover:text-[#070c0a] transition-all">✓ Verify Pro</button>
             </div>

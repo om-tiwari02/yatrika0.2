@@ -1,6 +1,6 @@
 const {WebSocketServer,WebSocket}=require('ws');
 
-module.exports=function realtime(authenticate){
+module.exports=function realtime(authenticate,blocked){
   const clients=new Set();
   const send=(ws,event)=>{
     if(ws.readyState===WebSocket.OPEN && ws.user && Date.now()<ws.user.exp)ws.send(JSON.stringify(event));
@@ -12,7 +12,7 @@ module.exports=function realtime(authenticate){
     const now=Date.now();
     for(const ws of clients){
       const p=ws.area;
-      if(!p||p.until<now||ws.user?.username===user)continue;
+      if(!p||p.until<now||ws.user?.username===user||blocked(user,ws.user?.username))continue;
       const distance=Math.hypot((p.lat-lat)*111,(p.lon-lon)*111*Math.cos(lat*Math.PI/180));
       if(distance<5)send(ws,{type:'nearby',until:now+60000});
     }
@@ -34,7 +34,7 @@ module.exports=function realtime(authenticate){
           return send(ws,{type:'ready'});
         }
         if(Date.now()>=ws.user.exp)return ws.close(1008);
-        if(m?.type==='typing'&&typeof m.peer==='string'&&(!ws.last||Date.now()-ws.last>450)){
+        if(m?.type==='typing'&&typeof m.peer==='string'&&!blocked(ws.user.username,m.peer)&&(!ws.last||Date.now()-ws.last>450)){
           ws.last=Date.now();notify(m.peer,{type:'typing',peer:ws.user.username});
         }
         if(m?.type==='area'){

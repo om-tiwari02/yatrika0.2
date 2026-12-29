@@ -1413,21 +1413,8 @@ async function handleDeletePost(postId) {
   }
 }
 
-async function handleReportPost(postId) {
-  if (!requireAuth('report spots')) return;
-  try {
-    await api(`/posts/${postId}/report`, {
-      method: 'POST',
-      body: JSON.stringify({
-        user_id: currentUser.id,
-        username: currentUser.username,
-        reason: 'Suspicious review or inaccurate spot details'
-      })
-    });
-    showToast('Report submitted for review.');
-  } catch (err) {
-    showToast('Could not submit the report. Please try again.');
-  }
+function handleReportPost(postId) {
+  if (requireAuth('report spots')) communityPanel.report(postId);
 }
 
 function handleHidePost(postId) {
@@ -2598,6 +2585,7 @@ async function showUserProfileModal(username) {
       const profile = await api(`/users/profile?username=${encodeURIComponent(username)}`);
       user = profile;
     } catch (err) {
+      if (err.status === 404) return showToast('This profile is unavailable.');
       // Fall back to what the feed already knows about this creator.
       const postWithUser = allPosts.find(p => p.username === username);
       user = postWithUser ? {
@@ -2619,6 +2607,10 @@ async function showUserProfileModal(username) {
   }
 
   viewedUserProfile = user;
+  const privacy = document.getElementById('profilePrivacy');
+  privacy.classList.toggle('hidden', isGuest);
+  privacy.textContent = isOwn ? 'Privacy & safety' : 'Block traveler';
+  privacy.onclick = () => communityPanel.profile(isOwn ? null : user.username);
 
   const avatarEl = document.getElementById('modalProfileAvatar');
   const usernameEl = document.getElementById('modalProfileUsername');

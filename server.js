@@ -177,9 +177,12 @@ const verifyOtpRateLimit = createRateLimiter('verify-otp', 20, 15 * 60 * 1000);
 const plannerRateLimit = createRateLimiter('planner', 12, 60 * 1000,req=>req.authUser?.id||req.ip);
 const sosRateLimit = createRateLimiter('sos', 10, 60 * 1000,req=>req.authUser?.id||req.ip);
 
-function requireAdmin(req, res, next) {
+function isAdmin(user) {
   const adminIds = new Set(String(process.env.ADMIN_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean));
-  if (!req.authUser || !adminIds.has(String(req.authUser.id))) {
+  return !!user && adminIds.has(String(user.id));
+}
+function requireAdmin(req, res, next) {
+  if (!isAdmin(req.authUser)) {
     return res.status(403).json({ error: 'Administrator access is required.' });
   }
   next();
@@ -204,12 +207,14 @@ app.use('/api', (req, res, next) => {
 // Snapshot mutations use full-state copies, so serialize them in this process.
 // The message read-state endpoint also writes and must share the same queue.
 let stateMutationQueue = Promise.resolve();
+const community = require('./community');
+const visibleDB = req => community.visible(readDB(),req.authUser?.username);
 const live=require('./realtime')(token=>{
   if(typeof token!=='string')return null;
   const session=readSessionToken({headers:{authorization:'Bearer '+token}});
   const user=session&&findUserById(dbCache,session.uid);
   return user?{username:user.username,exp:session.exp}:null;
-});
+}, (a,b)=>community.blocked(dbCache,a,b));
 function queuedMutation(fn) {
   const result=stateMutationQueue.then(()=>requestPersistence.run(null,fn));
   stateMutationQueue=result.catch(()=>{});
@@ -901,6 +906,11 @@ app.get('/api/media/:name',async(req,res)=>{
 });
 
 // Posts Routes with AI Alteration & Promotion Analysis
+community.install(app, {
+  readDB, writeDB, current:()=>dbCache, requireAuth, requireAdmin, isAdmin,
+  syncFollowCounts, findUserByUsername, createRateLimiter
+});
+
 app.post('/api/posts', async (req, res) => {
   const p = req.body || {};
   if (typeof p.username !== 'string' || !p.username.trim()) {
@@ -992,7 +1002,7 @@ app.post('/api/posts', async (req, res) => {
 });
 
 app.get('/api/posts', (req, res) => {
-  const db = readDB();
+  const db = visibleDB(req);
   const userId = req.authUser ? req.authUser.id : null;
   ensureCollection(db, 'saves');
   ensureCollection(db, 'likes');
@@ -1078,7 +1088,7 @@ app.put('/api/posts/:id', async (req, res) => {
 // Registered after /api/posts/saved so the literal path wins over the :id param.
 function handleGetPost(req, res) {
   const id = parseInt(req.params.id);
-  const db = readDB();
+  const db = visibleDB(req);
   const post = (db.posts || []).find(p => String(p.id) === String(id));
   if (!post) return res.status(404).json({ error: 'Post not found' });
   const author = findUserByUsername(db, post.username);
@@ -1108,33 +1118,12 @@ app.delete('/api/posts/:id', (req, res) => {
   db.comment_likes = (db.comment_likes || []).filter(like => !removedCommentIds.has(String(like.comment_id)));
   db.likes = (db.likes || []).filter(l => String(l.post_id) !== String(id));
   db.saves = (db.saves || []).filter(s => String(s.post_id) !== String(id));
-  db.reports = (db.reports || []).filter(r => String(r.post_id) !== String(id));
+  // Retain the decision history when the author deletes a reported post.
+  for (const report of db.reports || []) {
+    if (String(report.post_id) === String(id) && report.status === 'pending') report.status = 'deleted';
+  }
   writeDB(db);
   res.json({ status: 'deleted', id: post.id });
-});
-
-// Report a spot for review
-app.post('/api/posts/:id/report', (req, res) => {
-  const id = parseInt(req.params.id);
-  const db = readDB();
-  const post = (db.posts || []).find(p => String(p.id) === String(id));
-  if (!post) return res.status(404).json({ error: 'Post not found' });
-
-  ensureCollection(db, 'reports');
-  const { user_id, username, reason } = req.body || {};
-  const report = {
-    id: Date.now(),
-    post_id: id,
-    post_username: post.username,
-    reporter_id: user_id || null,
-    reporter_username: username || null,
-    reason: String(reason || 'Suspicious review').slice(0, 400),
-    status: 'pending',
-    created_at: new Date().toISOString()
-  };
-  db.reports.push(report);
-  writeDB(db);
-  res.json({ status: 'reported', report });
 });
 
 app.post('/api/posts/:id/save', (req, res) => {
@@ -1160,7 +1149,7 @@ app.post('/api/posts/:id/save', (req, res) => {
 
 app.get('/api/posts/saved', (req, res) => {
   const userId = req.authUser.id;
-  const db = readDB();
+  const db = visibleDB(req);
   if (!db.saves) db.saves = [];
   const userSaves = db.saves.filter(s => String(s.user_id) === String(userId)).map(s => s.post_id);
   const savedPosts = (db.posts || []).filter(p => userSaves.includes(p.id)).reverse().map(post => ({
@@ -1197,7 +1186,7 @@ app.get('/api/stories', (req, res) => {
   }
 
   const views = db.story_views || [];
-  res.json(live.map(s => ({
+  res.json(live.filter(s=>!community.blocked(db,req.authUser?.username,s.username)).map(s => ({
     ...s,
     isSeen: userId
       ? views.some(v => v.story_id === s.id && String(v.user_id) === String(userId))
@@ -1239,7 +1228,7 @@ function ownStory(req,res,next) {
 }
 app.get('/api/stories/:id/viewers',requireAuth,ownStory,(req,res)=>{
   const views = dbCache.story_views.filter(v=>String(v.story_id)===req.params.id && String(v.user_id)!==String(req.authUser.id));
-  res.json(views.map(v=>({username:findUserById(dbCache,v.user_id)?.username, viewed_at:v.viewed_at})).filter(v=>v.username));
+  res.json(views.map(v=>({username:findUserById(dbCache,v.user_id)?.username, viewed_at:v.viewed_at})).filter(v=>v.username&&!community.blocked(dbCache,req.authUser.username,v.username)));
 });
 app.delete('/api/stories/:id',requireAuth,ownStory,(req,res)=>{
   const db=readDB();
@@ -1265,7 +1254,7 @@ app.post('/api/stories/:id/view', (req, res) => {
 });
 
 app.get('/api/users/suggestions', (req, res) => {
-  const db = readDB();
+  const db = visibleDB(req);
   const userId = req.authUser ? req.authUser.id : null;
   const limit = parseInt(req.query.limit) > 0 ? parseInt(req.query.limit) : 5;
   const me = findUserById(db, userId);
@@ -1299,7 +1288,7 @@ app.get('/api/users/suggestions', (req, res) => {
 
 // Search people by username or display name
 app.get('/api/users/search', (req, res) => {
-  const db = readDB();
+  const db = visibleDB(req);
   const userId = req.authUser ? req.authUser.id : null;
   const q = String(req.query.q || '').trim().toLowerCase();
   if (!q) return res.json([]);
@@ -1359,7 +1348,7 @@ app.post('/api/users/profile', (req, res) => {
 // Trending hashtags and locations, computed from real posts only
 app.get('/api/trending', (req, res) => {
   try {
-    const db = readDB();
+    const db = visibleDB(req);
     const posts = db.posts || [];
 
     const tagCounts = new Map();
@@ -1496,7 +1485,7 @@ app.post('/api/posts/:id/comment', (req, res) => {
 
 app.get('/api/users/profile', (req, res) => {
   try {
-    const db = readDB();
+    const db = visibleDB(req);
     const username = req.query.username;
     const user = findUserByUsername(db, username);
     if (!user) return res.status(404).json({ error: 'User not found' });
@@ -1537,6 +1526,7 @@ app.post('/api/users/follow', (req, res) => {
   const { follower_id } = req.body;
   const target = findUserByUsername(dbCache, req.body.following_username);
   if (!target || String(target.id) === String(follower_id)) return res.status(400).json({error:'Select another member to follow.'});
+  if (community.blocked(dbCache,req.authUser.username,target.username)) return res.status(403).json({error:'Cannot follow this account.'});
   const following_username = target.username;
   const db = readDB();
   ensureCollection(db, 'follows');
@@ -1580,7 +1570,7 @@ app.post('/api/dashboard/analyze-place', createRateLimiter('dashboard',24,60000,
     if (!overview && !boundedField(req.body,'location',200)) return res.status(400).json({error:'Invalid location.'});
     if (![0,1,7,30].includes(days)) return res.status(400).json({error:'Invalid report period.'});
     const analytics = await dashboardService.generatePlaceAnalytics(
-      overview ? '' : location, readDB(), fetch, process.env, inference.advisory, {overview, days}
+      overview ? '' : location, visibleDB(req), fetch, process.env, inference.advisory, {overview, days}
     );
     res.json(analytics);
   } catch (err) {
@@ -1591,7 +1581,7 @@ app.post('/api/dashboard/analyze-place', createRateLimiter('dashboard',24,60000,
 
 app.post('/api/ai-planner', plannerRateLimit, async (req, res) => {
   try {
-    const db = dbCache;
+    const db = community.visible(dbCache,req.authUser?.username);
     const { destination, days = 3 } = req.body;
     if (!boundedField(req.body,'destination',200) || !Number.isInteger(+days) || +days < 1 || +days > 14 ||
         ['budgetTier','groupSize','travelStyle','interests'].some(k => boundedField(req.body,k,500) === null) ||
@@ -1834,7 +1824,7 @@ app.delete('/api/comments/:id', (req, res) => {
 // drawer always reflects what actually happened on the platform.
 app.get('/api/notifications', (req, res) => {
   try {
-    const db = readDB();
+    const db = visibleDB(req);
     const userId = req.authUser.id;
     const me = findUserById(db, userId);
     if (!me) return res.json([]);
@@ -1950,7 +1940,7 @@ app.get('/api/messages/threads', (req, res) => {
     let peer = null;
     if (msg.from_username === me.username) peer = msg.to_username;
     else if (msg.to_username === me.username) peer = msg.from_username;
-    if (!peer) return;
+    if (!peer || community.blocked(db,me.username,peer)) return;
 
     const existing = peers.get(peer);
     const isNewer = !existing || new Date(msg.created_at || 0) >= new Date(existing.last_message_at || 0);
@@ -1983,6 +1973,7 @@ app.get('/api/messages/thread', (req, res) => {
   const me = findUserById(db, req.authUser.id);
   if (!me) return res.json([]);
 
+  if (community.blocked(db,me.username,peer)) return res.json([]);
   const messages = (db.messages || []).filter(m =>
     (m.from_username === me.username && m.to_username === peer) ||
     (m.to_username === me.username && m.from_username === peer)
@@ -2030,7 +2021,7 @@ app.post('/api/messages/delivered',async(req,res)=>{
   res.json(await enqueueMessage(db=>{
     const notify=new Set();
     for(const m of db.messages){
-      if(m.to_username===me&&!m.read&&!m.delivered_at&&Number(m.id)<=upto){
+      if(m.to_username===me&&!m.read&&!m.delivered_at&&Number(m.id)<=upto&&!community.blocked(db,me,m.from_username)){
         m.delivered_at=new Date().toISOString();notify.add(m.from_username);
       }
     }
@@ -2044,7 +2035,8 @@ app.post('/api/messages',async(req,res)=>{
     return res.status(400).json({error:'A recipient and message body are required'});
   const recipient=findUserByUsername(dbCache,to_username);
   if(!recipient)return res.status(404).json({error:'Recipient not found'});
-  res.json(await enqueueMessage(db=>{
+  const result = await enqueueMessage(db=>{
+    if (!readSessionToken(req) || community.blocked(db,from_username,recipient.username)) return {data:null};
     const messages=ensureCollection(db,'messages');
     const duplicate=client_id&&messages.find(m=>m.from_username===from_username&&m.client_id===client_id);
     if(duplicate)return {data:duplicate};
@@ -2053,14 +2045,16 @@ app.post('/api/messages',async(req,res)=>{
       read:false,created_at:new Date().toISOString()};
     messages.push(data);
     return {changed:true,data,notify:[from_username,recipient.username]};
-  }));
+  });
+  if (!result) return res.status(403).json({error:'This conversation is unavailable.'});
+  res.json(result);
 });
 
 // ---------- Destinations ----------
 // Derived from real posts: only places that actually have a spot attached.
 app.get('/api/destinations', (req, res) => {
   try {
-    const db = readDB();
+    const db = visibleDB(req);
     const counts = new Map();
     const seen = new Set();
 
