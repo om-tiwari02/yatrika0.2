@@ -14,15 +14,7 @@ const { AsyncLocalStorage } = require('async_hooks');
 // Load local configuration without requiring a runtime dependency. Environment
 // variables already provided by the host take precedence over .env values.
 const envFile = path.join(__dirname, '.env');
-if (fs.existsSync(envFile)) {
-  fs.readFileSync(envFile, 'utf8').split(/\r?\n/).forEach(line => {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
-    if (!match) return;
-    const configured = match[2].replace(/^(['"])(.*)\1$/, '$2').trim();
-    if (process.env[match[1]] || !configured) return;
-    process.env[match[1]] = configured;
-  });
-}
+if (fs.existsSync(envFile)) require('./environment').applyEnv(process.env,fs.readFileSync(envFile,'utf8'));
 const SESSION_SECRET = String(process.env.SESSION_SECRET || '').trim();
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 

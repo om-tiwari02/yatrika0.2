@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
+    "preflight": "node environment.js",
+    "test:browser": "node layout-test.cjs && node account-browser-test.cjs && node community-browser-test.cjs && node creator-test.cjs && node browser-test.cjs && node sos-test.cjs",
     "test": "node smoke.js && node recovery-test.cjs && node community-test.cjs"
   },
   "repository": {
@@ -29,5 +31,9 @@
   },
   "allowScripts": {
     "sqlite3@6.0.1": true
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "sharp": "0.35.6"
   }
 }

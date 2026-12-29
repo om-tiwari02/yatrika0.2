@@ -43,6 +43,14 @@ Work from top to bottom. Ship a private beta after the first two milestones and 
 - [ ] Verify HTTPS, canonical domain, origin allowlist, environment variables, health endpoint, error reporting with sensitive fields removed, monitoring and alerts. Check social previews and missing pages.
 - [ ] Confirm the mobile device matrix, moderation process, support channel, privacy copy and release owner. Deploy only when requested. Monitor errors, mail delivery and AI spend after rollout.
 
+## Running the checks
+
+- Run `npm test` for the isolated HTTP, recovery, deletion and moderation suites. Storage and email failure messages are intentional fixture cases.
+- Run `npm run test:browser` with Chrome installed and the development dependencies from `npm ci --ignore-scripts`. It uses isolated fixtures and mocked delivery. Real SMS, mail and provider checks remain separate.
+- Run `npm run preflight` in the target environment. It validates configuration without contacting providers or displaying credential values. A local checkout normally has unmet production settings.
+- Host values take precedence over the first non-empty entry in `.env`. Keep a single active SESSION_SECRET. A different value invalidates existing logins.
+- In the feed, open your own profile and choose **Privacy & safety**. Moderators listed in ADMIN_USER_IDS can open **Review reports** and **Review history** there.
+
 ## Owner decisions
 
 The repository already has a Render configuration. Confirm the hosting target and domain, support address and first moderator account before staging. Live creator verification needs an approved provider. Keep it unavailable otherwise. Put service credentials directly in the host's protected environment settings.
