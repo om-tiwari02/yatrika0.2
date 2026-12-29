@@ -2105,75 +2105,117 @@ body:has(> #sosWidgetContainer) main { padding-bottom: 100px; }
   #appToast { max-width: calc(100vw - 36px); }
 }
 
-/* Feed palette. Other screens also load this stylesheet. */
+/* Monochrome feed. Keep media, alerts and safety status colors independent. */
 body:has(> .app-container) {
-  --bg-primary: #081613;
-  --bg-secondary: #102521;
-  --bg-card: #142b26;
-  --input-bg: #0b1d1b;
-  --text-primary: #f6f6ee;
-  --text-secondary: #d0e1db;
-  --text-muted: #a9beb6;
-  --accent: #f1be75;
-  --accent-hover: #ffd69b;
-  --accent-bg: #f1be751c;
-  --card-border: #a7d9c632;
-  --card-hover-border: #ecc38a75;
-  --line: #a7d9c638;
-  --feed-mint: #96ddc5;
-  background-color: var(--bg-primary);
-  background-image:
-    radial-gradient(ellipse at 20% 0%, #1e4f443d, transparent 56%),
-    radial-gradient(ellipse at 92% 12%, #62523724, transparent 48%),
-    linear-gradient(160deg, #0b1c19, #081411 86%);
+  color-scheme: dark;
+  --bg-primary: #000;
+  --bg-secondary: #101010;
+  --bg-card: #131313;
+  --input-bg: #1c1c1c;
+  --text-primary: #fff;
+  --text-secondary: #e3e3e3;
+  --text-muted: #b0b0b0;
+  --accent: #fff;
+  --accent-hover: #dedede;
+  --accent-bg: #202020;
+  --card-border: #303030;
+  --card-hover-border: #505050;
+  --line: #303030;
+  --gold: #fff;
+  --forest: #121212;
+  background: var(--bg-primary);
+  color: var(--text-primary);
 }
-.app-container .feed-head .feed-brand { color: #ffdb9f; }
+.app-container .feed-head .feed-brand,
+.app-container .feed-head nav a:hover { color: #fff; }
 .app-container .feed-head nav a { color: var(--text-secondary); }
-.app-container .feed-head nav a:hover { color: var(--accent-hover); }
-.app-container .feed-tabs button { color: #b6ccc4; }
-.app-container .feed-tabs button:hover { color: #fff8eb; background-color: #b8ffe714; }
+.app-container .feed-tabs button { color: var(--text-muted); }
+.app-container .feed-tabs button:hover { color: #fff; background: #121212; }
 .app-container .feed-tabs button.active {
-  color: #ffd197;
-  background-image: linear-gradient(180deg, #f1be7505, #f1be7512);
-  border-bottom-color: var(--accent);
+  color: #fff;
+  background: #181818;
+  border-bottom-color: #fff;
 }
-.app-container .guest-login-banner {
-  background: linear-gradient(110deg, #253931, #172e29);
-  border-color: #d7b37859;
-}
-.app-container .guest-login-banner > span,
-.app-container .feed-empty-state > span { color: var(--accent); }
-.app-container :is(.guest-login-btn, #emptyCreateBtn, [data-verify-creator], .bottom-nav-create) {
-  color: #22190c;
-  background: linear-gradient(115deg, #ffd69c, #efb466);
-  border-color: #ffdc9e80;
-}
-.app-container :is(.guest-login-btn, #emptyCreateBtn, [data-verify-creator], .bottom-nav-create):hover {
-  background: var(--accent-hover);
-}
-.app-container :is(.stories-tray-container, .field-note-card, .glass-panel, .current-user-widget, .suggestions-card) {
+.app-container :is(.guest-login-banner, .current-user-widget, .suggestions-card,
+  .feed-right-sidebar > .glass-panel, .feed-empty-state, #feedUpgradeProWidget) {
+  background: var(--bg-card);
   border-color: var(--card-border);
 }
-.app-container :is(.field-note-card, .feed-empty-state, .current-user-widget, .suggestions-card, .feed-right-sidebar > .glass-panel) {
-  background: linear-gradient(120deg, #172f29, #11251f);
+.app-container .field-note-card { background: #090909; border-color: var(--card-border); }
+.app-container .field-note-card:hover { border-color: var(--card-hover-border); }
+.app-container .post-media-container, .app-container .explore-grid-tile { background: #000; }
+.app-container .stories-tray-container { border-color: var(--line); }
+.app-container .story-ring-wrap { background: #202020 !important; }
+.app-container .story-avatar-img { border-color: #ddd; }
+.app-container .seen .story-avatar-img { border-color: #444; }
+.app-container .story-add-badge { background: #fff; color: #000; border-color: #000; }
+.app-container .user-widget-avatar { border-color: #525252; }
+/* Only neutralize the generated initials, never uploaded profile photos. */
+body:has(> .app-container) img[src^="data:image/svg+xml,"][src*="%232a3027"] {
+  filter: grayscale(1) brightness(1.35);
 }
-.app-container #feedUpgradeProWidget {
-  background: linear-gradient(125deg, #28372c, #192b25);
-  border-color: #e6ba764d;
-}
-.app-container :is(.field-note-card:hover, .user-widget-avatar) { border-color: var(--card-hover-border); }
-.app-container :is(.suggestions-header, .story-author-name, .post-likes-count) { color: var(--text-secondary); }
 .app-container :is(.text-white\/40, .text-white\/45, .text-white\/50, .text-white\/60) { color: var(--text-muted); }
-.app-container .text-white\/70 { color: var(--text-secondary); }
-.app-container :is(.switch-account-link, .suggestions-header button, .quick-symbol-btn) { color: var(--accent); }
-.app-container :is(.post-location-tag, .post-tags, .feed-right-sidebar .glass-panel .font-bold.text-\[\#d2a35c\]) { color: var(--feed-mint); }
-.app-container .post-location-tag:hover { color: #c5ffec; }
-.app-container .post-caption { color: #e1ece6; }
-.app-container .post-caption .caption-username { color: var(--text-primary); }
-.app-container .post-verified-badge { background-color: #efb46616; border-color: #efb46659; }
-.app-container .story-add-badge { background-color: var(--accent); border-color: var(--bg-primary); }
-.app-container .mobile-bottom-nav { background-color: #0a1917fa; border-color: var(--card-border); }
+.app-container :is(.text-white\/70, .suggestions-header, .story-author-name, .post-caption, .post-tags) {
+  color: var(--text-secondary);
+}
+.app-container :is(.switch-account-link, .suggestions-header button, .post-caption .caption-username,
+  .post-likes-count, .quick-symbol-btn, .action-icon-btn.saved, .post-location-tag:hover) { color: #fff; }
+.app-container .post-location-tag { color: #c4c4c4; }
+.app-container :is(.post-verified-badge, .post-ai-badge-pill, .spot-guide-wrap, .follow-pill-btn) {
+  background-color: #1c1c1c;
+  border-color: #454545;
+  color: #fff;
+}
+.app-container .spot-guide-toggle { background: #222; color: #fff; }
+.app-container .spot-guide-toggle:hover { background: #303030; }
+.app-container .follow-pill-btn:hover { color: #000; background-color: #fff; }
+.app-container .mobile-bottom-nav { background: #000000fa; border-top-color: var(--line); }
 .app-container .bottom-nav-item.active:not(.bottom-nav-profile):not(.bottom-nav-create) {
-  background-color: var(--accent-bg);
-  color: var(--accent);
+  background: var(--accent-bg);
+  color: #fff;
+}
+.app-container .feed-right-sidebar { scrollbar-color: #525252 transparent; }
+body:has(> .app-container) :is(#mobileSafetyDock, #safetyStack) {
+  background: #151515;
+  border-color: #383838;
+}
+body:has(> .app-container) :is(#feedSafetySwitch, #manageSosContacts) { color: #fff; }
+body:has(> .app-container) :is(#feedListening, #feedSafetyOptions, #travelerSos p) { color: #ccc; }
+body:has(> .app-container) #feedSafetySwitch[aria-checked=false] .switch-track { background: #555; }
+body:has(> .app-container) #feedSafetySwitch[aria-checked=false] #feedSafetyValue { color: #bbb; }
+
+/* Controls and overlays shared by the feed, profile and composer. */
+body:has(> .app-container) :is(.glass-panel, .action-sheet-card, .notifications-flyout-drawer,
+  .bg-\[\#101714\], .bg-\[\#091210\], .bg-\[\#0c1613\], #proVerifyModal) {
+  background-color: var(--bg-card);
+  border-color: var(--card-border);
+}
+body:has(> .app-container) :is(.tool, .tools input, #photoTools button, #postReview,
+  .outgoing, .incoming, .bg-\[\#d2a35c\]\/10, #proVerifyModal .pro-demo) {
+  background: var(--input-bg);
+  border-color: #383838;
+  color: #fff;
+}
+body:has(> .app-container) :is(.text-\[\#d2a35c\], .text-\[\#e6c78e\], .search-result-icon,
+  #proVerifyModal small, #proVerifyModal .pro-restart, #demoCode) { color: #fff; }
+body:has(> .app-container) :is(.glass-input, #proVerifyModal input) {
+  background: var(--input-bg);
+  border-color: #404040;
+}
+body:has(> .app-container) :is(.glass-input, #proVerifyModal input):focus {
+  border-color: #eee;
+  box-shadow: 0 0 0 3px #ffffff1a;
+}
+body:has(> .app-container) :focus-visible { outline-color: #fff !important; }
+body:has(> .app-container) :is(.guest-login-btn, #emptyCreateBtn, [data-verify-creator],
+  .bottom-nav-create, .bg-\[\#d2a35c\], #proVerifyModal .pro-submit, .tool[aria-pressed=true]) {
+  color: #000;
+  background: #fff;
+  border-color: #fff;
+  box-shadow: none;
+}
+body:has(> .app-container) :is(.guest-login-btn, #emptyCreateBtn, [data-verify-creator],
+  .bottom-nav-create, .bg-\[\#d2a35c\], #proVerifyModal .pro-submit):hover {
+  color: #000;
+  background: #dedede;
 }

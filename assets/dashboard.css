@@ -1,10 +1,10 @@
 .dashboard {
-  --muted:#bdccc5;
-  --accent:#f3cd90;
+  --muted:#c7c7c7;
+  --accent:#fff;
   width:min(100%,1240px);
   margin:24px auto;
   padding:0 clamp(14px,3vw,32px);
-  color:#fcf4e6;
+  color:#fff;
   line-height:1.5;
 }
 .dashboard [hidden] {display:none!important}
@@ -42,12 +42,12 @@
 #placeGroups article {background:none;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:0;align-items:center}
 #placeGroups button {text-align:left;background:none;border:none;padding:4px 0;line-height:1.35}
 #placeGroups button:hover {text-decoration:underline;color:var(--accent)}
-#placeGroups progress {grid-column:1/-1;display:block;width:100%;height:6px;border-radius:8px;overflow:hidden;accent-color:#88cdb1}
-#placeGroups progress::-webkit-progress-bar {background:#294039}
-#placeGroups progress::-webkit-progress-value {background:#88cdb1;border-radius:8px}
+#placeGroups progress {grid-column:1/-1;display:block;width:100%;height:6px;border-radius:8px;overflow:hidden;accent-color:#eee}
+#placeGroups progress::-webkit-progress-bar {background:#383838}
+#placeGroups progress::-webkit-progress-value {background:#eee;border-radius:8px}
 .dashboard .legend,#mapTooltip {font-size:13px;margin-top:14px;color:var(--muted)}
 #pinPanel {margin-top:22px}
-#heatmapViewport {position:relative;aspect-ratio:1;overflow:hidden;background:#071611;border-radius:14px}
+#heatmapViewport {position:relative;aspect-ratio:1;overflow:hidden;background:#101010;border-radius:14px}
 #heatmapOverlay {position:absolute;inset:0}
 #heatmapOverlay a {position:absolute;transform:translate(-50%,-50%)}
 #heatmapOverlay a:is(:hover,:focus-visible) {outline:1px solid var(--accent)}
@@ -78,7 +78,7 @@
   #uploadList span {grid-column:1/-1;margin-left:0}
 }
 
-#travelBrief {margin-top:18px;border-color:#e7bf7b40;overflow-wrap:anywhere}
+#travelBrief {margin-top:18px;border-color:#ffffff40;overflow-wrap:anywhere}
 #travelBrief h2 {margin:8px 0 10px}
 #briefText {max-width:96ch;line-height:1.68}
 #briefNote {margin-top:14px}
