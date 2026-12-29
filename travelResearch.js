@@ -47,6 +47,22 @@ function listings(guide){
   }
   return results;
 }
+// Capture short price and seasonal context, including text beyond the listing title.
+function guideNotes(text){
+  const prices=[];
+  for(const section of ['See','Eat','Get around','Sleep']){
+    const part=text.split('\n== '+section+' ==')[1]?.split(/\n== [^=\n]+ ==/)[0]||'';
+    const lines=part.split('\n').filter(s=>/(?:[₹€£$¥]|\bINR\b|\bRs\.?)\s*[\d,]+/i.test(s));
+    for(const line of lines.slice(0,3)){
+      const at=line.search(/[₹€£$¥]|\bINR\b|\bRs\.?/i);
+      prices.push(section+' · '+clean(line.slice(Math.max(0,at-75),at+100),180));
+    }
+  }
+  const seasons=text.split(/[.!?\n]/).filter(s=>/\b(?:busy|busiest|peak season|off.season|crowded|crowds|weekends|best time)\b/i.test(s))
+    .slice(0,5).map(s=>clean(s,200));
+  return {prices,seasons};
+}
+
 async function search(destination,request){
   const place=clean(destination,110).replace(/[^\p{L}\p{M}\d ,'-]/gu,' ').trim();
   if(!place)return {items:[],sources:[],status:'empty'};
@@ -54,12 +70,14 @@ async function search(destination,request){
     pages('wikivoyage',place,1,request),pages('wikipedia',place+' tourist attractions',10,request)
   ]);
   const sources=[],items=[];
+  let contextNotes={};
   const guide=guideResult.value?.[0];
   const name=place.split(',')[0].trim();
   const normalizedName=normalize(name);
   if(guide&&matches(name,guide.title+' '+guide.text.slice(0,300))){
     sources.push({title:guide.title+' · Wikivoyage',url:guide.url,note:clean(guide.text,370)});
     items.push(...listings(guide));
+    contextNotes=guideNotes(guide.text);
   }
   for(const page of wikiResult.value||[]){
     // A place name inside an unrelated attraction name (e.g. Goa Gajah)
@@ -79,7 +97,7 @@ async function search(destination,request){
     if(!key||seen.has(key))return false;
     seen.add(key);return true;
   });
-  return {items:unique,sources,status:sources.length?'found':
+  return {items:unique,sources,...contextNotes,status:sources.length?'found':
     [guideResult,wikiResult].some(r=>r.status==='rejected')?'unavailable':'empty'};
 }
 

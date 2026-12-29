@@ -1,5 +1,6 @@
 // Research informs the travel brief. Counts, reports and map pins stay post-only.
 const research=require('./travelResearch');
+const updates=require('./destinationUpdates');
 
 const INDIA_BOUNDS = { minLon: 68, maxLon: 97, minLat: 8, maxLat: 37 };
 
@@ -78,28 +79,35 @@ async function generatePlaceAnalytics(location,db,request=fetch,env=process.env,
   const byCount=(a,b)=>b.count-a.count;
   const places=[...groups.values()].sort(byCount);
   const focus=overview?places[0]?.place||'India':query;
-  const [notifications,web]=await Promise.all([Promise.all(flags),research.search(focus,request)]);
+  const [notifications,web,current]=await Promise.all([Promise.all(flags),research.search(focus,request),updates(focus,request)]);
   notifications.sort((a,b)=>(b.weight||0)-(a.weight||0));
   uploads.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
-  const brief=await travelBrief(focus,web,uploads,notifications,env,request);
-  return {brief,locationName:overview?'All destinations':query,overview,days,
+  const brief=await travelBrief(focus,web,uploads,notifications,current,env,request);
+  return {brief,current,locationName:overview?'All destinations':query,overview,days,
     destinations:[...destinations.values()].sort(byCount),uploads:uploads.slice(0,60),
     safetyIndex:null,trafficIndex:null,crowdIndex:null,infraRating:null,bestHours:null,
     avoidHours:null,heatmapPoints,notifications,userPostsCount:uploads.length,dataSource:brief.sources.join('+')||'none',
     excluded,unknown,places,halfLife};
 }
-async function travelBrief(focus,web,uploads,notifications,env,request){
+async function travelBrief(focus,web,uploads,notifications,current,env,request){
   const posts=uploads.filter(p=>trust.matches({location:p.place},focus)).slice(0,8);
   if(!posts.length)posts.push(...uploads.slice(0,6));
   const sources=web.sources.slice(0,6);
   const data={destination:focus,
+    date:new Date().toLocaleDateString('en-GB',{timeZone:current.weather?.timezone||'UTC',dateStyle:'full'}),
+    guideSeasonality:web.seasons||[],weather:current.weather,
+    recentHeadlines:current.news.map(({title,date},ref)=>({title,date,ref})),
     community:posts.map((p,i)=>({ref:i,place:p.place,excerpt:research.clean(p.excerpt),date:p.created_at})),
     reports:notifications.filter(n=>posts.some(p=>p.id===n.postId)).slice(0,4).map(n=>({
       topic:n.category,status:n.status,reported:n.created_at})),
     web:sources.map(({title,note},i)=>({ref:i,title,note})),
     highlights:web.items.filter(i=>i.kind==='Visit').slice(0,8).map(i=>i.title)};
-  const prompt='Write one concise visitor briefing for the destination as JSON {"summary":"...","posts":[0],"web":[0]}. '+
+  const prompt='Write one concise visitor briefing for the destination as JSON {"summary":"...","posts":[0],"web":[0],"crowd":"Moderate","reason":"...","visit":"...","newsRef":null}. '+
     'Combine relevant community experiences and guide research in 3 to 5 sentences. Give a realistic visiting sequence with named places and practical advice. '+
+    'Use dated recent headlines for relevant context only, no claims beyond the titles. Only cite current weather supplied as weather. '+
+    'Estimate typical sightseeing crowds for this date as Quiet, Moderate, Busy or Unknown. Use recent local tourism crowd reports first, then guide, season and weekday patterns. Never imply live measurement or give percentages. '+
+    'Set newsRef to one relevant recentHeadlines index if it directly describes visitor numbers, otherwise null. Give a short reason specific to the location and date. '+
+    'Use Unknown if evidence is insufficient. Give visit as one suggested time window with a named sight and a practical way to avoid a queue. Do not claim confirmed opening hours. '+
     'Cite the zero-based refs actually used in the two separate arrays, at least one per available group. Use [] for missing groups. '+
     'Do not invent posts, quotes, current conditions, prices, live alerts, safety judgments or opening hours. No URLs or markdown. '+
     'If no sources are available, suggest general ideas from your knowledge only for a known destination. Return an empty summary for unknown places.';
@@ -121,8 +129,14 @@ async function travelBrief(focus,web,uploads,notifications,env,request){
   const ideas=stops.length?'Places to explore around '+focus+' include '+stops.map(x=>x.title).join(', ')+'.':
     links.length?'Explore '+focus+' using the linked travel guides.':'';
   const fallback=[ideas,evidence.length?'Review the traveler reports below for local context.':''].filter(Boolean).join(' ');
-  return {focus,summary:result?.summary.trim()||fallback||'No reliable details found. Try a nearby city or add the state or country.',
+  const headline=Number.isInteger(result?.newsRef)?current.news[result.newsRef]:null;
+  const relevant=headline&&/\b(?:footfall|rush|packed|crowd\w*|queues?|throng\w*|surge|influx|visitor numbers)\b/i.test(headline.title);
+  const level=['Busy','Moderate','Quiet'].includes(result?.crowd)&&(sources.length||posts.length||relevant)?result.crowd:'Unknown';
+  const crowd={level,newsRef:relevant?result.newsRef:null,
+    reason:level!=='Unknown'&&typeof result.reason==='string'?research.clean(result.reason,210):'No reliable crowd estimate for this date.',
+    visit:typeof result?.visit==='string'?research.clean(result.visit,230):''};
+  return {focus,crowd,summary:result?.summary.trim()||fallback||'No reliable details found. Try a nearby city or add the state or country.',
     links,posts:evidence,web_status:web.status,
-    sources:[...(result?['groq']:[]),...(links.length?['web']:[]),...(evidence.length?['community_posts']:[])]};
+    sources:[...(result?['groq']:[]),...(links.length||current.news.length||current.weather?['web']:[]),...(evidence.length?['community_posts']:[])]};
 }
 module.exports={generatePlaceAnalytics};

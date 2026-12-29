@@ -47,8 +47,36 @@
     return total;
   }
 
+  function renderUpdates() {
+    const {weather,news,newsUnavailable}=data.current;
+    const {crowd}=data.brief;
+    const zone=weather?.timezone||'UTC';
+    const date=(time,clock=false)=>new Date(time).toLocaleString('en-IN',{
+      timeZone:zone,month:'short',day:'numeric',...(clock?{hour:'numeric',minute:'2-digit',timeZoneName:'short'}:{})
+    });
+    byId('crowdLevel').textContent=crowd.level==='Unknown'?'Unavailable':'Likely '+crowd.level.toLowerCase();
+    byId('crowdReason').textContent=crowd.reason;
+    byId('crowdBasis').textContent=crowd.level==='Unknown'?'No live counter available.':
+      (crowd.newsRef!=null?'Recent report · '+date(news[crowd.newsRef].date):'Typical visitor patterns')+' · AI estimate, not a live count';
+    byId('visitTip').textContent=crowd.visit||'No suggested time available. Check the venue’s current schedule before visiting.';
+    byId('weatherNow').textContent=weather?[weather.temperature+' °C',weather.sky].filter(Boolean).join(' · '):'Unavailable';
+    byId('weatherTime').textContent=weather?weather.place+' · '+date(weather.time,true):'No recent forecast for this location.';
+    const rows=byId('recentNews');
+    rows.replaceChildren();
+    if(!news.length)rows.append(element('p',newsUnavailable?'Recent news could not be retrieved.':'No matching travel headlines in the last week.'));
+    for(const [i,item] of news.entries()){
+      const link=element('a');
+      link.href=item.url;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.append(element('span',item.title+' ↗'),element('small',[item.publisher,date(item.date),crowd.newsRef===i?'Crowd report':''].filter(Boolean).join(' · ')));
+      rows.append(link);
+    }
+  }
+
   function renderBrief() {
     const brief = data.brief;
+    renderUpdates();
     const labels = {groq:'Groq AI', web:'Web research', community_posts:'Community'};
     byId('briefSources').textContent = brief.sources.map(key=>labels[key]).join(' · ') || 'Travel research';
     byId('briefTitle').textContent = (data.overview ? 'Destination spotlight · ' : 'Travel brief · ') + brief.focus;
@@ -188,7 +216,7 @@
     input.value = requested;
     byId('dashboardPlaceTitle').textContent = requested || 'All destinations';
     byId('dashResults').hidden = byId('retry').hidden = true;
-    byId('dashStatus').textContent = 'Searching travel guides and reviewing posts with Groq…';
+    byId('dashStatus').textContent = 'Checking travel guides, recent news, weather and traveler posts…';
     try {
       const res = await fetch(window.yatrikaApi + '/dashboard/analyze-place', {
         method: 'POST', headers: {'Content-Type':'application/json'}, signal: request.signal,

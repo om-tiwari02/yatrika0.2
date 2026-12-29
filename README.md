@@ -80,7 +80,7 @@
 *Files: `planner.html`, `travelPlannerService.js`*
 - **Personalized Itinerary Engine**: Configurable parameters for destination, starting city, trip duration (1-14 days), budget tier (*Budget, Moderate, Luxury*), vibe profile, pacing, and group dynamics.
 - The server uses `GROQ_API_KEY` from the environment or local `.env`. The default model is `qwen/qwen3.8-27b`.
-- Every itinerary and day regeneration searches Wikivoyage and Wikipedia using the destination name. Groq combines web findings with eligible traveler posts and trip preferences. Activities link to a guide or a post. Extra AI-only ideas are labeled. Only reported numeric costs enter the subtotal.
+- Every itinerary and day regeneration searches Wikivoyage and Wikipedia using the destination name. Groq combines web findings with eligible traveler posts and trip preferences. Activities link to a guide or a post. Extra AI-only ideas are labeled. Groq estimates time windows and INR amounts for the selected group size. The trip total includes each posted amount once, estimates for unpriced stops, remaining meals, local transport and overnight lodging. It excludes travel to and from the destination. Additional expenses are estimates, not booking quotes.
 - **Travel Toolkit**:
   - Comprehensive estimated budget breakdown (stay, transit, food, activities).
   - Dynamic interactive packing checklist with categorized toggles.
@@ -88,6 +88,7 @@
 
 ### 5. Tourism & Hazard Analytics Dashboard
 *Files: `dashboard.html`, `assets/dashboard.js`, `assets/dashboard.css`, `dashboardService.js`*
+- The travel brief adds Google News travel headlines from the past week and time-stamped Open-Meteo weather when available. The crowd outlook is a qualitative AI estimate informed by dated reports and typical travel patterns. No live visitor counter is connected.
 - Each dashboard request searches the same sites and uses Groq to write one destination brief. The overview focuses on the most-posted place in the selected period, or India when no posts qualify. The date filter, metrics, advisories and heatmap cover community activity only.
 - The overview shows eligible posts by place with up to 60 recent source previews. Search a destination or select a period to narrow the results. Expand the exclusion count to see why posts were omitted.
 - The India heatmap appears when posts include coordinates inside the supported bounds. Reports without coordinates still appear in the list.
@@ -220,7 +221,7 @@ The backend operates on `http://localhost:3000` (or configured port). All endpoi
 ### AI Travel Planner & Groq
 | Method | Endpoint | Description | Request Body Payload |
 |---|---|---|---|
-| `POST` | `/api/ai-planner` | Build an itinerary from web research and available posts | `{ destination, days, budget, budgetTier, groupSize, travelStyle, interests }` |
+| `POST` | `/api/ai-planner` | Build an itinerary from web research and available posts | `{ destination, days, budget, budgetTier, groupSize, travelers, travelStyle, interests }` |
 | `GET` | `/api/destinations` | List destinations with active posts | — |
 | `GET` | `/api/config/groq-key` | Check if Groq API key is set | — |
 | `POST` | `/api/config/groq-key` | Save Groq API key securely to `.env` | `{ apiKey }` |

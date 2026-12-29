@@ -1573,6 +1573,8 @@ app.post('/api/ai-planner', plannerRateLimit, async (req, res) => {
     const { destination, days = 3 } = req.body;
     if (!boundedField(req.body,'destination',200) || !Number.isInteger(+days) || +days < 1 || +days > 14 ||
         ['budgetTier','groupSize','travelStyle','interests'].some(k => boundedField(req.body,k,500) === null) ||
+        (req.body.travelers!=null&&(!Number.isInteger(req.body.travelers)||req.body.travelers<1||req.body.travelers>50))||
+        (req.body.tripDays!=null&&(!Number.isInteger(req.body.tripDays)||req.body.tripDays<1||req.body.tripDays>14))||
         (req.body.regenerateDay!=null&&(!Number.isInteger(req.body.regenerateDay)||req.body.regenerateDay<1||req.body.regenerateDay>14))||
         (req.body.budget && !/^\d{1,9}(?:\.\d{1,2})?$/.test(String(req.body.budget)))) return res.status(400).json({error:'Enter a destination and a trip length of 1 to 14 days.'});
     const plan = await travelPlanner.generateTravelPlan({ ...req.body, destination: destination.trim(), days:+days, budget:String(req.body.budget || ''), groqApiKey:'' }, db);

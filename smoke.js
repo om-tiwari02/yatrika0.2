@@ -51,6 +51,8 @@ async function fixture(options={}) {
   }
   const provider = {status:200,calls:0,plan:{itinerary:[{day:1,activities:[{ref:0,time:'09:00'}]}]}};
   async function mockFetch(url,optionsForFetch) {
+    if(/^https:\/\/(?:news\.google\.com|(?:geocoding-api|api)\.open-meteo\.com)\//.test(url))
+      return options.updatesMock?options.updatesMock(new URL(url)):Response.json({}, {status:503});
     if(/^https:\/\/en\.wiki(pedia|voyage)\.org\//.test(url))
       return options.searchMock?options.searchMock(new URL(url)):Response.json({query:{pages:[]}});
     if(options.creatorMock && url.startsWith('https://creator.invalid/')){
@@ -244,11 +246,19 @@ async function smoke() {
 async function researchSmoke(){
   const searched=[];
   let outage=false;
-  const f=await fixture({searchMock:url=>{
+  const f=await fixture({updatesMock:url=>{
+    const now=Date.now();
+    if(url.hostname==='geocoding-api.open-meteo.com')return Response.json({results:[{name:'Jaipur',latitude:26.9,longitude:75.8}]});
+    if(url.hostname==='api.open-meteo.com')return Response.json({current:{temperature_2m:22,time:Math.floor(now/1000),weather_code:1},timezone:'Asia/Kolkata'});
+    const article=(name,age,url)=>'<item><title>'+name+' sees tourist crowds</title><pubDate>'+new Date(now-age*86400000).toUTCString()+'</pubDate><link>'+url+'</link></item>';
+    const path='https://news.google.com/rss/articles/test';
+    return new Response('<rss>'+article('Jaipur',9,path)+article('Mumbai',1,path)+
+      article('Jaipur',0,'javascript:bad')+article('Jaipur',1,path)+'</rss>');
+  },searchMock:url=>{
     searched.push(url.hostname);
     if(outage)throw Error('Simulated search outage');
     const page=url.hostname.includes('wikivoyage')
-      ?{title:'Jaipur',extract:'Jaipur in India.\n== See ==\n1 Amber Fort. Historic site.\n2 City Palace. Palace in Jaipur.'}
+      ?{title:'Jaipur',extract:'Jaipur in India.\n== See ==\n1 Amber Fort. Historic site. Entry ₹100.\n2 City Palace. Palace in Jaipur.'}
       :{title:'Hawa Mahal',extract:'A palace in Jaipur.'};
     return Response.json({query:{pages:[page]}});
   }});
@@ -260,19 +270,31 @@ async function researchSmoke(){
         const user=await f.signup('researcher');
         await api('posts',{location:destination,description:'Garden walk',must_visit_name:'Central Park',media:'https://example.invalid/photo.jpg'},user.token);
       }
-      provider.plan={summary:'Walk through the city and explore Amber Fort and the nearby sights.',posts:withPost?[0]:[],web:[0]};
+      provider.plan={summary:'Walk through the city and explore Amber Fort and the nearby sights.',posts:withPost?[0]:[],web:[0],crowd:'Busy',reason:'Recent visitor rush',visit:'Start at Amber Fort.',newsRef:0};
       const report=await api('dashboard/analyze-place',{location:destination});
       assert.equal(report.userPostsCount,Number(withPost));
+      assert.equal(report.current.news.length,1);
+      assert.equal(report.current.weather.temperature,22);
+      assert.equal(report.brief.crowd.level,'Busy');
+      assert.equal(report.brief.crowd.newsRef,0);
+      assert(provider.last.includes('Jaipur sees tourist crowds'));
       assert.deepEqual(report.brief.sources,withPost?['groq','web','community_posts']:['groq','web']);
       assert.equal(report.brief.posts.length,Number(withPost));
       assert.equal(report.heatmapPoints.length,0);
       assert(provider.last.includes('Amber Fort'));
       assert.equal(provider.last.includes('Garden walk'),withPost);
-      provider.plan={itinerary:[{day:1,activities:[{ref:0,time:'09:00'},{ref:1,time:'11:00'}]}]};
-      const plan=await api('ai-planner',{destination,days:1});
+      provider.plan={itinerary:[{day:1,extraMeals:500,extraLocalTravel:200,overnight:900,
+        activities:[{ref:0,time:'09:00',minutes:90,inr:300},{ref:1,time:'11:00',minutes:60,inr:0}]}]};
+      const plan=await api('ai-planner',{destination,travelers:2,days:1});
       assert.equal(plan.has_platform_post,withPost);
       assert.equal(plan.generation,'groq');
-      assert.equal(plan.total,null);
+      assert.equal(plan.total,1000);
+      assert.equal(plan.budget_estimate.estimated,1000);
+      assert.equal(plan.budget_estimate.by_kind.Stay,0);
+      assert.equal(plan.itinerary[0].activities[0].end_time,'10:30');
+      assert.equal(plan.itinerary[0].activities[1].estimated_cost,0);
+      assert(provider.last.includes('Entry ₹100'));
+      assert.equal(JSON.parse(JSON.parse(provider.last).messages[1].content).travelers,2);
       assert.equal(plan.itinerary[0].activities[1].source,'web');
       assert.match(plan.itinerary[0].activities[1].url,/^https:\/\/en\.wikivoyage\.org\/wiki\/Jaipur/);
       assert(provider.last.includes('Hawa Mahal'));
@@ -280,6 +302,10 @@ async function researchSmoke(){
     }
     assert.equal(searched.length,8);
     assert.equal(provider.calls,4);
+    const firstDay=await api('ai-planner',{destination,days:1,travelers:2,tripDays:3,regenerateDay:1});
+    assert.equal(firstDay.total,1900);
+    await api('ai-planner',{destination,travelers:0},null,400);
+    assert.deepEqual(require('./assets/tripBudget')([{activities:[{kind:'Food',cost:240,estimated_cost:300},{kind:'Visit',cost:null,estimated_cost:60}]}]).total,300);
     provider.status=429;
     const fallback=await api('ai-planner',{destination,days:1});
     assert.equal(fallback.generation,'mixed');

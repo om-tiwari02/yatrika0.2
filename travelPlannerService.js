@@ -81,9 +81,13 @@ function choices(posts){
   }
   return list;
 }
-// The model only schedules evidence IDs. A new title is permitted when
-// coverage is sparse, with no price, link or claim that a traveler posted it.
-function decode(obj,days,items,destination,allowIdeas){
+const tripBudget=require('./assets/tripBudget');
+const estimate=value=>Number.isFinite(value)&&value>=0&&value<=10000000?Math.round(value):null;
+function minutes(time){
+  const [h,m]=time.split(':').map(Number);
+  return h*60+m;
+}
+function decode(obj,days,items,destination,allowIdeas,tripDays,regenerateDay){
   if(!Array.isArray(obj?.itinerary)||obj.itinerary.length!==days)return null;
   const selected=new Set();
   const itinerary=obj.itinerary.map((day,i)=>{
@@ -101,9 +105,22 @@ function decode(obj,days,items,destination,allowIdeas){
       seen.add(research.normalize(item.title));
       selected.add(item.source==='web'?'web':item.post_id!=null?'community':'idea');
       const {note,...entry}=item;
-      return {...entry,time:a.time};
+      const duration=Number.isInteger(a.minutes)&&a.minutes>=10&&a.minutes<=720?a.minutes:null;
+      return {...entry,time:a.time,duration_min:duration,estimated_cost:entry.cost==null?estimate(a.inr):null};
     }).sort((a,b)=>a.time.localeCompare(b.time));
-    return {day:i+1,title:'Day '+(i+1),activities};
+    for(const [index,a] of activities.entries()){
+      const next=activities[index+1];
+      const start=minutes(a.time),gap=(next?minutes(next.time):1440)-start;
+      if(gap<10)throw Error();
+      if(a.duration_min){
+        a.duration_min=Math.min(a.duration_min,gap);
+        const end=start+a.duration_min;
+        a.end_time=[Math.floor(end/60),end%60].map(n=>String(n).padStart(2,'0')).join(':');
+      }
+    }
+    const allowances={Food:estimate(day.extraMeals),Transport:estimate(day.extraLocalTravel)};
+    if((regenerateDay||i+1)<tripDays&&!activities.some(a=>a.kind==='Stay'))allowances.Stay=estimate(day.overnight);
+    return {day:i+1,title:'Day '+(i+1),activities,allowances};
   });
   if(items.some(a=>a.source==='web')&&!selected.has('web')||
      items.some(a=>a.post_id!=null)&&!selected.has('community'))return null;
@@ -139,6 +156,8 @@ function sourceItinerary(items,days,offset=0){
 
 async function generateTravelPlan(params,db){
   const {destination,days,budgetTier,groupSize,travelStyle,interests,regenerateDay}=params;
+  const travelers=params.travelers??({solo:1,couple:2,friends:4,family:4}[groupSize]||1);
+  const tripDays=regenerateDay?(params.tripDays||regenerateDay):days;
   const web=await research.search(destination,fetch);
   const local=choices(searchPlatformPosts(destination,db)).slice(0,36);
   // Avoid repeating a community stop as a separate web activity.
@@ -149,16 +168,20 @@ async function generateTravelPlan(params,db){
   const items=[...local,...online];
   items.forEach((a,i)=>a.ref=i);
   const allowIdeas=items.length<days*2;
-  const system='Build a practical trip as JSON {"itinerary":[{"day":1,"activities":[{"ref":0,"time":"09:00"}]}]}. '+
-    'Use exactly the requested days, consecutive from 1. Aim for 3 to 5 stops per day if possible. Use 1 to 8 distinct item IDs per day, in HH:MM order. '+
-    'Combine community stops AND web stops in one trip, using at least one from EACH available group. Group nearby sights, avoid repeats, consider interests and budget in INR. '+
-    'Prioritize specific sites over general city or region names. Never create prices, links, or IDs. '+
-    (allowIdeas?'When details are limited, add distinct plausible sightseeing ideas with {"ref":null,"title":"attraction name","time":"10:00"}. If the destination is unknown return an empty itinerary.':'Only use available integer refs.');
-  const payload={destination,days,budget:params.budget,budgetTier,groupSize,travelStyle,interests,regenerateDay,
+  const system='Plan an efficient trip. Return JSON {"itinerary":[{"day":1,"activities":[{"ref":0,"time":"09:00","minutes":75,"inr":350}],"extraMeals":600,"extraLocalTravel":300,"overnight":2200}]}. '+
+    'Return exactly days consecutive days numbered from 1. Use 1 to 8 different valid IDs daily. Aim for 3 to 5 stops with realistic starts HH:MM, durations in minutes and travel gaps. '+
+    'Include at least one community AND one web stop in the trip when both exist. Group nearby sights, avoid repeats, respect interests, pace and budget tier. '+
+    'Use specific sights. Never invent source IDs or URLs. Guide rates may be old; use them as context, not confirmed quotes. '+
+    'Prices are approximate whole INR for the entire group of travelers, never per person. Include numeric inr on EVERY activity for admission, meal, transport or lodging. Use 0 only when free. Existing cost counts once and will be preserved. '+
+    'Each day give extraMeals and extraLocalTravel for meals and local rides NOT included at scheduled stops, and overnight for rooms if not already scheduled. No intercity travel to the destination. No overnight stay or Stay activity on the final day. '+
+    'Budget is for the whole trip. Aim within it without forcing unrealistic prices. When regenerating return one day numbered 1 representing regenerateDay of tripDays. '+
+    (allowIdeas?'If needed, add plausible sightseeing ideas as {"ref":null,"title":"attraction name","time":"10:00","minutes":60,"inr":100}. If the destination is unknown return an empty itinerary.':'Use only integer refs from items.');
+  const payload={destination,days,tripDays,travelers,budget:params.budget,budgetTier,groupSize,travelStyle,interests,regenerateDay,
+    priceContext:web.prices||[],date:new Date().toISOString().slice(0,10),
     guides:web.sources.slice(0,4).map(({title,note})=>({title,note})),
     items:items.map(({ref,kind,title,nearest_location,cost,source,note})=>({ref,kind,title,place:nearest_location,cost,source,note}))};
   let itinerary=await research.generate(process.env,fetch,system,payload,
-    obj=>decode(obj,days,items,destination,allowIdeas),regenerateDay?0.6:0.2);
+    obj=>decode(obj,days,items,destination,allowIdeas,tripDays,regenerateDay),regenerateDay?0.6:0.2);
   const generated=!!itinerary;
   if(!generated){
     if(!items.length)throw Object.assign(Error(),{code:'BAD_PLAN'});
@@ -173,19 +196,19 @@ async function generateTravelPlan(params,db){
     day.guides=web.sources.slice(0,3).map(({title,url})=>({title,url}));
   }
   const all=itinerary.flatMap(d=>d.activities);
-  const priced=all.filter(a=>a.cost!=null);
-  const total=priced.length?priced.reduce((sum,a)=>sum+Math.round(a.cost*100),0)/100:null;
+  const budget=tripBudget(itinerary);
+  const total=budget.total;
   const names=[...new Set(all.map(a=>a.influencer).filter(Boolean))],pros=[...new Set(all.filter(a=>a.verified).map(a=>a.influencer))];
   const sources=[...(generated?['groq']:[]),...all.map(a=>a.source),...(web.sources.length?['web']:[])];
   const summary=[generated?'Groq planned the route.':'AI unavailable. Times are suggested from the available sources.',
     web.sources.length?'Web guides consulted.':'No matching web guides available.',
     names.length?'Community prices may have changed.':'No eligible community posts.',
     all.some(a=>a.source==='ai_suggestion')?'Check AI-only suggestions before visiting.':''].filter(Boolean).join(' ');
-  return {destination,itinerary,total,generation,unknown_costs:all.length-priced.length,has_platform_post:names.length>0,
+  return {destination,travelers,itinerary,total,generation,unknown_costs:budget.unknown,has_platform_post:names.length>0,
     has_verified_pro_post:pros.length>0,influencer_names:names,pro_influencer_names:pros,
     sources_used:[...new Set(sources)],sources_summary:summary,
-    stay_options:all.filter(a=>a.kind==='Stay').map(a=>({...a,name:a.title,price_per_night:a.cost})),
+    stay_options:all.filter(a=>a.kind==='Stay').map(a=>({...a,name:a.title,price_per_night:a.cost??a.estimated_cost})),
     food:all.filter(a=>a.kind==='Food').map(a=>({...a,name:a.title})),spots:all.filter(a=>a.kind==='Visit').map(a=>({...a,name:a.title})),
-    snapshot:null,getting_there:null,local_transport:null,budget_estimate:{total},tips:[]};
+    snapshot:null,getting_there:null,local_transport:null,budget_estimate:budget,tips:[]};
 }
 module.exports={generateTravelPlan,saveGroqKey,getGroqKeyStatus,searchPlatformPosts};

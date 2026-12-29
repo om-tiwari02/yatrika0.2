@@ -344,7 +344,10 @@
         </div>
       </div>
 
-      <label class="field-label">Trip budget in ₹ (optional)<input type="number" min="0" max="999999999" id="budgetAmount" class="glass-input" placeholder="Total to compare"></label>
+      <div class="trip-inputs">
+        <label class="field-label">Travelers<input type="number" min="1" max="50" required value="4" id="travelerCount" class="glass-input"></label>
+        <label class="field-label">Group budget in ₹ (optional)<input type="number" min="0" max="999999999" id="budgetAmount" class="glass-input" placeholder="Total for the trip"></label>
+      </div>
       <!-- Advanced Preferences Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-6 border-t border-white/10 mb-7">
         <div>
@@ -403,7 +406,7 @@
           </div>
           <div class="flex items-center gap-3 text-white/60" id="step3">
             <span class="step-icon w-5 h-5 rounded-full bg-white/10 flex items-center justify-center font-bold">3</span>
-            <span>Checking references and adding reported prices…</span>
+            <span>Estimating costs, timing and daily travel…</span>
           </div>
           <div class="flex items-center gap-3 text-white/60" id="step4">
             <span class="step-icon w-5 h-5 rounded-full bg-white/10 flex items-center justify-center font-bold">4</span>
@@ -446,16 +449,24 @@
       </div>
 
       <section class="panel">
+        <section id="tourBudget" aria-label="Trip budget">
+          <h3 id="budgetLabel"></h3>
+          <progress id="budgetBar" hidden></progress>
+          <div id="budgetParts"></div>
+          <p id="budgetNote"></p>
+        </section>
         <div class="tools" id="dayTabsContainer"></div>
+        <p id="dailySpend"></p>
         <div id="itineraryContainer"></div>
         <div class="tools"><button class="tool" id="regen">Regenerate this day</button><button class="tool" id="sharePlan">Share itinerary</button></div>
         <p id="planStatus" role="status"></p>
-        <h3 class="trip-summary">All days</h3><p id="budgetLabel"></p><progress id="budgetBar" hidden></progress>
+        <h3 class="trip-summary">All scheduled stops</h3>
         <div class="scroll-table"><table id="planRows"><thead><tr><th>Day</th><th>Time</th><th>Place</th><th>Activity</th><th>Est. cost</th><th>Source</th></tr></thead><tbody></tbody></table></div>
       </section>
     </div>
   </main>
 
+  <script src="assets/tripBudget.js"></script>
   <script src="sosEngine.js"></script>
   <script>
     var API_BASE = window.yatrikaApi;
@@ -564,6 +575,9 @@
       }else hint.textContent='No matching posts yet. Groq will search web guides for this destination.';
     }
     let lastRequest;
+    document.getElementById('groupSizeSelect').addEventListener('change',event=>{
+      document.getElementById('travelerCount').value={solo:1,couple:2,friends:4,family:4}[event.target.value];
+    });
     async function handleGeneratePlan() {
       const destination = document.getElementById('destInput').value.trim();
       if (!destination) {
@@ -573,7 +587,7 @@
       }
 
       document.getElementById('plannerError').textContent='';
-      if(!document.getElementById('budgetAmount').reportValidity()||!document.getElementById('daysInput').reportValidity())return;
+      if(!document.getElementById('travelerCount').reportValidity()||!document.getElementById('budgetAmount').reportValidity()||!document.getElementById('daysInput').reportValidity())return;
       setDays(document.getElementById('daysInput').value);
       const stepElements = ['step1', 'step2', 'step3', 'step4'].map(id => document.getElementById(id));
       const resetProgress = () => stepElements.forEach((step, index) => {
@@ -600,7 +614,7 @@
           headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.timeout(50000),
           body: JSON.stringify(lastRequest={
-            destination,budget:document.getElementById('budgetAmount').value,
+            destination,travelers:Number(document.getElementById('travelerCount').value),budget:document.getElementById('budgetAmount').value,
             days: parseInt(document.getElementById('daysInput').value, 10) || 3,
             budgetTier: document.getElementById('budgetTierSelect').value,
             groupSize: document.getElementById('groupSizeSelect').value,
@@ -643,9 +657,13 @@
     }
     function renderItinerary(plan,index=0){
       const el=id=>document.getElementById(id),day=plan.itinerary[index],money=v=>v==null?'Unknown':'₹'+v.toLocaleString('en-IN');
-      const all=plan.itinerary.flatMap(d=>d.activities),priced=all.filter(a=>a.cost!=null);
-      plan.total=priced.length?priced.reduce((n,a)=>n+Math.round(a.cost*100),0)/100:null;
-      plan.unknown_costs=all.length-priced.length;
+      const all=plan.itinerary.flatMap(d=>d.activities);
+      const times=a=>a.time+(a.end_time?'–'+a.end_time:'');
+      const price=a=>a.cost!=null?money(a.cost)+' reported':a.estimated_cost!=null?'Est. '+money(a.estimated_cost):'Price unavailable';
+      const costs=tripBudget(plan.itinerary);
+      plan.total=costs.total;
+      plan.unknown_costs=costs.unknown;
+      plan.budget_estimate=costs;
       plan.influencer_names=[...new Set(all.map(a=>a.influencer).filter(Boolean))];
       plan.pro_influencer_names=[...new Set(all.filter(a=>a.verified).map(a=>a.influencer))];
       plan.has_verified_pro_post=!!plan.pro_influencer_names.length;
@@ -656,9 +674,8 @@
       plan.has_platform_post=!!posts.size;
       plan.generation=plan.itinerary.every(d=>d.generation===day.generation)?day.generation:'mixed';
       plan.sources_used=[...new Set([...(groq?['groq']:[]),...(web?['web']:[]),...all.map(a=>a.source)])];
-      plan.budget_estimate={total:plan.total};
       for(const [key,kind] of Object.entries({food:'Food',spots:'Visit',stay_options:'Stay'}))
-        plan[key]=all.filter(a=>a.kind===kind).map(a=>({...a,name:a.title,...(kind==='Stay'?{price_per_night:a.cost}:{})}));
+        plan[key]=all.filter(a=>a.kind===kind).map(a=>({...a,name:a.title,...(kind==='Stay'?{price_per_night:a.cost??a.estimated_cost}:{})}));
       el('resDestinationTitle').textContent=plan.destination+' · '+plan.itinerary.length+(plan.itinerary.length===1?' day':' days');
       el('sourcesUsedBadge').textContent=[web?'Web guides':'',posts.size?posts.size+' traveler post'+(posts.size===1?'':'s'):''].filter(Boolean).join(' · ')||'AI suggestions only';
       el('sourceBadge').textContent=groq?'Groq itinerary':'Suggested route';
@@ -682,37 +699,59 @@
         const key='saved-trip-'+[plan.destination,day.day,a.post_id??a.title,a.kind].join('-');
         const check=document.createElement('input');check.type='checkbox';check.checked=!!localStorage.getItem(key);check.setAttribute('aria-label','Save '+a.title);
         check.onchange=()=>check.checked?localStorage.setItem(key,JSON.stringify(a)):localStorage.removeItem(key);
-        const title=document.createElement('b');title.textContent=a.time+' · '+a.title;
+        const title=document.createElement('b');title.textContent=times(a)+' · '+a.title;
         const link=document.createElement('a');link.className='tool';link.target='_blank';link.rel='noopener';link.textContent='Map';
         link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.title+' '+a.nearest_location);
         const saved=document.createElement('label');saved.className='save-activity';saved.append(check,'Save');
         card.append(title,saved);
         const details=document.createElement('div');details.className='activity-details';
-        details.append(a.kind+' · '+(a.cost==null?'Price unavailable':money(a.cost)),activitySource(a),link);
+        details.append(a.kind+' · '+price(a),activitySource(a),link);
         card.append(details);return card;
       }));
       if(!day.activities.length)el('itineraryContainer').textContent='Open day. No additional stops found.';
       const body=el('planRows').tBodies[0];body.replaceChildren();
       for(const d of plan.itinerary)for(const a of d.activities){
         const row=body.insertRow();
-        for(const text of [d.day,a.time,a.nearest_location,a.kind+' · '+a.title,money(a.cost)])row.insertCell().textContent=text;
+        for(const text of [d.day,times(a),a.nearest_location,a.kind+' · '+a.title,price(a)])row.insertCell().textContent=text;
         row.insertCell().append(activitySource(a));
         [...row.cells].forEach((cell,i)=>cell.dataset.label=['Day','Time','Place','Item','Est. cost','Source'][i]);
       }
       const budget=Number(lastRequest.budget);
-      el('budgetLabel').textContent=(plan.total==null?'No reported costs':'Reported costs · '+money(plan.total))+(budget?' / '+money(budget)+' budget':'')+(plan.unknown_costs?' · '+plan.unknown_costs+' unpriced':'');
+      const people=plan.travelers;
+      const partial=costs.unknown>0||plan.itinerary.some(d=>d.generation!=='groq');
+      const comparison=budget&&plan.total!=null?(partial?' of '+money(budget)+' budget':
+        ' · '+money(Math.abs(budget-plan.total))+(budget>=plan.total?' under budget':' over budget')):'';
+      el('budgetLabel').textContent=plan.total==null?'Costs unavailable':
+        (partial?'Partial estimate':'Trip estimate')+' · '+money(plan.total)+' for '+people+(people===1?' traveler':' travelers')+comparison;
+      const categories={Visit:'Visits',Food:'Meals',Transport:'Local travel',Stay:'Lodging'};
+      el('budgetParts').replaceChildren();
+      if(plan.total!=null)for(const [kind,label] of Object.entries(categories)){
+        const block=document.createElement('div'),amount=document.createElement('strong');
+        const available=all.some(a=>a.kind===kind&&(a.cost??a.estimated_cost)!=null)||plan.itinerary.some(d=>d.allowances?.[kind]!=null);
+        amount.textContent=available||!partial?money(costs.by_kind[kind]):'Unknown';
+        block.append(label,amount);el('budgetParts').append(block);
+      }
+      el('budgetNote').textContent=[
+        plan.total!=null?money(costs.estimated)+' estimated by Groq · '+money(costs.reported)+' reported by travelers.':'',
+        posts.size?'Reported amounts count once per stop. Check group rates.':'',
+        costs.unknown?costs.unknown+' unpriced items excluded.':'',
+        'Local costs only. Travel to and from the destination is excluded. Confirm rates before booking.'
+      ].filter(Boolean).join(' ');
+      const extras=Object.entries(day.allowances||{}).filter(([,v])=>v>0).map(([k,v])=>categories[k]+' '+money(v));
+      el('dailySpend').textContent='Day '+day.day+' · '+money(costs.daily[index])+
+        (extras.length?' · Includes additional estimates for '+extras.join(', '):'');
       el('budgetBar').hidden=!budget||plan.total==null;el('budgetBar').max=budget||1;el('budgetBar').value=plan.total||0;
       el('regen').onclick=async()=>{
         el('regen').disabled=true;el('planStatus').textContent='Updating day '+day.day+'…';
         try{
-          const res=await fetch(API_BASE+'/ai-planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...lastRequest,days:1,regenerateDay:day.day}),signal:AbortSignal.timeout(42000)});
+          const res=await fetch(API_BASE+'/ai-planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...lastRequest,days:1,tripDays:lastRequest.days,regenerateDay:day.day}),signal:AbortSignal.timeout(42000)});
           const data=await res.json();if(!res.ok)throw Error(data.error);
           if(currentPlan!==plan)return;
           plan.itinerary[index]={...data.itinerary[0],day:day.day,title:day.title};renderItinerary(plan,index);el('planStatus').textContent='Day '+day.day+' updated'+(data.generation==='community'?' using community posts':'');
         }catch(e){el('planStatus').textContent=e.message;}finally{el('regen').disabled=false;}
       };
       el('sharePlan').onclick=async()=>{
-        const text=plan.destination+'\n'+plan.itinerary.map(d=>'Day '+d.day+'\n'+d.activities.map(a=>a.time+' '+a.title+' '+money(a.cost)+' '+(a.url||(a.post_id!=null?new URL('feed.html#post-'+a.post_id,location.href):'AI suggestion'))).join('\n')).join('\n');
+        const text=plan.destination+'\n'+el('budgetLabel').textContent+'\n'+el('budgetNote').textContent+'\n'+plan.itinerary.map((d,i)=>'Day '+d.day+' · '+money(costs.daily[i])+'\n'+d.activities.map(a=>times(a)+' '+a.title+' '+price(a)+' '+(a.url||(a.post_id!=null?new URL('feed.html#post-'+a.post_id,location.href):'AI suggestion'))).join('\n')).join('\n');
         try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);el('planStatus').textContent='Itinerary copied';}}
         catch(e){if(e.name!=='AbortError')el('planStatus').textContent='Sharing unavailable. Use Print to save.';}
       };

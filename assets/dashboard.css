@@ -84,3 +84,15 @@
 #briefLinks:not(:empty) {display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
 #briefLinks a {padding:6px 11px;color:var(--accent);border:1px solid #e7bf7b40;border-radius:16px;font-size:13px}
 #briefLinks a:hover,#briefLinks a:focus-visible {background:#e7bf7b15;text-decoration:underline}
+
+.visit-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:20px 0}
+.visit-grid>div {border-radius:16px;padding:16px;background:#ffffff06;border:1px solid #ffffff14}
+#travelBrief h3 {font:600 13px/1.4 system-ui,sans-serif;color:var(--accent);margin:0 0 9px}
+.visit-grid strong {display:block;font:normal 24px/1.2 Georgia,serif;margin-bottom:8px}
+.visit-grid p,#recentNews {font-size:14px;line-height:1.55}
+.visit-grid small {margin-top:8px}
+.visit-grid a {display:inline-block;color:var(--accent);font-size:13px;margin-top:10px}
+#recentNews a {display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #ffffff14}
+#recentNews a:hover span,#recentNews a:focus-visible span {color:var(--accent);text-decoration:underline}
+#recentNews small {flex:0 0 32%;text-align:right}
+@media(max-width:640px){#recentNews a{display:block}#recentNews small{text-align:left}}
