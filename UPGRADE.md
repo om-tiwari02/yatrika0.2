@@ -19,7 +19,7 @@
 
 ## Pro Creator setup
 
-The feed and profile use one in-page dialog. The app disables the input until the server has a configured gateway. No demo verification or email OTP fallback is available. Existing badges are unchanged.
+The feed and profile use one in-page dialog. Guests and users without a configured gateway see a six-digit on-screen demo OTP. The preview runs locally, requires no Aadhaar number and never grants a badge. Only a signed-in user with a successful gateway verification can earn a new badge.
 
 Use an approved Aadhaar authentication integration for this purpose. See the [UIDAI OTP specification](https://uidai.gov.in/images/resource/aadhaar_otp_request_api_2_5.pdf) and [authentication specification](https://uidai.gov.in/images/resource/Aadhaar_Authentication_API-2.5_Revision-1_of_January_2022.pdf). The JSON interface below is specific to Yatrika. It requires a compatible gateway or a provider adapter. It is not a direct UIDAI endpoint.
 

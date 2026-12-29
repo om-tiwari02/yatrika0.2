@@ -68,6 +68,58 @@ window.openCreatorVerification = async function (onVerified) {
     if (user) onVerified(user);
   }
 
+  // This preview has no provider challenge and never calls the verification API.
+  function showDemo() {
+    const title = dialog.querySelector('h2');
+    title.textContent = 'Try a demo OTP';
+    status.textContent = 'Enter the code shown here within 5 minutes. This preview uses no Aadhaar number and sends no SMS.';
+    const demo = document.createElement('form');
+    demo.autocomplete = 'off';
+    demo.innerHTML = `
+      <output id="demoCode" class="pro-demo" aria-label="Demo OTP"></output>
+      <label for="demoOtp">Enter demo OTP</label>
+      <input id="demoOtp" inputmode="numeric" autocomplete="off" maxlength="6"
+        placeholder="6 digits" aria-describedby="demoError">
+      <p id="demoError" role="alert"></p>
+      <button class="pro-submit" type="submit">Verify demo OTP</button>
+      <button class="pro-restart" type="button">Get a new demo code</button>`;
+    form.replaceWith(demo);
+    const code = demo.querySelector('output');
+    const input = demo.querySelector('input');
+    const message = demo.querySelector('[role=alert]');
+    let expires;
+    function refresh() {
+      let next;
+      do {
+        next = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+      } while (next === code.textContent);
+      code.textContent = next;
+      expires = Date.now() + 5 * 60000;
+      message.textContent = input.value = '';
+      input.focus();
+    }
+    input.oninput = () => { input.value = input.value.replace(/\D/g,''); };
+    demo.querySelector('.pro-restart').onclick = refresh;
+    demo.onsubmit = event => {
+      event.preventDefault();
+      if (Date.now() >= expires) {
+        message.textContent = 'This code expired. Get a new demo code.';
+      } else if (input.value !== code.textContent) {
+        message.textContent = 'Enter the six digits shown above.';
+        input.select();
+      } else {
+        title.textContent = 'Demo complete';
+        status.textContent = 'Code accepted. Your Aadhaar and profile verification status are unchanged.';
+        const badge = document.createElement('strong');
+        badge.className = 'pro-demo';
+        badge.textContent = '✓ Pro Creator · Preview';
+        demo.replaceWith(badge);
+        dialog.querySelector('.pro-close').focus();
+      }
+    };
+    refresh();
+  }
+
   async function request(suffix, payload) {
     if (!token || token !== window.getAuthToken()) throw Error('Sign in to verify your creator profile.');
     const response = await fetch(window.yatrikaApi + '/auth/verify-professional' + suffix, {
@@ -121,15 +173,13 @@ window.openCreatorVerification = async function (onVerified) {
   };
 
   try {
+    if (!token) return showDemo();
     if (!window.isSecureContext || location.protocol === 'file:') throw Error('Verification requires a secure connection.');
     const info = await request('');
     if (!dialog.open) return;
     if (info.verified) finish();
     else if (info.enabled) step();
-    else {
-      dialog.querySelector('h2').textContent = 'Verification unavailable';
-      status.textContent = 'This app is not connected to an Aadhaar OTP provider yet. You can keep using your current profile.';
-    }
+    else showDemo();
   } catch (err) {
     status.textContent = err instanceof TypeError ? 'Could not connect to verification. Please try again.' : err.message;
   }

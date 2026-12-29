@@ -74,7 +74,7 @@
 *Files: `auth.html`, `auth.js`, `auth.css`*
 - Members can create Explorer or Creator profiles and use the same posting and community features.
 - Select **Verify as Pro Creator** from the feed or **Verify Pro** on your own profile. Enter your 12-digit Aadhaar number and the six-digit OTP in the same dialog. Each number can be linked to one profile. The app stores only the SHA-256 hash of the number.
-- Verification stays disabled until an approved gateway is configured. See [Pro Creator setup](UPGRADE.md#pro-creator-setup) for the gateway contract and local tests.
+- Until an approved gateway is configured, a demo OTP appears on screen. It previews the badge without changing the profile. See [Pro Creator setup](UPGRADE.md#pro-creator-setup) for the gateway contract and local tests.
 - Profile avatars, bios, and travel vibe preferences remain editable.
 ### 4. AI Travel Itinerary Planner (Groq Qwen)
 *Files: `planner.html`, `travelPlannerService.js`*
