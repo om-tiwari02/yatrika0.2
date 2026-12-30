@@ -3,14 +3,18 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const fixture = require('./smoke');
-const { buildPublic, pages } = require('./publicFiles.cjs');
+const { buildPublic, pages, browserFiles } = require('./publicFiles.cjs');
+const bundle = require('./vercel.json').functions['server.js'].includeFiles;
 
 async function test() {
   const output = await fs.mkdtemp(path.join(os.tmpdir(), 'yatrika-public-'));
   try {
     await buildPublic(output);
-    for (const file of [...pages, 'assets/yatrika.svg', 'exifr.js', 'assets/maps/leaflet/leaflet.js']) {
+    for (const file of [...pages, ...browserFiles, 'assets/yatrika.svg', 'exifr.js',
+      'assets/maps/leaflet/leaflet.js', 'fonts/OggText-Medium.woff2']) {
       assert((await fs.stat(path.join(output, file))).size > 0, file);
+      const source = file === 'exifr.js' ? 'node_modules/exifr/dist/lite.umd.js' : file;
+      if (path.posix.matchesGlob) assert(path.posix.matchesGlob(source, bundle), source + ' missing from Express bundle');
     }
     for (const file of ['.env', 'server.js', 'package.json', 'db.json', 'node_modules']) {
       await assert.rejects(fs.access(path.join(output, file)), {code:'ENOENT'});

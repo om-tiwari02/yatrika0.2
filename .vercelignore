@@ -2,7 +2,6 @@
 .env.*
 .vercel/
 node_modules/
-public/
 backups/
 models/
 *.pt

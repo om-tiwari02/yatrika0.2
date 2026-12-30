@@ -4,7 +4,7 @@
   "buildCommand": "node publicFiles.cjs",
   "functions": {
     "server.js": {
-      "includeFiles": "{*.html,assets/error.html,assets/yatrika.svg}"
+      "includeFiles": "{*.html,*.css,manifest.webmanifest,sw.js,entities.js,composer.js,live.js,apiClient.js,script.js,sosEngine.js,smooth-scroll.js,auth.js,feed.js,assets/**,fonts/**,node_modules/exifr/dist/lite.umd.js}"
     }
   }
 }
