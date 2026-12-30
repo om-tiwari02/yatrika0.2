@@ -152,65 +152,10 @@
             </div>
           </div>
 
-          <!-- Improvisation: Account Type (Normal vs Pro Creator) -->
-          <div class="input-field-wrap">
-            <label>Select Creator Profile Type</label>
-            <div class="account-type-grid">
-              <label class="type-card-label selected" id="typeNormalLabel" for="typeNormal">
-                <input type="radio" name="accountType" value="normal" checked id="typeNormal" class="sr-only">
-                <span class="type-card-title">Explorer</span>
-                <span class="type-card-desc">Post casual spots, bookmark & review</span>
-              </label>
-              <label class="type-card-label" id="typeProLabel" for="typePro">
-                <input type="radio" name="accountType" value="professional" id="typePro" class="sr-only">
-                <span class="type-card-title text-[#38bdf8]">Creator</span>
-                <span class="type-card-desc">Pro Creator profile</span>
-              </label>
-            </div>
-            <p class="text-[11px] text-slate-300 mt-2" id="accountTypeHint">
-              All members can post spots and reviews. Creators can link one number to one Pro profile.
-            </p>
-          </div>
 
-          <!-- Improvisation: Profile Customization & Travel Vibes -->
-          <div class="profile-setup-box">
-            <label class="block text-xs font-semibold text-slate-200 mb-2">Profile details (optional)</label>
-            
-            <div class="avatar-upload-row">
-              <div class="avatar-circle-preview" id="avatarPreviewContainer" title="Click to upload custom avatar">
-                <img id="avatarPreviewImg" src="https://api.dicebear.com/7.x/notionists/svg?seed=explorer" alt="Avatar">
-                <span class="avatar-upload-badge">+</span>
-                <input type="file" id="customAvatarInput" accept="image/*" class="hidden">
-              </div>
-              <div class="flex-1">
-                <span class="text-[11px] text-slate-400 block mb-1">Choose an avatar:</span>
-                <div class="preset-avatars-row">
-                  <span class="preset-chip active" data-seed="mountain" title="Mountain Explorer">M</span>
-                  <span class="preset-chip" data-seed="beach" title="Coastal Wanderer">C</span>
-                  <span class="preset-chip" data-seed="palace" title="Heritage Hunter">H</span>
-                  <span class="preset-chip" data-seed="forest" title="Backpacker">F</span>
-                  <span class="preset-chip" data-seed="food" title="Foodie Explorer">F</span>
-                </div>
-              </div>
-            </div>
 
-            <div>
-              <label class="block text-[11px] text-slate-300 mb-1">Bio / Travel Motto</label>
-              <input type="text" id="signup-bio" placeholder="e.g. Hidden cafe hunter and hill roadtripper" class="ig-input text-xs !py-2">
-            </div>
-
-            <div class="mt-2.5">
-              <label class="block text-[11px] text-slate-300 mb-1">Select Favorite Vibes</label>
-              <div class="vibe-chips-wrap" id="vibeChipsContainer">
-                <span class="vibe-tag selected" data-vibe="Hidden Gems">Hidden Gems</span>
-                <span class="vibe-tag" data-vibe="Budget Stays">Budget Stays</span>
-                <span class="vibe-tag" data-vibe="Boutique Cafes">Cafe Spots</span>
-                <span class="vibe-tag" data-vibe="Trekking">Trekking</span>
-                <span class="vibe-tag" data-vibe="Local Food">Street Food</span>
-                <span class="vibe-tag" data-vibe="Roadtrips">Road Trips</span>
-              </div>
-            </div>
-          </div>
+         
+           
 
           <div id="signupOtpStep" class="hidden mb-3 p-3 rounded-xl border border-[#d2a35c]/30 bg-[#d2a35c]/5">
             <label for="signupOtpCode" class="block text-xs font-semibold text-slate-200 mb-2">Email verification code</label>

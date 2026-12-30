@@ -188,26 +188,28 @@ function initProfileCustomization() {
       chip.classList.add('active');
       const seed = chip.getAttribute('data-seed');
       selectedAvatar = `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}`;
-      previewImg.src = selectedAvatar;
+      if (previewImg) previewImg.src = selectedAvatar;
     });
   });
 
-  avatarPreviewContainer.addEventListener('click', () => {
-    customAvatarInput.click();
-  });
+  if (avatarPreviewContainer && customAvatarInput) {
+    avatarPreviewContainer.addEventListener('click', () => {
+      customAvatarInput.click();
+    });
 
-  customAvatarInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        selectedAvatar = evt.target.result;
-        previewImg.src = selectedAvatar;
-        presetChips.forEach(c => c.classList.remove('active'));
-      };
-      reader.readAsDataURL(file);
-    }
-  });
+    customAvatarInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          selectedAvatar = evt.target.result;
+          if (previewImg) previewImg.src = selectedAvatar;
+          presetChips.forEach(c => c.classList.remove('active'));
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
 
   // Travel Vibes Multi-select
   const vibeContainer = document.getElementById('vibeChipsContainer');
@@ -344,7 +346,7 @@ function initFormSubmissions() {
 
           if (otpStep) otpStep.classList.remove('hidden');
           const otpMessage = document.getElementById('signupOtpMessage');
-          if (otpMessage) otpMessage.textContent = `A six-digit code was sent to ${result.email || signupPayload.email}. It expires in 10 minutes.`;
+          if (otpMessage) otpMessage.textContent = `A six-digit code was sent to ${result.email || signupPayload.email}. It expires in 10 minutes. Check your Spam or Promotions folder if it is not in your inbox.`;
           if (otpInput) {
             otpInput.required = true;
             otpInput.focus();

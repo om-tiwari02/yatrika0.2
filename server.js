@@ -10,6 +10,8 @@ const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { gzipSync, gunzipSync } = require('zlib');
 const { AsyncLocalStorage } = require('async_hooks');
+const { createServer } = require('node:http');
+const { once } = require('node:events');
 
 // Load local configuration without requiring a runtime dependency. Environment
 // variables already provided by the host take precedence over .env values.
@@ -621,7 +623,7 @@ async function sendAccountEmail(email, code, purpose = 'signup') {
     });
     try {
       await transporter.sendMail({
-        from: { name: 'Know a Spot', address: gmailUser },
+        from: { name: 'YATRIKA', address: gmailUser },
         to: email,
         subject,
         text,
@@ -2168,21 +2170,61 @@ app.use((err,req,res,next) => {
 });
 
 const PORT = process.env.PORT || 3000;
+
+async function runningLocalYatrika(port) {
+  if (process.env.NODE_ENV === 'production') return false;
+  const origin = `http://localhost:${Number(port)}`;
+  const options = { method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(2000) };
+  try {
+    const logo = await fetch(origin + '/assets/yatrika.svg', options);
+    if (!logo.ok || !logo.headers.get('content-type')?.startsWith('image/svg+xml')) return false;
+    const health = await fetch(origin + '/api/health', options);
+    return health.ok && health.headers.get('content-type')?.startsWith('application/json');
+  } catch {
+    return false;
+  }
+}
+
 async function startServer() {
   if (!SESSION_SECRET) {
     console.error('Server startup failed: SESSION_SECRET must be set in the environment or .env file.');
     process.exitCode = 1;
     return;
   }
+  // Claim the port before touching shared storage or attaching WebSocket listeners.
+  let ready = false;
+  const server = createServer((req, res) => {
+    if (ready) return app(req, res);
+    res.writeHead(503, { 'Retry-After': '2', 'Cache-Control': 'no-store' });
+    res.end('YATRIKA is starting. Please retry shortly.');
+  });
+  try {
+    await once(server.listen(PORT), 'listening');
+  } catch (err) {
+    if (err.code === 'EADDRINUSE') {
+      if (await runningLocalYatrika(PORT)) {
+        console.log(`YATRIKA is already running at http://localhost:${PORT}. No second server was started.`);
+        return;
+      }
+      console.error(`Port ${PORT} is in use. Stop the existing listener or set PORT to a free port.`);
+    } else {
+      console.error('HTTP startup failed:', err.code || err.name);
+    }
+    process.exitCode = 1;
+    return;
+  }
+
+  let stage = 'MongoDB';
   try {
     await connectMongoStore();
-    const server = app.listen(PORT, () => {
-      console.log(`Server running at: http://localhost:${PORT}`);
-      console.log(`Open in browser:  http://localhost:${PORT}/index.html`);
-      console.log(`Persistent storage: MongoDB (${mongoDb.databaseName})`);
-    });
+    stage = 'YATRIKA';
     live.attach(server);
     startModels();
+    ready = true;
+    const port = server.address().port;
+    console.log(`Server running at: http://localhost:${port}`);
+    console.log(`Open in browser:  http://localhost:${port}/index.html`);
+    console.log(`Persistent storage: MongoDB (${mongoDb.databaseName})`);
     const shutdown = async () => {
       worker?.stop();
       server.close();
@@ -2191,7 +2233,9 @@ async function startServer() {
     process.once('SIGINT', shutdown);
     process.once('SIGTERM', shutdown);
   } catch (err) {
-    console.error('MongoDB startup failed:', err.name, err.code || 'Check MongoDB configuration and connectivity.');
+    console.error(`${stage} startup failed:`, err.name, err.code || 'Check server configuration and connectivity.');
+    worker?.stop();
+    server.close();
     if (mongoClient) await mongoClient.close().catch(() => {});
     process.exitCode = 1;
   }
