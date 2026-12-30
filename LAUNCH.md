@@ -72,6 +72,13 @@ Search for a city on the dashboard. Streets come from [OpenStreetMap](https://op
 - Host values take precedence over the first non-empty entry in `.env`. Keep a single active SESSION_SECRET. A different value invalidates existing logins.
 - In the feed, open your own profile and choose **Privacy & safety**. Moderators listed in ADMIN_USER_IDS can open **Review reports** and **Review history** there.
 
+## Vercel
+
+- Use the Express preset with the repository root as the project directory. The build runs `node publicFiles.cjs` to stage browser files in `public/`. The API imports the Express app from `server.js`. Only the standalone Node process starts a port listener.
+- Set `SESSION_SECRET` and `MONGODB_URI` in the deployment environment. Keep `MONGODB_DB_NAME` consistent with the intended database. Set the mail and AI provider variables for the corresponding features. Never add the local environment file to Git.
+- Run `npm run test:hosting` for the isolated startup checks. After a deployment, check both the homepage and `/api/health`. An available homepage can coexist with a database outage.
+- The app still stores outstanding email codes and live connections in process memory. Snapshot writes need a single writer. Use a single persistent Node service for those workloads until shared state and coordination are implemented.
+
 ## Owner decisions
 
 The repository already has a Render configuration. Confirm the hosting target and domain, support address and first moderator account before staging. Live creator verification needs an approved provider. Keep it unavailable otherwise. Put service credentials directly in the host's protected environment settings.

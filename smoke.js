@@ -14,6 +14,8 @@ async function fixture(options={}) {
     GMAIL_APP_PASSWORD: randomUUID(), GROQ_API_KEY: randomUUID() };
   if(options.crowdMock)Object.assign(env,{BESTTIME_API_KEY:randomUUID(),BESTTIME_ENABLED:'true'});
   if(options.production)Object.assign(env,{NODE_ENV:'production',PUBLIC_SITE_URL:'https://yatrika.example.invalid',SUPPORT_EMAIL:'support@example.invalid'});
+  if(options.serverless)env.VERCEL='1';
+  if(options.missingSecret)delete env.SESSION_SECRET;
   if(options.creatorMock)Object.assign(env,{AADHAAR_GATEWAY_URL:'https://creator.invalid',AADHAAR_GATEWAY_TOKEN:randomUUID()});
   if(options.testWorker)env.MODEL_SERVICE_URL=options.testWorker;
   if(options.smsMock)Object.assign(env,{TWILIO_ACCOUNT_SID:'mock',TWILIO_AUTH_TOKEN:'mock',
@@ -29,7 +31,8 @@ async function fixture(options={}) {
     }
   };
   class MongoClient {
-    async connect() {}
+    async connect() { await options.onConnect?.(); }
+    async close() {}
     db() { return { command: async () => ({}), collection: () => state }; }
   }
   const buckets = new Map();
@@ -95,10 +98,14 @@ async function fixture(options={}) {
       ['require','module','process','fetch','__dirname'], { filename: file })(injected, mod, { env }, mockFetch, __dirname);
     return mod.exports;
   }
-  const { app, connectMongoStore, attachLive } = load('server.js');
-  await connectMongoStore();
-  const server = app.listen(0, '127.0.0.1');
-  attachLive(server);
+  const handler = load('server.js');
+  const { app, connectMongoStore, attachLive } = handler;
+  assert.equal(typeof handler, 'function');
+  if (!options.serverless) await connectMongoStore();
+  const server = options.serverless
+    ? require('node:http').createServer(handler).listen(0, '127.0.0.1')
+    : app.listen(0, '127.0.0.1');
+  if (!options.serverless) attachLive(server);
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
   let count = 0;

@@ -1,0 +1,10 @@
+.env
+.env.*
+.vercel/
+node_modules/
+public/
+backups/
+models/
+*.pt
+*.safetensors
+db.json

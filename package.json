@@ -2,10 +2,11 @@
   "name": "jhukl",
   "version": "1.0.0",
   "description": "",
-  "main": "auth.js",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
+    "test:hosting": "node hosting-test.cjs",
     "preflight": "node environment.js",
     "test:browser": "node map-test.cjs && node journey-test.cjs && node venue-test.cjs && node trip-test.cjs && node layout-test.cjs && node account-browser-test.cjs && node community-browser-test.cjs && node creator-test.cjs && node browser-test.cjs && node sos-test.cjs",
     "test": "node smoke.js && node recovery-test.cjs && node community-test.cjs"

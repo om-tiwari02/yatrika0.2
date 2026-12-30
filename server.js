@@ -44,22 +44,30 @@ for (const folder of ['assets','fonts']) app.use('/' + folder, express.static(pa
 for (const library of ['leaflet','leaflet.markercluster','leaflet.heat']) {
   app.use('/maps/'+library,express.static(path.join(__dirname,'node_modules',library,'dist')));
 }
-const pages = ['index','auth','feed','dashboard','planner','businesses','community','offline'].map(p => '/' + p + '.html');
+const { pages, browserFiles, renderPage } = require('./publicFiles.cjs');
 app.get('/exifr.js', (req,res)=>res.sendFile(path.join(__dirname,'node_modules/exifr/dist/lite.umd.js')));
-const siteAddress = process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL;
-const siteOrigin = siteAddress && URL.canParse(siteAddress) && new URL(siteAddress).protocol==='https:' ? new URL(siteAddress).origin : null;
-app.get(['/', ...pages], async (req,res)=>{
+app.get(['/', ...pages.map(file => '/' + file)], async (req,res)=>{
   const file = req.path==='/' ? 'index.html' : req.path.slice(1).toLowerCase().replace(/\/$/,'');
-  const source = path.join(__dirname,file);
-  if (!siteOrigin) return res.sendFile(source);
-  const html = await require('node:fs/promises').readFile(source,'utf8');
-  const url = siteOrigin + (file==='index.html' ? '/' : '/'+file);
-  res.type('html').send(html
-    .replace('content="/assets/dashboard-bridge.jpg"', 'content="'+siteOrigin+'/assets/dashboard-bridge.jpg"')
-    .replace('</head>', '<link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'"></head>'));
+  res.type('html').send(await renderPage(file, process.env));
 });
-app.get(['/manifest.webmanifest','/sw.js','/entities.js', '/composer.js', '/live.js', '/ui.css', '/apiClient.js','/script.js','/sosEngine.js','/smooth-scroll.js','/auth.js','/feed.js','/styles.css','/feed.css','/auth.css'], (req,res) => {
-  res.sendFile(path.join(__dirname, req.path === '/' ? 'index.html' : req.path.slice(1)));
+app.get(browserFiles.map(file => '/' + file), (req,res) => {
+  res.sendFile(path.join(__dirname, req.path.slice(1)));
+});
+
+// Vercel imports the app without running startServer. Share the first connection
+// across concurrent requests and keep the public pages independent of MongoDB.
+app.use('/api', async (req, res, next) => {
+  if (!SESSION_SECRET || !process.env.MONGODB_URI) {
+    return res.status(503).json({ status: 'unavailable', error: 'Server configuration is incomplete.' });
+  }
+  if (!storeReady) {
+    try {
+      await connectMongoStore();
+    } catch {
+      return res.status(503).json({ status: 'unavailable', error: 'Storage is unavailable. Please retry shortly.' });
+    }
+  }
+  next();
 });
 
 // Every API mutation is persisted to MongoDB before its response is sent.
@@ -360,7 +368,23 @@ async function persistSnapshot(snapshot) {
   }
 }
 
-async function connectMongoStore() {
+let storeReady = false;
+let openingStore;
+function connectMongoStore() {
+  if (openingStore) return openingStore;
+  storeReady = false;
+  openingStore = openMongoStore().then(() => {
+    storeReady = true;
+  }).catch(async err => {
+    console.error('MongoDB initialization failed:', err.code || err.name);
+    if (mongoClient) await mongoClient.close().catch(() => {});
+    mongoClient = mongoDb = mongoBucket = mediaBucket = dbCache = null;
+    throw err;
+  }).finally(() => { openingStore = null; });
+  return openingStore;
+}
+
+async function openMongoStore() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error('MONGODB_URI is required. Add it to the local .env file; local JSON storage is disabled.');
   mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 10000, appName: 'KnowASpot' });
@@ -2241,5 +2265,10 @@ async function startServer() {
   }
 }
 
-if (require.main === module) startServer();
-module.exports = { app, connectMongoStore, attachLive:live.attach };
+if (require.main === module && process.env.VERCEL !== '1') startServer();
+
+// Vercel expects a callable CommonJS export. Keep the named test helpers.
+module.exports = app;
+module.exports.app = app;
+module.exports.connectMongoStore = connectMongoStore;
+module.exports.attachLive = live.attach;
